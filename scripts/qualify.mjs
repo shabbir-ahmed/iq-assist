@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 const root = process.cwd();
 const bundle = path.join(
 	root,
-	"dist/v0.4.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app",
+	"dist/v0.5.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app",
 );
 const executable = path.join(
 	bundle,
@@ -70,6 +70,10 @@ const app = spawn(executable, [`--remote-debugging-port=${port}`], {
 	},
 	stdio: ["ignore", "pipe", "pipe"],
 });
+let appExit;
+app.once("close", (code, signal) => {
+	appExit = { code, signal };
+});
 app.stdout.resume();
 app.stderr.resume();
 let socket;
@@ -79,6 +83,10 @@ const deadline = async (fn, milliseconds, message) => {
 	const end = Date.now() + milliseconds;
 	let last;
 	while (Date.now() < end) {
+		if (appExit)
+			throw new Error(
+				`Qualification app exited (${appExit.signal ?? appExit.code ?? "unknown"}) before the check completed.`,
+			);
 		try {
 			const result = await fn();
 			if (result) return result;
@@ -229,6 +237,12 @@ try {
 	);
 	await evaluate(
 		`document.querySelector('[data-source-id="${audible.source.id}"] input').click()`,
+	);
+	await deadline(
+		() =>
+			evaluate('!document.querySelector("[data-testid=start]").disabled'),
+		10000,
+		"Start control did not become enabled after selecting the refreshed source",
 	);
 	await evaluate('document.querySelector("[data-testid=start]").click()');
 	console.log(

@@ -43,6 +43,7 @@ func speechSupport(prepare: Bool = false) async -> [String: Any] {
 }
 
 @MainActor protocol LocalRecognitionSession {
+    var audioTimeMs: Double { get }
     func feed(meter: OpaquePointer)
     func stop()
 }
@@ -58,6 +59,7 @@ func speechSupport(prepare: Bool = false) async -> [String: Any] {
     private var converter: AVAudioConverter?
     private var inputCapacity: AVAudioFrameCount = 0
     private var outputFrames: Int64 = 0
+    var audioTimeMs: Double { Double(outputFrames) / (outputFormat?.sampleRate ?? 1) * 1000 }
 
     func prepare(sampleRate: Double) async throws {
         emit(["type": "transcription_status", "status": "preparing", "message": "Preparing on-device English transcription…"])
@@ -336,9 +338,11 @@ func inventory() -> [String: Any] {
         ticks += 1
         stagnantTicks = snapshot.callbacks == previousCallbacks ? stagnantTicks + 1 : 0
         previousCallbacks = snapshot.callbacks
-        emit(["type": "meter", "peak": snapshot.peak, "rms": snapshot.rms,
+        var measurement: [String: Any] = ["type": "meter", "peak": snapshot.peak, "rms": snapshot.rms,
               "callbacks": snapshot.callbacks, "samples": snapshot.samples,
-              "lastCallbackTicks": String(snapshot.last_callback_ticks), "stalled": stagnantTicks >= 30])
+              "lastCallbackTicks": String(snapshot.last_callback_ticks), "stalled": stagnantTicks >= 30]
+        if let speech { measurement["audioTimeMs"] = speech.audioTimeMs }
+        emit(measurement)
         if ticks % 5 == 0 {
             do {
                 let available = try sources()

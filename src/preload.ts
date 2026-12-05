@@ -13,6 +13,9 @@ const api: CaptureAPI = {
 	speechSupport: () => ipcRenderer.invoke("speech:support"),
 	prepareSpeech: () => ipcRenderer.invoke("speech:prepare"),
 	clearTranscript: () => ipcRenderer.invoke("speech:clear"),
+	captureQuestion: () => ipcRenderer.invoke("question:capture"),
+	setQuestionPause: (milliseconds) =>
+		ipcRenderer.invoke("question:pause", milliseconds),
 	subscribe: (callback) => {
 		const listener = (_event: unknown, state: CaptureState) =>
 			callback(state);

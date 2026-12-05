@@ -1,7 +1,64 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import type { CaptureState, SourceList, SpeechSupport } from "../shared";
+import type { QuestionCard } from "../questions";
 import "./styles.css";
+
+const time = (ms: number) =>
+	`${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
+const Question = React.memo(function Question({
+	card,
+}: {
+	card: QuestionCard;
+}) {
+	return (
+		<article
+			className="question-card"
+			data-testid="question-card"
+			data-card-id={card.id}
+			data-revision={card.revision}
+		>
+			<div className="question-meta">
+				{card.status === "provisional"
+					? "Check wording"
+					: "Captured wording"}{" "}
+				· {time(card.startMs)}–{time(card.endMs)} ·{" "}
+				{card.capturedBy === "manual"
+					? "Manual capture"
+					: "Pause detected"}
+			</div>
+			<p
+				className="question-text"
+				data-testid="question-text"
+				aria-live="polite"
+				aria-atomic="true"
+			>
+				{card.text}
+			</p>
+			{card.warnings.map((warning) => (
+				<p className="question-warning" key={warning}>
+					{warning}
+				</p>
+			))}
+			<details className="question-source">
+				<summary>
+					Original transcript · {card.sourceSegments.length}{" "}
+					{card.sourceSegments.length === 1 ? "segment" : "segments"}
+				</summary>
+				{card.sourceSegments.map((segment) => (
+					<p key={segment.id}>
+						<span className="question-meta">
+							{time(segment.startMs)}–{time(segment.endMs)}
+							{!segment.final ? " · Tentative" : ""}
+						</span>
+						<br />
+						{segment.text}
+					</p>
+				))}
+			</details>
+		</article>
+	);
+});
 
 const initial: CaptureState = {
 	phase: "idle",
@@ -86,7 +143,7 @@ function App() {
 			);
 			if (transcribe)
 				document
-					.getElementById("transcript-heading")
+					.getElementById("question-heading")
 					?.scrollIntoView({ block: "start" });
 		} catch (e) {
 			setError(
@@ -129,6 +186,34 @@ function App() {
 			setPreparing(false);
 		}
 	}
+	async function captureQuestion() {
+		try {
+			setState(await window.capture.captureQuestion());
+		} catch (e) {
+			setError(
+				e instanceof Error
+					? e.message
+					: "Could not capture the question.",
+			);
+		}
+	}
+	const questions = state.questions;
+	const latest = questions?.cards.at(-1);
+	useEffect(() => {
+		const key = (event: KeyboardEvent) => {
+			if (
+				(event.metaKey || event.ctrlKey) &&
+				event.key === "Enter" &&
+				!event.repeat &&
+				questions?.canCapture
+			) {
+				event.preventDefault();
+				void captureQuestion();
+			}
+		};
+		window.addEventListener("keydown", key);
+		return () => window.removeEventListener("keydown", key);
+	}, [questions?.canCapture]);
 	const segments = state.transcript?.segments ?? [];
 	const finalized = segments.filter((segment) => segment.final);
 	const interim = segments
@@ -160,7 +245,7 @@ function App() {
 				<h1>Follow the conversation.</h1>
 				<p className="subtitle">
 					Capture meeting audio and read live English transcription on
-					your Mac.
+					your Mac. Read each question after a pause.
 				</p>
 			</header>
 			<section className="panel" aria-labelledby="source-heading">
@@ -312,7 +397,8 @@ function App() {
 					<p className="hint">
 						No API key or subscription. Model setup may need a
 						one-time download; transcription runs locally. New
-						sessions replace the current transcript.
+						sessions replace the current transcript and question
+						cards.
 					</p>
 				</div>
 				<p className="state-message" role="status" aria-live="polite">
@@ -404,9 +490,97 @@ function App() {
 					</p>
 				)}
 			</section>
+			<section
+				className="panel questions-panel"
+				aria-labelledby="question-heading"
+			>
+				<div className="section-heading">
+					<h2 id="question-heading">3. What they asked</h2>
+					{active && (
+						<button
+							className="stop"
+							data-testid="question-stop"
+							disabled={state.phase === "stopping"}
+							onClick={() => void stop()}
+						>
+							Stop listening
+						</button>
+					)}
+				</div>
+				<p className="hint" data-testid="question-status" role="status">
+					{questions?.message ??
+						"Enable live transcription, then press Start."}
+				</p>
+				{latest ? (
+					<Question card={latest} />
+				) : (
+					<div className="question-empty">
+						The next completed question will appear here. It stays
+						visible while new speech is collected.
+					</div>
+				)}
+				{questions?.updatingCurrent && (
+					<p className="hint">
+						A possible continuation is being collected. The card
+						stays unchanged until it settles.
+					</p>
+				)}
+				<div className="controls question-controls">
+					<button
+						className="primary"
+						data-testid="capture-question"
+						disabled={
+							!questions?.canCapture || state.phase === "stopping"
+						}
+						onClick={() => void captureQuestion()}
+					>
+						Capture now <span className="shortcut">⌘↵</span>
+					</button>
+					<label className="pause-setting">
+						Pause before capture{" "}
+						<select
+							data-testid="question-pause"
+							value={questions?.pauseMs ?? 1000}
+							onChange={(event) => {
+								void window.capture
+									.setQuestionPause(
+										Number(event.target.value),
+									)
+									.then(setState)
+									.catch((e) => setError(e.message));
+							}}
+						>
+							<option value={800}>0.8 seconds</option>
+							<option value={1000}>1 second</option>
+							<option value={1500}>1.5 seconds</option>
+							<option value={2000}>2 seconds</option>
+						</select>
+					</label>
+				</div>
+				<p className="hint">
+					Original wording, grouped locally. Pauses and question
+					intent are estimates. Speakers are not identified; select
+					the meeting audio and check uncertain wording. Use Capture
+					now if a question is missed.
+				</p>
+				{(questions?.cards.length ?? 0) > 1 && (
+					<details className="question-history">
+						<summary>
+							Earlier questions ({questions!.cards.length - 1}) ·
+							latest 50 retained
+						</summary>
+						{questions!.cards
+							.slice(0, -1)
+							.reverse()
+							.map((card) => (
+								<Question key={card.id} card={card} />
+							))}
+					</details>
+				)}
+			</section>
 			<section className="panel" aria-labelledby="transcript-heading">
 				<div className="section-heading">
-					<h2 id="transcript-heading">3. Live transcript</h2>
+					<h2 id="transcript-heading">4. Live transcript</h2>
 					<div className="transcript-actions">
 						{active && (
 							<button
@@ -427,10 +601,15 @@ function App() {
 							onClick={() => {
 								void window.capture
 									.clearTranscript()
-									.then(setState);
+									.then(setState)
+									.catch(() =>
+										setError(
+											"Could not clear the session text.",
+										),
+									);
 							}}
 						>
-							Clear transcript
+							Clear transcript and cards
 						</button>
 					</div>
 				</div>

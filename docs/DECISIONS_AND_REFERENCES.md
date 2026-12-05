@@ -75,3 +75,7 @@ The architecture does not rely on a universal meeting API. Adding provider-speci
 | 0.1 | 6 December 2026 | Initial requirements, architecture, E2E acceptance plan, delivery gates, and decision register; documentation only |
 | 0.2 | 6 December 2026 | Confirmed macOS target; replaced Windows capture with Swift/Core Audio design; added macOS permissions, packaging, architecture/version scope, and E2E-31 through E2E-33 |
 | 0.4 | 6 December 2026 | Implemented free on-device streaming English transcription; superseded cloud-STT proposal; added model preparation, bounded PCM transfer, interim/final handling, and synthetic spoken E2E checks. |
+
+## Implemented decision — 0.5.0 question turns
+
+Use deterministic English cues plus a native PCM clock, sampled audio energy, finalized transcript ranges, and configurable pause duration. Keep cards as grouped original wording to preserve constraints without a paid language model. Expose uncertain manual captures and original source segments. Hold the prior card until a continuation settles, then update its stable ID with a new revision. Distinct follow-ups create new cards. This is a heuristic baseline, not semantic understanding or authenticated interviewer attribution. See [question-turn contract](QUESTION_TURNS_MILESTONE.md) for bounds, limitations, and evaluation requirements.

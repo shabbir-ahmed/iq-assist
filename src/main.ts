@@ -177,6 +177,8 @@ function registerIPC(): void {
 	handle("speech:support", () => speechSupport());
 	handle("speech:prepare", () => speechSupport(true));
 	handle("speech:clear", () => controller.clearTranscript());
+	handle("question:capture", () => controller.captureQuestion());
+	handle("question:pause", (value) => controller.setQuestionPause(value));
 	handle("capture:tone", async () => {
 		if (tone) return { pid: tone.pid };
 		const child = spawn(helper, ["--tone"], {
