@@ -1,0 +1,54 @@
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { setTimeout as delay } from 'node:timers/promises';
+import path from 'node:path';
+
+export async function waitFor(fn, milliseconds, message) {
+  const end = Date.now() + milliseconds; let last;
+  while (Date.now() < end) {
+    try { const result = await fn(); if (result) return result; } catch (error) { last = error; }
+    await delay(100);
+  }
+  throw new Error(`${message}${last ? `: ${last.message}` : ''}`);
+}
+export async function openDesktop(bundle, runtimeDirectory) {
+  const port = await new Promise(resolve => {
+    const server = createServer(); server.listen(0, '127.0.0.1', () => {
+      const port = server.address().port; server.close(() => resolve(port));
+    });
+  });
+  const app = spawn(path.join(bundle, 'Contents/MacOS/Interview Question Assistant'), [`--remote-debugging-port=${port}`], {
+    env: { ...process.env, IQA_RUNTIME_DIR: runtimeDirectory }, stdio: ['ignore', 'pipe', 'pipe']
+  });
+  app.stdout.resume(); app.stderr.resume();
+  let socket; let next = 0; const requests = new Map();
+  try {
+    const target = await waitFor(async () => {
+      const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+      return targets.find(target => target.type === 'page' && target.url.startsWith('file:'));
+    }, 20000, 'Packaged app did not open its test window');
+    socket = new WebSocket(target.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => { socket.addEventListener('open', resolve, { once: true }); socket.addEventListener('error', reject, { once: true }); });
+    socket.addEventListener('message', event => {
+      const message = JSON.parse(event.data), request = requests.get(message.id);
+      if (request) { requests.delete(message.id); message.error ? request.reject(new Error(message.error.message)) : request.resolve(message.result); }
+    });
+  } catch (error) { app.kill('SIGTERM'); throw error; }
+  const call = (method, params = {}, timeout = 15000) => new Promise((resolve, reject) => {
+    const id = ++next;
+    const timer = setTimeout(() => { requests.delete(id); reject(new Error(`CDP timeout: ${method}`)); }, timeout);
+    requests.set(id, { resolve: value => { clearTimeout(timer); resolve(value); }, reject: error => { clearTimeout(timer); reject(error); } });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  const evaluate = async (expression, timeout) => {
+    const result = await call('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, timeout);
+    if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+    return result.result.value;
+  };
+  await waitFor(() => evaluate('Boolean(window.capture && document.querySelector("[data-testid=start]"))'), 10000, 'UI not ready');
+  return { call, evaluate, async close() {
+    try { await evaluate('window.capture.stop()'); } catch {}
+    socket.close(); app.kill('SIGTERM');
+    await Promise.race([new Promise(resolve => app.once('close', resolve)), delay(2000)]);
+  } };
+}

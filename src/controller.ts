@@ -2,11 +2,13 @@ import { EventEmitter } from 'node:events';
 import { performance } from 'node:perf_hooks';
 import type { ChildProcessWithoutNullStreams } from 'node:child_process';
 import type { CaptureSelection, CaptureState } from './shared';
+import { TranscriptStore } from './transcript';
 
 export const MAX_PROTOCOL_LINE = 64 * 1024;
 export function validateSelection(value: unknown): CaptureSelection {
   if (!value || typeof value !== 'object') throw new Error('Choose an audio source.');
-  const { scope, processIDs } = value as Record<string, unknown>;
+  const { scope, processIDs, transcribe } = value as Record<string, unknown>;
+  if (transcribe !== undefined && typeof transcribe !== 'boolean') throw new Error('Invalid transcription selection.');
   if (scope !== 'processes' && scope !== 'system') throw new Error('Invalid capture scope.');
   if (!Array.isArray(processIDs) || processIDs.length > 64 ||
       processIDs.some(id => !Number.isInteger(id) || id <= 0 || id > 0xffffffff) ||
@@ -15,7 +17,7 @@ export function validateSelection(value: unknown): CaptureSelection {
       (scope === 'system' && processIDs.length !== 0)) {
     throw new Error('Select valid audio processes, or explicitly choose all system audio.');
   }
-  return { scope, processIDs: [...processIDs] };
+  return { scope, processIDs: [...processIDs], ...(transcribe !== undefined ? { transcribe } : {}) };
 }
 
 const stoppedMessages: Record<string, string> = {
@@ -34,12 +36,23 @@ const stoppedMessages: Record<string, string> = {
 export class CaptureController extends EventEmitter {
   private child?: ChildProcessWithoutNullStreams;
   private stopOperation?: Promise<CaptureState>;
+  private transcript = new TranscriptStore();
   private state: CaptureState = {
     phase: 'idle', message: 'Listening is off. Choose a source to begin.', generation: 0,
     peak: 0, rms: 0, callbacks: 0, samples: 0, signalObserved: false, cleanupErrors: []
   };
   constructor(private spawnHelper: () => ChildProcessWithoutNullStreams, private stopKillMs = 300) { super(); }
-  snapshot(): CaptureState { return { ...this.state, cleanupErrors: [...this.state.cleanupErrors] }; }
+  snapshot(): CaptureState { return { ...this.state, cleanupErrors: [...this.state.cleanupErrors],
+    transcript: this.transcript.snapshot(), transcription: this.state.transcription ? { ...this.state.transcription } : undefined }; }
+  clearTranscript(): CaptureState {
+    if (this.child || this.stopOperation) throw new Error('Stop listening before clearing the transcript.');
+    this.transcript.clear(); this.publish({}); return this.snapshot();
+  }
+  private haltTranscription(): void {
+    if (this.state.transcription && this.state.transcription.status !== 'disabled' && this.state.transcription.status !== 'error') {
+      this.state.transcription = { status: 'stopped', message: 'Transcription stopped. Tentative text remains marked as unfinished.' };
+    }
+  }
   private publish(patch: Partial<CaptureState>): void {
     this.state = { ...this.state, ...patch };
     this.emit('state', this.snapshot());
@@ -48,9 +61,12 @@ export class CaptureController extends EventEmitter {
     const selection = validateSelection(raw);
     if (this.child || this.stopOperation) throw new Error('Stop the current capture before starting another.');
     const generation = this.state.generation + 1;
+    this.transcript.clear();
     this.state = {
       phase: 'starting', message: 'Starting audio capture. Allow system audio access if macOS asks.',
-      generation, peak: 0, rms: 0, callbacks: 0, samples: 0, signalObserved: false, cleanupErrors: []
+      generation, peak: 0, rms: 0, callbacks: 0, samples: 0, signalObserved: false, cleanupErrors: [],
+      transcription: { status: selection.transcribe ? 'preparing' : 'disabled',
+        message: selection.transcribe ? 'Preparing on-device English transcription…' : 'Live transcription is off.' }
     };
     this.publish({});
     let child: ChildProcessWithoutNullStreams;
@@ -83,6 +99,7 @@ export class CaptureController extends EventEmitter {
       ended = true;
       if (this.child !== child) return;
       this.child = undefined;
+      this.haltTranscription();
       if (this.state.phase === 'stopping') return; // stop() publishes confirmed termination.
       if (this.state.phase !== 'error' && this.state.phase !== 'stopped') {
         this.publish({ phase: 'error', peak: 0, rms: 0,
@@ -97,6 +114,15 @@ export class CaptureController extends EventEmitter {
     if (!raw || typeof raw !== 'object') throw new Error('invalid event');
     const event = raw as Record<string, unknown>;
     switch (event.type) {
+      case 'transcription_status':
+        if (this.state.transcription?.status === 'disabled') break;
+        if (!['preparing', 'listening', 'error'].includes(String(event.status)) || typeof event.message !== 'string') throw new Error('invalid transcription status');
+        this.publish({ transcription: { status: event.status as 'preparing' | 'listening' | 'error', message: event.message.slice(0, 600) } });
+        break;
+      case 'transcript':
+        if (this.state.transcription?.status !== 'listening' || !['starting', 'waiting-audio', 'listening'].includes(this.state.phase)) break;
+        if (this.transcript.apply(event)) this.publish({});
+        break;
       case 'starting': break;
       case 'ready':
         this.publish({ phase: 'waiting-audio', message: 'Waiting for audio. Play meeting audio and check system-audio permission if no signal arrives.',
@@ -122,6 +148,7 @@ export class CaptureController extends EventEmitter {
           nativeCode: typeof event.code === 'number' ? event.code : undefined });
         break;
       case 'stopped': {
+        this.haltTranscription();
         const errors = Array.isArray(event.cleanupErrors) ? event.cleanupErrors.filter((v): v is string => typeof v === 'string') : [];
         const reason = typeof event.reason === 'string' ? event.reason : 'unknown';
         this.publish({ phase: errors.length || reason === 'start_failed' ? 'error' : 'stopped', peak: 0, rms: 0,
@@ -143,6 +170,7 @@ export class CaptureController extends EventEmitter {
     const child = this.child;
     // Invalidate all queued/native events synchronously before any await.
     const generation = this.state.generation + 1;
+    this.haltTranscription();
     if (!child) {
       this.publish({ phase: 'stopped', generation, peak: 0, rms: 0, message: 'Listening is off.' });
       return Promise.resolve(this.snapshot());

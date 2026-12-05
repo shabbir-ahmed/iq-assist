@@ -1,8 +1,10 @@
 # End-to-End Test Plan
 
-Version 0.2 · 6 December 2026 · Required tests, not executed results
+Version 0.4 · 6 December 2026 · Required tests, not executed results
 
 ## 1. Objective and test boundaries
+
+Version 0.4.0 implements free on-device transcription. Earlier cloud-provider/gateway scenarios below are retained as historical full-product planning material, not requirements to add a paid service. Local model preparation, native recognition failure, interim/final handling, and Stop behavior are qualified in [transcription qualification](TRANSCRIPTION_QUALIFICATION.md). Cross-platform live calls, the full accuracy corpus, and latency/resource gates remain outstanding.
 
 Prove that a remote spoken question travels through the packaged desktop application, real output capture, transcription, turn detection, summarization, and visible question card with acceptable fidelity and delay. Verify failure handling and data boundaries with equal priority.
 

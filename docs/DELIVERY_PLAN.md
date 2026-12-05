@@ -1,8 +1,10 @@
 # Delivery Plan and Engineering Gates
 
-Version 0.2 · 6 December 2026 · Proposed
+Version 0.4 · 6 December 2026 · Proposed
 
 ## 1. Delivery principles
+
+Version 0.4.0 implements capture and streaming English text locally without a paid service or transcription backend. See [transcription qualification](TRANSCRIPTION_QUALIFICATION.md). Cloud-provider tasks below are historical planning items, not authorization or requirements to introduce paid services. Question boundaries and summaries remain the next functional work.
 
 Resolve capture feasibility before investing in polished UI. Build the full question path early, measure it, and then improve fidelity and recovery. Keep scope limited to one OS and a declared meeting-client matrix. Avoid estimates presented as commitments until the audio spike and provider evaluation are complete.
 

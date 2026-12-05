@@ -5,14 +5,14 @@ import path from 'node:path';
 const identity = process.env.IQA_SIGN_IDENTITY;
 execFileSync(process.execPath, ['scripts/install-electron.mjs'], { stdio: 'inherit' });
 const appPaths = await packager({
-  dir: '.', out: 'dist', name: 'Interview Question Assistant',
+  dir: '.', out: 'dist/v0.4.0', name: 'Interview Question Assistant',
   executableName: 'Interview Question Assistant', appBundleId: 'io.interviewquestionassistant.desktop',
   platform: 'darwin', arch: 'arm64', overwrite: true,
   download: { cacheRoot: path.resolve('.cache/electron-download') },
-  appVersion: '0.3.0', buildVersion: '3', darwinDarkModeSupport: true,
+  appVersion: '0.4.0', buildVersion: '4', darwinDarkModeSupport: true,
   extendInfo: {
     LSMinimumSystemVersion: '14.2',
-    NSAudioCaptureUsageDescription: 'Show the audio level of the meeting source you select after you press Start. Audio stays on this Mac and is not recorded.'
+    NSAudioCaptureUsageDescription: 'Capture your selected meeting audio and transcribe it on this Mac after you press Start. Audio is not saved or uploaded.'
   },
   extraResource: [path.resolve('build/native/InterviewAudioHelper.app')],
   ignore: [/^\/\.cache($|\/)/, /^\/dist($|\/)/, /^\/docs($|\/)/, /^\/tests($|\/)/,

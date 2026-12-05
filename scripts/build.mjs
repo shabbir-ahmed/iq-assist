@@ -36,7 +36,7 @@ execFileSync('xcrun', ['clang', '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror'
 execFileSync('xcrun', ['swiftc', ...swiftOverlay, '-swift-version', '5', '-O', '-target', 'arm64-apple-macos14.2',
   '-sdk', sdk, '-module-cache-path', path.join(root, '.cache/swift'),
   '-import-objc-header', 'native/Meter.h', 'native/CaptureHelper.swift', 'build/Meter.o',
-  '-framework', 'CoreAudio', '-framework', 'AudioToolbox', '-framework', 'AVFoundation', '-framework', 'AppKit',
+  '-framework', 'CoreAudio', '-framework', 'AudioToolbox', '-framework', 'AVFoundation', '-framework', 'AppKit', '-framework', 'Speech',
   '-Xlinker', '-sectcreate', '-Xlinker', '__TEXT', '-Xlinker', '__info_plist', '-Xlinker', path.join(root, 'native/Info.plist'),
   '-o', path.join(native, 'MacOS/InterviewAudioHelper')], { stdio: 'inherit' });
 await copyFile('native/Info.plist', path.join(native, 'Info.plist'));
@@ -53,6 +53,6 @@ await build({ entryPoints: ['src/preload.ts'], bundle: true, platform: 'node', t
 await build({ entryPoints: ['src/ui/App.tsx'], bundle: true, platform: 'browser', target: 'chrome145',
   format: 'iife', outfile: 'build/ui/renderer.js', jsx: 'automatic', minify: false });
 await copyFile('src/ui/index.html', 'build/ui/index.html');
-await writeFile('build/build-info.json', JSON.stringify({ version: '0.3.0', arch: process.arch,
+await writeFile('build/build-info.json', JSON.stringify({ version: '0.4.0', arch: process.arch,
   builtAt: new Date().toISOString(), sdk, nativeMinimumOS: '14.2', signing: 'ad-hoc-development' }, null, 2));
 console.log('Built native helper and Electron application.');

@@ -2,15 +2,159 @@ import Foundation
 import AppKit
 import CoreAudio
 import AudioToolbox
-import AVFoundation
+@preconcurrency import AVFoundation
+import Speech
+import CoreMedia
 import Darwin
 
 let resourcePrefix = "io.interviewquestionassistant.capture."
+let eventOutputLock = NSLock()
 
 func emit(_ payload: [String: Any]) {
     guard let data = try? JSONSerialization.data(withJSONObject: payload, options: [.sortedKeys]) else { return }
-    FileHandle.standardOutput.write(data)
-    FileHandle.standardOutput.write(Data([10]))
+    var line = data; line.append(10)
+    eventOutputLock.lock(); defer { eventOutputLock.unlock() }
+    FileHandle.standardOutput.write(line)
+}
+
+@available(macOS 26.0, *)
+func speechSupport(prepare: Bool = false) async -> [String: Any] {
+    guard SpeechTranscriber.isAvailable,
+          let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US")) else {
+        return ["type": "speech_support", "available": false, "ready": false, "message": "On-device English transcription is unavailable on this Mac."]
+    }
+    let module = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
+    do {
+        if prepare {
+            // false means it was already reserved; that is still a successful setup.
+            _ = try await AssetInventory.reserve(locale: locale)
+            if let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
+                try await request.downloadAndInstall()
+            }
+        }
+        let status = await AssetInventory.status(forModules: [module])
+        return ["type": "speech_support", "available": true, "ready": status == .installed,
+                "locale": locale.identifier, "assetStatus": String(describing: status),
+                "message": status == .installed ? "On-device English transcription is ready." : "Prepare the free English model before starting transcription."]
+    } catch {
+        return ["type": "speech_support", "available": true, "ready": false,
+                "message": "The English model could not be prepared. Check your connection and free disk space, then retry."]
+    }
+}
+
+@MainActor protocol LocalRecognitionSession {
+    func feed(meter: OpaquePointer)
+    func stop()
+}
+
+@available(macOS 26.0, *)
+@MainActor final class LocalSpeech: LocalRecognitionSession {
+    private var active = true
+    private var analyzer: SpeechAnalyzer?
+    private var continuation: AsyncStream<AnalyzerInput>.Continuation?
+    private var resultsTask: Task<Void, Never>?
+    private var inputFormat: AVAudioFormat?
+    private var outputFormat: AVAudioFormat?
+    private var converter: AVAudioConverter?
+    private var inputCapacity: AVAudioFrameCount = 0
+    private var outputFrames: Int64 = 0
+
+    func prepare(sampleRate: Double) async throws {
+        emit(["type": "transcription_status", "status": "preparing", "message": "Preparing on-device English transcription…"])
+        guard SpeechTranscriber.isAvailable,
+              let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US")) else {
+            throw AudioFailure(stage: "speech_unavailable", status: -1)
+        }
+        let module = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
+        guard await AssetInventory.status(forModules: [module]) == .installed else {
+            throw AudioFailure(stage: "speech_model_missing", status: -1)
+        }
+        guard active,
+              let source = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, channels: 1, interleaved: false),
+              let destination = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module], considering: source) else {
+            throw AudioFailure(stage: "speech_audio_format", status: -1)
+        }
+        inputFormat = source; outputFormat = destination
+        inputCapacity = AVAudioFrameCount(sampleRate / 10)
+        if !source.isEqual(destination) {
+            guard let conversion = AVAudioConverter(from: source, to: destination) else { throw AudioFailure(stage: "speech_converter", status: -1) }
+            converter = conversion
+        }
+        let pair = AsyncStream<AnalyzerInput>.makeStream(bufferingPolicy: .bufferingOldest(20))
+        continuation = pair.continuation
+        let analyzer = SpeechAnalyzer(modules: [module])
+        self.analyzer = analyzer
+        try await analyzer.prepareToAnalyze(in: destination)
+        guard active else { await analyzer.cancelAndFinishNow(); return }
+        resultsTask = Task { [weak self] in
+            do {
+                for try await result in module.results {
+                    guard let self, self.active, !Task.isCancelled else { return }
+                    let start = CMTimeGetSeconds(result.range.start) * 1000
+                    let end = CMTimeGetSeconds(CMTimeRangeGetEnd(result.range)) * 1000
+                    let text = String(result.text.characters)
+                    guard start.isFinite, end.isFinite, end > start, text.count <= 16384 else { continue }
+                    emit(["type": "transcript", "startMs": max(0, start), "endMs": end, "text": text, "final": result.isFinal])
+                }
+                if let self, self.active { self.fail("On-device recognition ended. Stop and Start again to resume.") }
+            } catch {
+                if let self, self.active { self.fail("On-device recognition failed. Stop and Start again to retry.") }
+            }
+        }
+        try await analyzer.start(inputSequence: pair.stream)
+        guard active else { await analyzer.cancelAndFinishNow(); return }
+        emit(["type": "transcription_status", "status": "listening", "message": "Transcribing English on this Mac."])
+    }
+
+    func feed(meter: OpaquePointer) {
+        guard active, let source = inputFormat, let destination = outputFormat, let continuation else { return }
+        guard iq_meter_dropped_frames(meter) == 0 else {
+            fail("Transcription fell behind and audio was dropped. Stop and Start again; the transcript is incomplete."); return
+        }
+        // Runs on the helper control queue, never on Core Audio's real-time callback.
+        for _ in 0..<3 {
+            guard let input = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: inputCapacity), let channel = input.floatChannelData?[0] else {
+                fail("Could not allocate the speech input buffer."); return
+            }
+            let count = iq_meter_read_mono(meter, channel, inputCapacity)
+            if count == 0 { return }
+            input.frameLength = count
+            let output: AVAudioPCMBuffer
+            if let converter {
+                let capacity = AVAudioFrameCount(ceil(Double(count) * destination.sampleRate / source.sampleRate)) + 64
+                guard let converted = AVAudioPCMBuffer(pcmFormat: destination, frameCapacity: capacity) else { fail("Could not allocate the speech conversion buffer."); return }
+                var supplied = false
+                var error: NSError?
+                let status = converter.convert(to: converted, error: &error) { _, inputStatus in
+                    if supplied { inputStatus.pointee = .noDataNow; return nil }
+                    supplied = true; inputStatus.pointee = .haveData; return input
+                }
+                if status == .error || error != nil { fail("Audio conversion failed. Stop and Start again."); return }
+                output = converted
+            } else { output = input }
+            if output.frameLength == 0 { continue }
+            let start = CMTime(value: outputFrames, timescale: CMTimeScale(destination.sampleRate.rounded()))
+            outputFrames += Int64(output.frameLength)
+            switch continuation.yield(AnalyzerInput(buffer: output, bufferStartTime: start)) {
+            case .enqueued: break
+            case .dropped: fail("Recognition could not keep up. Stop and Start again; the transcript is incomplete."); return
+            case .terminated: fail("Recognition stopped receiving audio. Stop and Start again."); return
+            @unknown default: fail("Recognition input is unavailable."); return
+            }
+        }
+    }
+    private func fail(_ message: String) {
+        guard active else { return }
+        stop()
+        emit(["type": "transcription_status", "status": "error", "message": message])
+    }
+    func stop() {
+        active = false
+        continuation?.finish(); continuation = nil
+        resultsTask?.cancel(); resultsTask = nil
+        if let analyzer { Task { await analyzer.cancelAndFinishNow() } }
+        analyzer = nil; converter = nil
+    }
 }
 
 struct AudioFailure: Error {
@@ -98,7 +242,7 @@ func inventory() -> [String: Any] {
         "ownedDevices": devices.filter { stringProperty($0, kAudioDevicePropertyDeviceUID).hasPrefix(resourcePrefix) }]
 }
 
-final class Capture {
+@MainActor final class Capture {
     var tap: AudioObjectID = 0
     var aggregate: AudioObjectID = 0
     var ioProc: AudioDeviceIOProcID?
@@ -114,8 +258,10 @@ final class Capture {
     var previousCallbacks: UInt64 = 0
     var stagnantTicks = 0
     var stopping = false
+    var speech: (any LocalRecognitionSession)?
+    var signalSources: [DispatchSourceSignal] = []
 
-    func start(scope: String, ids: [AudioObjectID]) throws {
+    func start(scope: String, ids: [AudioObjectID], transcribe: Bool) async throws {
         emit(["type": "starting", "message": "Waiting for system audio access and incoming audio."])
         let available = try sources()
         knownProcessesAtStart = Set(available.map(\.id))
@@ -162,6 +308,14 @@ final class Capture {
         guard let newMeter = iq_meter_create() else { throw AudioFailure(stage: "meter_allocation", status: -1) }
         meter = newMeter
         try checked(AudioDeviceCreateIOProcID(aggregate, iq_audio_callback, UnsafeMutableRawPointer(newMeter), &ioProc), "create_io")
+        if transcribe {
+            if #available(macOS 26.0, *) {
+                guard iq_meter_configure_stream(newMeter, UInt32(format.mSampleRate)) else { throw AudioFailure(stage: "speech_ring_allocation", status: -1) }
+                let recognizer = LocalSpeech(); speech = recognizer
+                try await recognizer.prepare(sampleRate: format.mSampleRate)
+                guard !stopping else { return }
+            } else { throw AudioFailure(stage: "speech_requires_macos26", status: -1) }
+        }
         iq_meter_enable(newMeter)
         try checked(AudioDeviceStart(aggregate, ioProc), "start_audio")
         started = true
@@ -170,13 +324,14 @@ final class Capture {
               "message": "Capture initialized. Audio access is confirmed only when a signal arrives."])
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.schedule(deadline: .now(), repeating: .milliseconds(100))
-        timer.setEventHandler { [weak self] in self?.poll() }
+        timer.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.poll() } }
         self.timer = timer
         timer.resume()
     }
 
     func poll() {
         guard !stopping, let meter else { return }
+        speech?.feed(meter: meter)
         let snapshot = iq_meter_snapshot(meter)
         ticks += 1
         stagnantTicks = snapshot.callbacks == previousCallbacks ? stagnantTicks + 1 : 0
@@ -208,6 +363,8 @@ final class Capture {
     func cleanup() -> [String] {
         stopping = true
         timer?.cancel(); timer = nil
+        speech?.stop(); speech = nil
+        signalSources.forEach { $0.cancel() }; signalSources = []
         if let meter { iq_meter_disable(meter) }
         var errors: [String] = []
         if started, let ioProc {
@@ -247,7 +404,10 @@ final class Capture {
 func errorEvent(_ error: Error) {
     if let failure = error as? AudioFailure {
         emit(["type": "error", "stage": failure.stage, "code": failure.status,
-              "message": "macOS could not complete audio capture. Check System Settings > Privacy & Security and the selected source."])
+              "message": failure.stage == "speech_model_missing" ? "Prepare the free English model, then Start again." :
+                failure.stage == "speech_requires_macos26" ? "Live transcription requires macOS 26 or later. Turn it off to use audio capture only." :
+                failure.stage.hasPrefix("speech_") ? "On-device transcription could not start. Check model setup, then retry." :
+                "macOS could not complete audio capture. Check System Settings > Privacy & Security and the selected source."])
     } else {
         emit(["type": "error", "stage": "unexpected", "message": "The capture helper could not complete the request."])
     }
@@ -277,6 +437,39 @@ func playTone(seconds: Double, silent: Bool = false) throws {
     RunLoop.main.run()
 }
 
+// Qualification playback uses a generated speech fixture, never a microphone.
+func playFixture(path: String) throws {
+    let file = try AVAudioFile(forReading: URL(fileURLWithPath: path))
+    let engine = AVAudioEngine()
+    let player = AVAudioPlayerNode()
+    let pilot = AVAudioPlayerNode()
+    engine.attach(player)
+    engine.attach(pilot)
+    engine.connect(player, to: engine.mainMixerNode, format: file.processingFormat)
+    let pilotFormat = AVAudioFormat(standardFormatWithSampleRate: file.processingFormat.sampleRate, channels: 1)!
+    engine.connect(pilot, to: engine.mainMixerNode, format: pilotFormat)
+    let pilotFrames = AVAudioFrameCount(pilotFormat.sampleRate / 10)
+    let pilotBuffer = AVAudioPCMBuffer(pcmFormat: pilotFormat, frameCapacity: pilotFrames)!
+    pilotBuffer.frameLength = pilotFrames
+    for i in 0..<Int(pilotFrames) { pilotBuffer.floatChannelData![0][i] = Float(sin(Double(i) * 2 * Double.pi * 440 / pilotFormat.sampleRate) * 0.02) }
+    pilot.scheduleBuffer(pilotBuffer, at: nil, options: .loops)
+    player.scheduleFile(file, at: nil)
+    try engine.start()
+    pilot.play()
+    emit(["type": "fixture_ready", "pid": getpid()])
+    DispatchQueue.global().async {
+        if readLine() == "play" {
+            DispatchQueue.main.async {
+                pilot.stop(); player.play()
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(file.length) / file.processingFormat.sampleRate + 10) {
+                    engine.stop(); exit(0)
+                }
+            }
+        }
+    }
+    RunLoop.main.run()
+}
+
 if #available(macOS 14.2, *) {
     signal(SIGPIPE, SIG_IGN)
     let args = CommandLine.arguments
@@ -285,10 +478,19 @@ if #available(macOS 14.2, *) {
             emit(["type": "sources", "sources": try sources().map(\.json), "output": try defaultOutput()])
         } else if args.contains("--inventory") {
             emit(inventory())
+        } else if args.contains("--speech-status") || args.contains("--prepare-speech") {
+            if #available(macOS 26.0, *) {
+                Task { emit(await speechSupport(prepare: args.contains("--prepare-speech"))); exit(0) }
+                RunLoop.main.run()
+            } else {
+                emit(["type": "speech_support", "available": false, "ready": false, "message": "On-device transcription requires macOS 26 or later. Audio capture remains available."])
+            }
         } else if args.contains("--tone") || args.contains("--tone-silent") {
             let requestedDuration = args.first(where: { $0.hasPrefix("--duration=") }).flatMap { Double($0.dropFirst(11)) } ?? 30
             guard requestedDuration >= 1, requestedDuration <= 180 else { throw AudioFailure(stage: "invalid_duration", status: -1) }
             try playTone(seconds: requestedDuration, silent: args.contains("--tone-silent"))
+        } else if let index = args.firstIndex(of: "--play-fixture"), args.indices.contains(index + 1) {
+            try playFixture(path: args[index + 1])
         } else if args.contains("--capture") {
             guard let line = readLine(), line.utf8.count <= 8192,
                   let data = line.data(using: .utf8),
@@ -301,6 +503,7 @@ if #available(macOS 14.2, *) {
             guard rawIDs.count <= 64, rawIDs.allSatisfy({ $0.doubleValue > 0 && $0.doubleValue <= Double(UInt32.max) && $0.doubleValue.rounded() == $0.doubleValue }) else {
                 throw AudioFailure(stage: "invalid_selection", status: -1)
             }
+            Task { @MainActor in
             let capture = Capture()
             // stdin EOF is also an emergency stop when the Electron parent exits.
             DispatchQueue.global(qos: .userInitiated).async {
@@ -314,10 +517,11 @@ if #available(macOS 14.2, *) {
             term.setEventHandler { capture.finish(reason: "terminated") }; term.resume()
             let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
             interrupt.setEventHandler { capture.finish(reason: "interrupted") }; interrupt.resume()
-            do { try capture.start(scope: scope, ids: rawIDs.map { $0.uint32Value }) }
+            capture.signalSources = [term, interrupt]
+            do { try await capture.start(scope: scope, ids: rawIDs.map { $0.uint32Value }, transcribe: command["transcribe"] as? Bool ?? false) }
             catch { errorEvent(error); let errors = capture.cleanup(); emit(["type": "stopped", "reason": "start_failed", "cleanupErrors": errors]); exit(1) }
+            }
             RunLoop.main.run()
-            withExtendedLifetime((capture, term, interrupt)) {}
         } else {
             throw AudioFailure(stage: "unknown_command", status: -1)
         }

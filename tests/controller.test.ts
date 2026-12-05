@@ -133,3 +133,27 @@ test('split protocol lines preserve one valid measurement', async () => {
   helper.stdout.write(line.slice(0, 12)); helper.stdout.write(line.slice(12));
   assert.equal(controller.snapshot().callbacks, 1); await controller.stop();
 });
+test('transcription follows Start/Stop and late words cannot change stopped text', async () => {
+  const helper = new FakeHelper(); const controller = new CaptureController(() => helper.asChild);
+  controller.start({ ...selection, transcribe: true });
+  helper.send({ type: 'transcription_status', status: 'listening', message: 'On-device recognition' });
+  helper.send({ type: 'ready', sampleRate: 48000, channels: 2 });
+  helper.send({ type: 'transcript', text: 'Tell', startMs: 0, endMs: 1000, final: false });
+  helper.send({ type: 'transcript', text: 'Tell me about an API.', startMs: 0, endMs: 2000, final: true });
+  assert.equal(controller.snapshot().transcript!.segments.length, 1);
+  assert.throws(() => controller.clearTranscript());
+  const stopping = controller.stop();
+  helper.send({ type: 'transcript', text: 'Late text', startMs: 2000, endMs: 3000, final: true });
+  await stopping;
+  assert.deepEqual(controller.snapshot().transcript!.segments.map(s => s.text), ['Tell me about an API.']);
+  assert.equal(controller.snapshot().transcription!.status, 'stopped');
+  controller.clearTranscript(); assert.equal(controller.snapshot().transcript!.segments.length, 0);
+});
+test('capture-only mode ignores transcript payloads and validates the opt-in flag', async () => {
+  const helper = new FakeHelper(); const controller = new CaptureController(() => helper.asChild);
+  assert.throws(() => controller.start({ ...selection, transcribe: 'true' }));
+  controller.start(selection);
+  helper.send({ type: 'transcription_status', status: 'listening', message: 'unexpected' });
+  helper.send({ type: 'transcript', text: 'Unexpected', startMs: 0, endMs: 1000, final: true });
+  assert.equal(controller.snapshot().transcript!.segments.length, 0); await controller.stop();
+});

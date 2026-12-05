@@ -1,8 +1,8 @@
 {
   "name": "interview-question-assistant",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
-  "description": "macOS meeting-audio capture qualification prototype",
+  "description": "On-device macOS meeting-audio capture and live transcription",
   "main": "build/main.cjs",
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -12,7 +12,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "test:native": "node scripts/test-native.mjs",
     "check": "npm run typecheck && npm test && npm run test:native",
-    "qualify": "node scripts/qualify.mjs"
+    "qualify": "node scripts/qualify.mjs",
+    "qualify:transcription": "node scripts/qualify-transcription.mjs"
   },
   "engines": {
     "node": ">=22.12.0"

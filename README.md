@@ -1,12 +1,12 @@
 # Interview Question Assistant
 
-macOS meeting-audio capture prototype, architecture, and verification plan
+On-device macOS meeting transcription, architecture, and verification plan
 
 | Field | Value |
 | --- | --- |
-| Implementation milestone | 0.3.0 — local audio capture |
+| Implementation milestone | 0.4.0 — on-device streaming transcription |
 | Prepared | 6 December 2026 |
-| Status | Capture implementation available; qualification status is reported separately |
+| Status | Capture and local English transcription implemented; qualification scope reported separately |
 | Product name | Interview Question Assistant, working name |
 | Reference release | macOS desktop application; OS target confirmed by the user |
 | Initial language | English, proposed |
@@ -22,11 +22,11 @@ Example:
 >
 > Question card: Describe one production incident. Cover your role, diagnosis, and prevention of recurrence.
 
-The capture milestone implements audio-source discovery, explicit Start/Stop, a live level meter, permission guidance, source/routing checks, and native cleanup. This milestone keeps audio on the Mac and exports measurements only; it has no transcription, model, backend, or recording. Full-product features remain proposed in the requirements.
+Version 0.4.0 adds streaming English speech-to-text to the existing source selection, Start/Stop, level meter, and native cleanup. Apple SpeechAnalyzer runs recognition on this Mac. Tentative text updates in place and finalized phrases remain stable. No API key, paid provider, backend, subscription, or credit card is required. Question summaries remain a future milestone.
 
-## Run the capture prototype
+## Run the local transcription app
 
-Prerequisites: an Apple Silicon Mac, macOS 14.2 or later for the API, Command Line Tools with a recent Swift compiler (this build uses Swift 6), and Node.js 22.12 or later. Only exact tested macOS releases are qualified; see the milestone report. End users of the packaged app do not need development tools.
+Prerequisites for development: an Apple Silicon Mac, macOS 26 or later for live transcription, the macOS 26 SDK with Swift 6, and Node.js 22.12 or later. Capture-only mode retains its macOS 14.2 API floor. Actual compatibility is qualified on macOS 26.3 arm64. End users of the packaged app do not need development tools.
 
 ```sh
 cd /Users/shabbir/JS/interview-question-assistant
@@ -42,20 +42,23 @@ For a local packaged app:
 
 ```sh
 npm run package
-open "dist/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.4.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development. It is not a Developer ID signed/notarized release. Do not bypass Gatekeeper or change privacy settings to make a release appear qualified. Configure `IQA_SIGN_IDENTITY` for Developer ID signing; notarization and clean-machine distribution tests remain separate release steps.
 
 ## Use it
 
-1. Open your meeting and refresh sources. Select its audio-producing processes, or explicitly select the broader system-audio scope.
-2. Press Start and respond to the macOS system-audio permission prompt if shown. The level meter stays off before Start.
-3. Verify that incoming meeting audio moves the meter. A silent meter can mean silence, a wrong source, or missing access; the app does not guess permission state from silence.
-4. Press Stop before changing sources or output routes. Output/source changes stop the capture and require an explicit restart.
-5. Use the optional generated test tone to test with synthetic audio. Stop the tone independently when finished.
+1. Open the version 0.4.0 app. If the English model is not ready, click **Prepare free English model**. Apple manages the model assets; the first setup may require an Internet download.
+2. Open your meeting, play remote audio, and refresh sources. Select the meeting's audio-producing processes or explicitly select the broader system-audio scope.
+3. Leave **Live English transcript on this Mac** enabled and press **Start listening**. Allow system-audio access if macOS asks.
+4. Watch the live transcript. Tentative wording can change until the recognizer finalizes it. Finalized text accumulates without repeated drafts.
+5. Press **Stop listening** to stop capture and recognition. Existing text remains in memory; an unfinished phrase keeps its tentative label.
+6. Clear the transcript after Stop if needed. A new Start begins a fresh transcript.
 
-Browser capture is process-based and may include other tabs. No participant identities are inferred. A Swift helper can appear in the macOS permission attribution; qualify the actual packaged bundle and follow the OS instructions if a restart is required after changing permission.
+On unsupported systems, turn live transcription off to use capture-only mode. The app never falls back to cloud recognition. Browser capture is process-based and can include other tabs; it does not authenticate speaker identity.
+
+Audio and text are not saved by default. The app sends no meeting audio to a transcription server. Model setup/updates are distinct from meeting-audio processing. No microphone stream is opened for meeting-output capture.
 
 ## Verification commands
 
@@ -63,11 +66,12 @@ Browser capture is process-based and may include other tabs. No participant iden
 npm run check
 npm run package
 npm run qualify
+npm run qualify:transcription
 ```
 
-`check` runs type checks, controller tests, C meter tests, and actual Core Audio discovery/rejection checks. `qualify` opens the packaged app and tests real generated-tone capture, process isolation, repeated Start/Stop, and source exit. Approve the relevant OS system-audio prompt when it appears. It saves metadata-only evidence under `qualification/local/`; no real meeting audio is recorded. A sandbox without Core Audio access cannot run native discovery qualification.
+`check` runs type checks, controller/transcript tests, C meter/ring tests, and actual Core Audio discovery/rejection checks. `qualify` checks the capture path with generated tones; `qualify:transcription` checks real on-device recognition using a generated spoken question. The transcription test may prepare Apple's free language model. These commands save deliberate synthetic test evidence under `qualification/local/` and require normal macOS audio access.
 
-See [capture milestone details](docs/CAPTURE_MILESTONE.md) and [qualification results](docs/CAPTURE_QUALIFICATION.md) for the scope, executed evidence, and remaining manual gates.
+See [local transcription details](docs/TRANSCRIPTION_MILESTONE.md), [transcription qualification](docs/TRANSCRIPTION_QUALIFICATION.md), and the historical [capture qualification](docs/CAPTURE_QUALIFICATION.md). Synthetic functional checks do not establish live-client compatibility, broad accent accuracy, or the p95 latency target.
 
 ## Document map
 
@@ -83,11 +87,11 @@ Read the requirements before implementing the architecture. Read the test plan b
 
 ## Proposed solution
 
-An installed desktop companion captures computer output audio independently of the meeting provider. The reference design uses Electron, React, and TypeScript for the application; a Swift native capture helper using Core Audio taps; a Node.js backend; a streaming speech-to-text provider; and a fast language model for question summarization.
+The installed companion uses Electron/React/TypeScript for its interface and a Swift/C helper for Core Audio capture and Apple on-device speech recognition. There is no transcription backend in the implemented design. A later question-summary stage must respect the no-paid-service constraint.
 
 One OS means one supported operating system for the first release, not one meeting platform. The macOS release must be verified against Zoom desktop for Mac, Teams desktop for Mac, and Google Meet in Chrome for Mac. Additional clients are supported only after testing.
 
-macOS is the confirmed target. Apple Silicon as the initial hardware baseline, English, cloud processing, provider selection, and performance thresholds remain planning assumptions. Core Audio taps have a macOS 14.2 API floor; the exact supported macOS releases must be qualified before beta rather than promising every version above that floor. Resolve the remaining decisions in the decision register before committing implementation scope.
+macOS is confirmed. Version 0.4.0 selects free on-device English transcription on macOS 26+ and tests Apple Silicon/macOS 26.3. Capture-only mode retains the macOS 14.2 API floor. Additional OS versions, languages, hardware, latency, and corpus-accuracy targets require qualification.
 
 The macOS plan includes system-audio permission handling, a signed and notarized app bundle with a bundled Swift helper, and tests for permission changes, Gatekeeper, output routing, and sleep/wake behavior. Windows support is outside the first release.
 

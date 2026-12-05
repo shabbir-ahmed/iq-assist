@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 const root = process.cwd();
-const bundle = path.join(root, 'dist/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app');
+const bundle = path.join(root, 'dist/v0.4.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app');
 const executable = path.join(bundle, 'Contents/MacOS/Interview Question Assistant');
 const helper = path.join(bundle, 'Contents/Resources/InterviewAudioHelper.app/Contents/MacOS/InterviewAudioHelper');
 const out = path.join(root, 'qualification/local');
@@ -99,6 +99,7 @@ try {
     if (request) { pending.delete(message.id); message.error ? request.reject(new Error(message.error.message)) : request.resolve(message.result); }
   });
   await deadline(() => evaluate('Boolean(window.capture && document.querySelector("[data-testid=start]"))'), 10000, 'UI did not load');
+  await evaluate('if (document.querySelector("[data-testid=enable-transcription]")?.checked) document.querySelector("[data-testid=enable-transcription]").click()');
   const initialInventory = await inventory();
   assert.equal((await state()).phase, 'idle');
   assert.equal(await evaluate('typeof window.require'), 'undefined');

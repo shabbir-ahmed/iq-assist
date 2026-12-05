@@ -47,5 +47,13 @@ summary { font-size: 13px; font-weight: 600; cursor: pointer; }
 footer { display: flex; flex-direction: column; gap: 6px; margin-top: 24px; font-size: 11px; color: #607179; }
 footer strong { color: #34565e; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+.speech-setup { padding: 15px; border: 1px solid #dce8e3; border-radius: 10px; background: #f7faf8; margin-bottom: 18px; }
+.speech-setup .hint:last-child { margin-bottom: 0; }
+.transcript-pane { min-height: 100px; max-height: 300px; overflow-y: auto; font-size: 16px; line-height: 1.7; overflow-wrap: anywhere; }
+.final-text { margin: 0; white-space: pre-wrap; }
+.interim-text { margin-top: 14px; color: #566d76; }
+.interim-text p { margin: 5px 0; }
+.draft-label { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; font-weight: 650; }
+.transcript-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 @media (max-width: 800px) { main { padding: 24px 18px; } h1 { font-size: 27px; } .panel { padding: 18px; } }
 @media (prefers-reduced-motion: reduce) { .meter-fill { transition: none; } }

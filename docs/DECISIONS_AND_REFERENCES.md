@@ -1,6 +1,6 @@
 # Decisions, Risks, and References
 
-Version 0.2 · 6 December 2026
+Version 0.4 · 6 December 2026
 
 ## 1. Decision register
 
@@ -11,9 +11,9 @@ Version 0.2 · 6 December 2026
 | D-01 | Established | macOS is the first-release target | User confirmed macOS. Windows/Linux are outside first-release scope; exact macOS version and hardware coverage are tracked in D-11. |
 | D-02 | Proposed | Electron + React + TypeScript, Swift capture helper | Retains the UI/backend stack with native macOS capture control; validate packaging, permissions, and resources during M1. |
 | D-03 | Proposed | Selected-application audio through Core Audio taps; optional explicit system-audio mode | Qualify audio-producing process selection, browser scope, output routing, and permission behavior; no silent expansion of capture. |
-| D-04 | Open | STT provider and configuration | Evaluate streaming finality, technical vocabulary, accents, region, retention, duration limits, and price on the same corpus. Deepgram is an example, not a purchase decision. |
-| D-05 | Open | Summarization provider/model and backend hosting region | Choose using fidelity and end-to-end latency, with approved retention and spending limits. |
-| D-06 | Proposed | Cloud processing, RAM-only session content | Simplifies initial delivery; explicitly confirm processing disclosure, provider settings, metric retention, and expected concurrency before beta. |
+| D-04 | Established | Apple SpeechAnalyzer / SpeechTranscriber, English, on-device | Implemented in 0.4.0 for macOS 26+; no API account, paid provider, or credit card; validate broader corpus and latency separately. |
+| D-05 | Open | Future local question-summary engine | Choose an on-device approach consistent with the no-paid-service constraint; summarization is not implemented in 0.4.0. |
+| D-06 | Established | Local recognition, RAM-only audio/text, no cloud fallback | User cannot use a paid API. Apple-managed language-model downloads may use the network; meeting audio remains on-device. |
 | D-07 | Proposed | English, three meeting clients, stated NFR gates | Bound first-release scope; approve thresholds after feasibility measurements, with changes recorded. |
 | D-08 | Established | Question comprehension and recall | Summarize what was asked and preserve original wording; automatic answers are outside requested scope. |
 | D-09 | Proposed | No meeting bots or participant identity claims | Keeps capture provider-independent; remote output is a group audio source, not authenticated speaker metadata. |
@@ -45,7 +45,7 @@ Resolve these during M0; documentation can proceed without prematurely deciding 
 
 1. Which macOS releases will be supported, and is an Apple Silicon-only first release sufficient? macOS itself is already confirmed.
 2. Is English sufficient, and which accents or mixed-language conversations must qualify?
-3. Is cloud audio processing acceptable, and which provider regions and retention terms are required?
+3. Which additional on-device languages and supported macOS versions are needed? A paid/cloud recognition provider is not required.
 4. Does the first release serve one user or multiple authenticated users? What concurrency and session budget are expected?
 5. Is explicitly labeled system-audio scope acceptable as an optional mode, or is application isolation mandatory for every session?
 6. Are live cards enough, or is explicit export/persistent history a future requirement?
@@ -74,3 +74,4 @@ The architecture does not rely on a universal meeting API. Adding provider-speci
 | --- | --- | --- |
 | 0.1 | 6 December 2026 | Initial requirements, architecture, E2E acceptance plan, delivery gates, and decision register; documentation only |
 | 0.2 | 6 December 2026 | Confirmed macOS target; replaced Windows capture with Swift/Core Audio design; added macOS permissions, packaging, architecture/version scope, and E2E-31 through E2E-33 |
+| 0.4 | 6 December 2026 | Implemented free on-device streaming English transcription; superseded cloud-STT proposal; added model preparation, bounded PCM transfer, interim/final handling, and synthetic spoken E2E checks. |

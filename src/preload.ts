@@ -9,6 +9,9 @@ const api: CaptureAPI = {
   openPrivacySettings: () => ipcRenderer.invoke('capture:privacy'),
   playTestTone: () => ipcRenderer.invoke('capture:tone'),
   stopTestTone: () => ipcRenderer.invoke('capture:stop-tone'),
+  speechSupport: () => ipcRenderer.invoke('speech:support'),
+  prepareSpeech: () => ipcRenderer.invoke('speech:prepare'),
+  clearTranscript: () => ipcRenderer.invoke('speech:clear'),
   subscribe: callback => {
     const listener = (_event: unknown, state: CaptureState) => callback(state);
     ipcRenderer.on('capture:changed', listener);
