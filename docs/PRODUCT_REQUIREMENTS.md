@@ -1,6 +1,6 @@
 # Product Requirements
 
-Version 0.2 · 6 December 2026 · Proposed
+Version 0.4 · 6 December 2026 · Proposed
 
 ## 1. Problem and outcome
 
@@ -12,7 +12,7 @@ Success means the candidate can glance at a card and accurately understand the r
 
 | Area | Proposed first-release boundary |
 | --- | --- |
-| Operating system | macOS, confirmed; Core Audio taps require macOS 14.2 or later; exact supported releases qualified before beta |
+| Operating system | macOS, confirmed; live transcription requires macOS 26+; capture-only Core Audio API floor is 14.2; qualify exact releases |
 | Hardware | Apple Silicon (arm64) proposed for the first release; Intel support requires a separate scope decision |
 | Meeting clients | Zoom desktop for Mac, Teams desktop for Mac, Google Meet in Chrome for Mac |
 | Language | English, including selected non-native English accents |
@@ -21,8 +21,8 @@ Success means the candidate can glance at a card and accurately understand the r
 | Distribution | Signed and notarized macOS app bundle, proposed direct distribution in a DMG; App Store release deferred |
 | Candidate microphone | Not captured by default; no microphone permission required for the baseline flow |
 | Speakers | Remote speakers treated as a group; no claim of verified interviewer identity |
-| Processing | Cloud streaming transcription and cloud summarization |
-| Connectivity | Internet required; offline mode provides a clear unavailable state |
+| Processing | On-device English transcription; no paid API or backend; question summaries are a later milestone |
+| Connectivity | Language-model setup/updates may require Internet; recognition is on-device after setup; no cloud fallback |
 | Storage | Session content in memory; no default audio recording or persistent transcript history |
 | Session duration | Up to two hours for release qualification |
 
@@ -33,7 +33,7 @@ macOS behavior is a first-release acceptance requirement. Windows, Linux, transl
 ## 3. Primary user flow
 
 1. Open the application and see that listening is off.
-2. Review capture scope, cloud processing disclosure, and relevant meeting consent expectations.
+2. Review capture scope and local processing. Prepare the free English model if needed; model download is separate from capture.
 3. Select the meeting audio source and review its capture scope.
 4. Start listening explicitly, complete the system-audio permission prompt if needed, and verify incoming audio using the level meter. Do not capture for a pre-Start level meter.
 5. Read the live transcript while the interviewer speaks.
@@ -64,7 +64,7 @@ MUST requirements are release gates. SHOULD requirements may be deferred only th
 | FR-12 | MUST | On Stop, cease local capture and new content transmission, discard queued work, and ignore late results; retain visible history until session end or clearing. |
 | FR-13 | MUST | Require a fresh Start after device/source loss or capture-helper failure; prevent silent substitution with another capture source. |
 | FR-14 | MUST | End session clears history and context, invalidates pending requests, and prevents their reuse in a new session. |
-| FR-15 | MUST | Clearly disclose cloud processing and capture scope; default to no saved content and no content-bearing diagnostic logs. |
+| FR-15 | MUST | Clearly disclose local processing, model downloads, and capture scope; default to no saved content or content-bearing diagnostic logs; do not introduce cloud fallback. |
 | FR-16 | MUST | Support keyboard operation, macOS VoiceOver, readable display/text scaling and app zoom, visible focus, and status indicators that do not depend only on color. |
 | FR-17 | MUST | Provide a signed and notarized macOS app bundle and distribution package, clean shutdown, upgrade behavior, and no capture on login or restart. |
 | FR-18 | MUST | Suppress empty and obvious filler-only cards; label uncertain or overlapping speech rather than fabricate a clear question. |
@@ -94,9 +94,11 @@ These targets are release criteria to validate, not vendor guarantees. Measureme
 | NFR-05 | Boundary behavior | Premature completed-card rate at most 5%; zero dropped finalized source segments in the annotated deterministic corpus. |
 | NFR-06 | Stop responsiveness | Desktop accepts no new capture frames and dispatches no new content messages more than 500 ms after Stop; late callbacks never change ended-session content. |
 | NFR-07 | Resource stability | Two-hour run without crash; app and helper combined p95 CPU at most 15% of total machine capacity and peak resident memory (RSS) at most 750 MB on the reference machine; post-warmup memory growth at most 100 MB. |
-| NFR-08 | Content protection | No raw audio, transcript, or summary in application-managed persistent storage, telemetry, or crash attachments by default; authenticated encrypted transport and session isolation verified. |
+| NFR-08 | Content protection | No raw audio, transcript, or summary in application-managed persistent storage, telemetry, or crash attachments by default; restricted local IPC and session isolation verified; no meeting-audio network path in the application. |
 | NFR-09 | Compatibility | Required scenarios pass on every declared meeting client and wired, Bluetooth, and built-in output configuration. |
 | NFR-10 | Recovery and accessibility | Recovery scenarios preserve controls and clear status; keyboard, VoiceOver, tested macOS display scaling, and 200% application zoom checks pass without inaccessible primary actions. |
+
+For version 0.4.0, see [transcription qualification](TRANSCRIPTION_QUALIFICATION.md) for executed scope. Cloud-streaming failure scenarios in earlier design drafts are superseded by on-device model/setup failures; numerical targets remain proposed until measured.
 
 Latency is measured on normal complete, non-overlapping questions in the declared English corpus. Report exclusions, dropped questions, degraded-network results, and completion rate alongside percentiles. Long pauses and active speech must not be excluded simply because they are difficult; classify them in the boundary dataset.
 

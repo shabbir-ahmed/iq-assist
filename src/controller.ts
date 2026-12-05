@@ -1,194 +1,443 @@
-import { EventEmitter } from 'node:events';
-import { performance } from 'node:perf_hooks';
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
-import type { CaptureSelection, CaptureState } from './shared';
+import { EventEmitter } from "node:events";
+import { performance } from "node:perf_hooks";
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
+import type { CaptureSelection, CaptureState } from "./shared";
+import { TranscriptStore } from "./transcript";
 
 export const MAX_PROTOCOL_LINE = 64 * 1024;
 export function validateSelection(value: unknown): CaptureSelection {
-  if (!value || typeof value !== 'object') throw new Error('Choose an audio source.');
-  const { scope, processIDs } = value as Record<string, unknown>;
-  if (scope !== 'processes' && scope !== 'system') throw new Error('Invalid capture scope.');
-  if (!Array.isArray(processIDs) || processIDs.length > 64 ||
-      processIDs.some(id => !Number.isInteger(id) || id <= 0 || id > 0xffffffff) ||
-      new Set(processIDs).size !== processIDs.length ||
-      (scope === 'processes' && processIDs.length === 0) ||
-      (scope === 'system' && processIDs.length !== 0)) {
-    throw new Error('Select valid audio processes, or explicitly choose all system audio.');
-  }
-  return { scope, processIDs: [...processIDs] };
+	if (!value || typeof value !== "object")
+		throw new Error("Choose an audio source.");
+	const { scope, processIDs, transcribe } = value as Record<string, unknown>;
+	if (transcribe !== undefined && typeof transcribe !== "boolean")
+		throw new Error("Invalid transcription selection.");
+	if (scope !== "processes" && scope !== "system")
+		throw new Error("Invalid capture scope.");
+	if (
+		!Array.isArray(processIDs) ||
+		processIDs.length > 64 ||
+		processIDs.some(
+			(id) => !Number.isInteger(id) || id <= 0 || id > 0xffffffff,
+		) ||
+		new Set(processIDs).size !== processIDs.length ||
+		(scope === "processes" && processIDs.length === 0) ||
+		(scope === "system" && processIDs.length !== 0)
+	) {
+		throw new Error(
+			"Select valid audio processes, or explicitly choose all system audio.",
+		);
+	}
+	return {
+		scope,
+		processIDs: [...processIDs],
+		...(transcribe !== undefined ? { transcribe } : {}),
+	};
 }
 
 const stoppedMessages: Record<string, string> = {
-  user_stop: 'Listening stopped. Audio resources released.',
-  output_route_changed: 'Audio output changed. Check the route, then press Start again.',
-  source_lost: 'The selected audio process closed. Refresh sources, then Start again.',
-  source_processes_changed: 'The meeting audio processes changed. Refresh and review your selection.',
-  source_unavailable: 'The audio source is unavailable. Refresh sources, then Start again.',
-  audio_format_changed: 'The audio format changed. Check the output, then Start again.',
-  parent_closed: 'Listening stopped because the application closed.',
-  terminated: 'Listening stopped.',
-  interrupted: 'Listening stopped.'
+	user_stop: "Listening stopped. Audio resources released.",
+	output_route_changed:
+		"Audio output changed. Check the route, then press Start again.",
+	source_lost:
+		"The selected audio process closed. Refresh sources, then Start again.",
+	source_processes_changed:
+		"The meeting audio processes changed. Refresh and review your selection.",
+	source_unavailable:
+		"The audio source is unavailable. Refresh sources, then Start again.",
+	audio_format_changed:
+		"The audio format changed. Check the output, then Start again.",
+	parent_closed: "Listening stopped because the application closed.",
+	terminated: "Listening stopped.",
+	interrupted: "Listening stopped.",
 };
 
 // Owns the session generation. Native callbacks can never revive a stopped session.
 export class CaptureController extends EventEmitter {
-  private child?: ChildProcessWithoutNullStreams;
-  private stopOperation?: Promise<CaptureState>;
-  private state: CaptureState = {
-    phase: 'idle', message: 'Listening is off. Choose a source to begin.', generation: 0,
-    peak: 0, rms: 0, callbacks: 0, samples: 0, signalObserved: false, cleanupErrors: []
-  };
-  constructor(private spawnHelper: () => ChildProcessWithoutNullStreams, private stopKillMs = 300) { super(); }
-  snapshot(): CaptureState { return { ...this.state, cleanupErrors: [...this.state.cleanupErrors] }; }
-  private publish(patch: Partial<CaptureState>): void {
-    this.state = { ...this.state, ...patch };
-    this.emit('state', this.snapshot());
-  }
-  start(raw: unknown): CaptureState {
-    const selection = validateSelection(raw);
-    if (this.child || this.stopOperation) throw new Error('Stop the current capture before starting another.');
-    const generation = this.state.generation + 1;
-    this.state = {
-      phase: 'starting', message: 'Starting audio capture. Allow system audio access if macOS asks.',
-      generation, peak: 0, rms: 0, callbacks: 0, samples: 0, signalObserved: false, cleanupErrors: []
-    };
-    this.publish({});
-    let child: ChildProcessWithoutNullStreams;
-    try { child = this.spawnHelper(); }
-    catch { this.publish({ phase: 'error', message: 'The audio helper could not launch.' }); return this.snapshot(); }
-    this.child = child;
-    let pending = '';
-    let ended = false;
-    const valid = () => !ended && this.child === child && this.state.generation === generation && this.state.phase !== 'stopping';
-    child.stdout.setEncoding('utf8');
-    child.stderr.resume(); // Never persist native diagnostics or audio content.
-    child.stdout.on('data', (chunk: string) => {
-      if (!valid()) return;
-      pending += chunk;
-      if (pending.length > MAX_PROTOCOL_LINE) {
-        void this.failAndStop('The audio helper returned an oversized event.'); return;
-      }
-      let newline: number;
-      while ((newline = pending.indexOf('\n')) !== -1) {
-        const line = pending.slice(0, newline); pending = pending.slice(newline + 1);
-        try { this.handleEvent(JSON.parse(line), valid); }
-        catch { void this.failAndStop('The audio helper returned an invalid event.'); return; }
-      }
-    });
-    child.stdin.on('error', () => { if (valid()) void this.failAndStop('The audio helper disconnected.'); });
-    child.on('error', () => {
-      if (valid()) this.publish({ phase: 'error', peak: 0, rms: 0, message: 'The audio helper could not launch. Rebuild the native helper.' });
-    });
-    child.on('close', (code, signal) => {
-      ended = true;
-      if (this.child !== child) return;
-      this.child = undefined;
-      if (this.state.phase === 'stopping') return; // stop() publishes confirmed termination.
-      if (this.state.phase !== 'error' && this.state.phase !== 'stopped') {
-        this.publish({ phase: 'error', peak: 0, rms: 0,
-          message: `The audio helper exited unexpectedly (${signal ?? code ?? 'unknown'}). Press Start to retry.` });
-      }
-    });
-    child.stdin.write(JSON.stringify({ command: 'start', ...selection }) + '\n');
-    return this.snapshot();
-  }
-  private handleEvent(raw: unknown, valid: () => boolean): void {
-    if (!valid()) return;
-    if (!raw || typeof raw !== 'object') throw new Error('invalid event');
-    const event = raw as Record<string, unknown>;
-    switch (event.type) {
-      case 'starting': break;
-      case 'ready':
-        this.publish({ phase: 'waiting-audio', message: 'Waiting for audio. Play meeting audio and check system-audio permission if no signal arrives.',
-          sampleRate: Number(event.sampleRate), channels: Number(event.channels) });
-        break;
-      case 'meter': {
-        const values = [event.peak, event.rms, event.callbacks, event.samples];
-        if (values.some(value => typeof value !== 'number' || !Number.isFinite(value) || value < 0)) throw new Error('invalid meter');
-        const signal = (event.peak as number) > 0.00001 && (event.callbacks as number) > 0;
-        const signalObserved = this.state.signalObserved || signal;
-        const stalled = event.stalled === true;
-        this.publish({ phase: signalObserved && !stalled ? 'listening' : 'waiting-audio',
-          message: signalObserved && !stalled ? 'Listening. Audio stays on this Mac.' :
-            'No incoming audio. Check playback, the selected source, and system-audio permission. Silence alone cannot identify the cause.',
-          peak: Math.min(1, event.peak as number), rms: Math.min(1, event.rms as number),
-          callbacks: event.callbacks as number, samples: event.samples as number, signalObserved });
-        break;
-      }
-      case 'error':
-        this.publish({ phase: 'error', peak: 0, rms: 0,
-          message: typeof event.message === 'string' ? event.message.slice(0, 600) : 'Audio capture failed.',
-          nativeStage: typeof event.stage === 'string' ? event.stage : undefined,
-          nativeCode: typeof event.code === 'number' ? event.code : undefined });
-        break;
-      case 'stopped': {
-        const errors = Array.isArray(event.cleanupErrors) ? event.cleanupErrors.filter((v): v is string => typeof v === 'string') : [];
-        const reason = typeof event.reason === 'string' ? event.reason : 'unknown';
-        this.publish({ phase: errors.length || reason === 'start_failed' ? 'error' : 'stopped', peak: 0, rms: 0,
-          reason, cleanupErrors: errors,
-          message: reason === 'start_failed' ? this.state.message : errors.length ?
-            'Capture ended, but native cleanup reported an error. Restart the app before retrying.' :
-            (stoppedMessages[reason] ?? 'Listening stopped. Review the source before restarting.') });
-        break;
-      }
-      default: throw new Error('unknown event');
-    }
-  }
-  private async failAndStop(message: string): Promise<void> {
-    await this.stop();
-    this.publish({ phase: 'error', message });
-  }
-  stop(): Promise<CaptureState> {
-    if (this.stopOperation) return this.stopOperation;
-    const child = this.child;
-    // Invalidate all queued/native events synchronously before any await.
-    const generation = this.state.generation + 1;
-    if (!child) {
-      this.publish({ phase: 'stopped', generation, peak: 0, rms: 0, message: 'Listening is off.' });
-      return Promise.resolve(this.snapshot());
-    }
-    const startedAt = performance.now();
-    this.publish({ phase: 'stopping', generation, peak: 0, rms: 0, message: 'Stopping audio capture…' });
-    this.stopOperation = new Promise<CaptureState>(resolve => {
-      let forced = false;
-      let acknowledged = false;
-      let cleanupErrors: string[] = [];
-      let buffer = '';
-      // Capture only cleanup acknowledgement during stop; never publish meter data.
-      const onData = (chunk: string) => {
-        buffer += chunk;
-        if (buffer.length > MAX_PROTOCOL_LINE) { buffer = ''; return; }
-        let newline: number;
-        while ((newline = buffer.indexOf('\n')) !== -1) {
-          const line = buffer.slice(0, newline); buffer = buffer.slice(newline + 1);
-          try {
-            const event = JSON.parse(line);
-            if (event.type === 'stopped' && Array.isArray(event.cleanupErrors)) {
-              acknowledged = true;
-              cleanupErrors = event.cleanupErrors.filter((v: unknown): v is string => typeof v === 'string');
-            }
-          } catch { /* close/kill still confirms termination */ }
-        }
-      };
-      child.stdout.on('data', onData);
-      const killTimer = setTimeout(() => { forced = true; child.kill('SIGKILL'); }, this.stopKillMs);
-      child.once('close', (code, signal) => {
-        clearTimeout(killTimer);
-        child.stdout.off('data', onData);
-        this.child = undefined;
-        if (!forced && (!acknowledged || code !== 0 || signal)) cleanupErrors.push('unconfirmed_clean_shutdown');
-        const stopDurationMs = performance.now() - startedAt;
-        this.publish({ phase: forced || cleanupErrors.length ? 'error' : 'stopped', peak: 0, rms: 0,
-          stopDurationMs, forcedStop: forced, cleanupErrors,
-          message: forced ? 'Capture process was force-stopped. Review audio resources before retrying.' :
-            cleanupErrors.length ? 'Capture ended with a native cleanup error. Restart before retrying.' :
-            'Listening stopped. Audio resources released.' });
-        this.stopOperation = undefined;
-        resolve(this.snapshot());
-      });
-      if (!child.stdin.destroyed) child.stdin.write('stop\n');
-      else child.kill('SIGTERM');
-    });
-    return this.stopOperation;
-  }
+	private child?: ChildProcessWithoutNullStreams;
+	private stopOperation?: Promise<CaptureState>;
+	private transcript = new TranscriptStore();
+	private state: CaptureState = {
+		phase: "idle",
+		message: "Listening is off. Choose a source to begin.",
+		generation: 0,
+		peak: 0,
+		rms: 0,
+		callbacks: 0,
+		samples: 0,
+		signalObserved: false,
+		cleanupErrors: [],
+	};
+	constructor(
+		private spawnHelper: () => ChildProcessWithoutNullStreams,
+		private stopKillMs = 300,
+	) {
+		super();
+	}
+	snapshot(): CaptureState {
+		return {
+			...this.state,
+			cleanupErrors: [...this.state.cleanupErrors],
+			transcript: this.transcript.snapshot(),
+			transcription: this.state.transcription
+				? { ...this.state.transcription }
+				: undefined,
+		};
+	}
+	clearTranscript(): CaptureState {
+		if (this.child || this.stopOperation)
+			throw new Error("Stop listening before clearing the transcript.");
+		this.transcript.clear();
+		this.publish({});
+		return this.snapshot();
+	}
+	private haltTranscription(): void {
+		if (
+			this.state.transcription &&
+			this.state.transcription.status !== "disabled" &&
+			this.state.transcription.status !== "error"
+		) {
+			this.state.transcription = {
+				status: "stopped",
+				message:
+					"Transcription stopped. Tentative text remains marked as unfinished.",
+			};
+		}
+	}
+	private publish(patch: Partial<CaptureState>): void {
+		this.state = { ...this.state, ...patch };
+		this.emit("state", this.snapshot());
+	}
+	start(raw: unknown): CaptureState {
+		const selection = validateSelection(raw);
+		if (this.child || this.stopOperation)
+			throw new Error(
+				"Stop the current capture before starting another.",
+			);
+		const generation = this.state.generation + 1;
+		this.transcript.clear();
+		this.state = {
+			phase: "starting",
+			message:
+				"Starting audio capture. Allow system audio access if macOS asks.",
+			generation,
+			peak: 0,
+			rms: 0,
+			callbacks: 0,
+			samples: 0,
+			signalObserved: false,
+			cleanupErrors: [],
+			transcription: {
+				status: selection.transcribe ? "preparing" : "disabled",
+				message: selection.transcribe
+					? "Preparing on-device English transcription…"
+					: "Live transcription is off.",
+			},
+		};
+		this.publish({});
+		let child: ChildProcessWithoutNullStreams;
+		try {
+			child = this.spawnHelper();
+		} catch {
+			this.publish({
+				phase: "error",
+				message: "The audio helper could not launch.",
+			});
+			return this.snapshot();
+		}
+		this.child = child;
+		let pending = "";
+		let ended = false;
+		const valid = () =>
+			!ended &&
+			this.child === child &&
+			this.state.generation === generation &&
+			this.state.phase !== "stopping";
+		child.stdout.setEncoding("utf8");
+		child.stderr.resume(); // Never persist native diagnostics or audio content.
+		child.stdout.on("data", (chunk: string) => {
+			if (!valid()) return;
+			pending += chunk;
+			if (pending.length > MAX_PROTOCOL_LINE) {
+				void this.failAndStop(
+					"The audio helper returned an oversized event.",
+				);
+				return;
+			}
+			let newline: number;
+			while ((newline = pending.indexOf("\n")) !== -1) {
+				const line = pending.slice(0, newline);
+				pending = pending.slice(newline + 1);
+				try {
+					this.handleEvent(JSON.parse(line), valid);
+				} catch {
+					void this.failAndStop(
+						"The audio helper returned an invalid event.",
+					);
+					return;
+				}
+			}
+		});
+		child.stdin.on("error", () => {
+			if (valid())
+				void this.failAndStop("The audio helper disconnected.");
+		});
+		child.on("error", () => {
+			if (valid())
+				this.publish({
+					phase: "error",
+					peak: 0,
+					rms: 0,
+					message:
+						"The audio helper could not launch. Rebuild the native helper.",
+				});
+		});
+		child.on("close", (code, signal) => {
+			ended = true;
+			if (this.child !== child) return;
+			this.child = undefined;
+			this.haltTranscription();
+			if (this.state.phase === "stopping") return; // stop() publishes confirmed termination.
+			if (
+				this.state.phase !== "error" &&
+				this.state.phase !== "stopped"
+			) {
+				this.publish({
+					phase: "error",
+					peak: 0,
+					rms: 0,
+					message: `The audio helper exited unexpectedly (${signal ?? code ?? "unknown"}). Press Start to retry.`,
+				});
+			}
+		});
+		child.stdin.write(
+			JSON.stringify({ command: "start", ...selection }) + "\n",
+		);
+		return this.snapshot();
+	}
+	private handleEvent(raw: unknown, valid: () => boolean): void {
+		if (!valid()) return;
+		if (!raw || typeof raw !== "object") throw new Error("invalid event");
+		const event = raw as Record<string, unknown>;
+		switch (event.type) {
+			case "transcription_status":
+				if (this.state.transcription?.status === "disabled") break;
+				if (
+					!["preparing", "listening", "error"].includes(
+						String(event.status),
+					) ||
+					typeof event.message !== "string"
+				)
+					throw new Error("invalid transcription status");
+				this.publish({
+					transcription: {
+						status: event.status as
+							| "preparing"
+							| "listening"
+							| "error",
+						message: event.message.slice(0, 600),
+					},
+				});
+				break;
+			case "transcript":
+				if (
+					this.state.transcription?.status !== "listening" ||
+					!["starting", "waiting-audio", "listening"].includes(
+						this.state.phase,
+					)
+				)
+					break;
+				if (this.transcript.apply(event)) this.publish({});
+				break;
+			case "starting":
+				break;
+			case "ready":
+				this.publish({
+					phase: "waiting-audio",
+					message:
+						"Waiting for audio. Play meeting audio and check system-audio permission if no signal arrives.",
+					sampleRate: Number(event.sampleRate),
+					channels: Number(event.channels),
+				});
+				break;
+			case "meter": {
+				const values = [
+					event.peak,
+					event.rms,
+					event.callbacks,
+					event.samples,
+				];
+				if (
+					values.some(
+						(value) =>
+							typeof value !== "number" ||
+							!Number.isFinite(value) ||
+							value < 0,
+					)
+				)
+					throw new Error("invalid meter");
+				const signal =
+					(event.peak as number) > 0.00001 &&
+					(event.callbacks as number) > 0;
+				const signalObserved = this.state.signalObserved || signal;
+				const stalled = event.stalled === true;
+				this.publish({
+					phase:
+						signalObserved && !stalled
+							? "listening"
+							: "waiting-audio",
+					message:
+						signalObserved && !stalled
+							? "Listening. Audio stays on this Mac."
+							: "No incoming audio. Check playback, the selected source, and system-audio permission. Silence alone cannot identify the cause.",
+					peak: Math.min(1, event.peak as number),
+					rms: Math.min(1, event.rms as number),
+					callbacks: event.callbacks as number,
+					samples: event.samples as number,
+					signalObserved,
+				});
+				break;
+			}
+			case "error":
+				this.publish({
+					phase: "error",
+					peak: 0,
+					rms: 0,
+					message:
+						typeof event.message === "string"
+							? event.message.slice(0, 600)
+							: "Audio capture failed.",
+					nativeStage:
+						typeof event.stage === "string"
+							? event.stage
+							: undefined,
+					nativeCode:
+						typeof event.code === "number" ? event.code : undefined,
+				});
+				break;
+			case "stopped": {
+				this.haltTranscription();
+				const errors = Array.isArray(event.cleanupErrors)
+					? event.cleanupErrors.filter(
+							(v): v is string => typeof v === "string",
+						)
+					: [];
+				const reason =
+					typeof event.reason === "string" ? event.reason : "unknown";
+				this.publish({
+					phase:
+						errors.length || reason === "start_failed"
+							? "error"
+							: "stopped",
+					peak: 0,
+					rms: 0,
+					reason,
+					cleanupErrors: errors,
+					message:
+						reason === "start_failed"
+							? this.state.message
+							: errors.length
+								? "Capture ended, but native cleanup reported an error. Restart the app before retrying."
+								: (stoppedMessages[reason] ??
+									"Listening stopped. Review the source before restarting."),
+				});
+				break;
+			}
+			default:
+				throw new Error("unknown event");
+		}
+	}
+	private async failAndStop(message: string): Promise<void> {
+		await this.stop();
+		this.publish({ phase: "error", message });
+	}
+	stop(): Promise<CaptureState> {
+		if (this.stopOperation) return this.stopOperation;
+		const child = this.child;
+		// Invalidate all queued/native events synchronously before any await.
+		const generation = this.state.generation + 1;
+		this.haltTranscription();
+		if (!child) {
+			this.publish({
+				phase: "stopped",
+				generation,
+				peak: 0,
+				rms: 0,
+				message: "Listening is off.",
+			});
+			return Promise.resolve(this.snapshot());
+		}
+		const startedAt = performance.now();
+		this.publish({
+			phase: "stopping",
+			generation,
+			peak: 0,
+			rms: 0,
+			message: "Stopping audio capture…",
+		});
+		this.stopOperation = new Promise<CaptureState>((resolve) => {
+			let forced = false;
+			let acknowledged = false;
+			let cleanupErrors: string[] = [];
+			let buffer = "";
+			// Capture only cleanup acknowledgement during stop; never publish meter data.
+			const onData = (chunk: string) => {
+				buffer += chunk;
+				if (buffer.length > MAX_PROTOCOL_LINE) {
+					buffer = "";
+					return;
+				}
+				let newline: number;
+				while ((newline = buffer.indexOf("\n")) !== -1) {
+					const line = buffer.slice(0, newline);
+					buffer = buffer.slice(newline + 1);
+					try {
+						const event = JSON.parse(line);
+						if (
+							event.type === "stopped" &&
+							Array.isArray(event.cleanupErrors)
+						) {
+							acknowledged = true;
+							cleanupErrors = event.cleanupErrors.filter(
+								(v: unknown): v is string =>
+									typeof v === "string",
+							);
+						}
+					} catch {
+						/* close/kill still confirms termination */
+					}
+				}
+			};
+			child.stdout.on("data", onData);
+			const killTimer = setTimeout(() => {
+				forced = true;
+				child.kill("SIGKILL");
+			}, this.stopKillMs);
+			child.once("close", (code, signal) => {
+				clearTimeout(killTimer);
+				child.stdout.off("data", onData);
+				this.child = undefined;
+				if (!forced && (!acknowledged || code !== 0 || signal))
+					cleanupErrors.push("unconfirmed_clean_shutdown");
+				const stopDurationMs = performance.now() - startedAt;
+				this.publish({
+					phase: forced || cleanupErrors.length ? "error" : "stopped",
+					peak: 0,
+					rms: 0,
+					stopDurationMs,
+					forcedStop: forced,
+					cleanupErrors,
+					message: forced
+						? "Capture process was force-stopped. Review audio resources before retrying."
+						: cleanupErrors.length
+							? "Capture ended with a native cleanup error. Restart before retrying."
+							: "Listening stopped. Audio resources released.",
+				});
+				this.stopOperation = undefined;
+				resolve(this.snapshot());
+			});
+			if (!child.stdin.destroyed) child.stdin.write("stop\n");
+			else child.kill("SIGTERM");
+		});
+		return this.stopOperation;
+	}
 }

@@ -5,9 +5,9 @@
 <key>CFBundleName</key><string>Interview Audio Helper</string>
 <key>CFBundleExecutable</key><string>InterviewAudioHelper</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.3.0</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
+<key>CFBundleVersion</key><string>4</string>
 <key>LSMinimumSystemVersion</key><string>14.2</string>
 <key>LSUIElement</key><true/>
-<key>NSAudioCaptureUsageDescription</key><string>Show the audio level of the meeting source you select after you press Start. Audio stays on this Mac and is not recorded.</string>
+<key>NSAudioCaptureUsageDescription</key><string>Capture your selected meeting audio and transcribe it on this Mac after you press Start. Audio is not saved or uploaded.</string>
 </dict></plist>

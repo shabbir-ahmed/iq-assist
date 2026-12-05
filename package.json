@@ -1,34 +1,35 @@
 {
-  "name": "interview-question-assistant",
-  "version": "0.3.0",
-  "private": true,
-  "description": "macOS meeting-audio capture qualification prototype",
-  "main": "build/main.cjs",
-  "scripts": {
-    "build": "node scripts/build.mjs",
-    "start": "npm run build && node scripts/install-electron.mjs && electron .",
-    "package": "npm run build && node scripts/package.mjs",
-    "typecheck": "tsc --noEmit",
-    "test": "node --import tsx --test tests/*.test.ts",
-    "test:native": "node scripts/test-native.mjs",
-    "check": "npm run typecheck && npm test && npm run test:native",
-    "qualify": "node scripts/qualify.mjs"
-  },
-  "engines": {
-    "node": ">=22.12.0"
-  },
-  "dependencies": {
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  },
-  "devDependencies": {
-    "@electron/packager": "20.3.1",
-    "@types/node": "26.6.11",
-    "@types/react": "19.3.3",
-    "@types/react-dom": "19.3.0",
-    "electron": "45.6.1",
-    "esbuild": "0.28.2",
-    "tsx": "4.23.15",
-    "typescript": "7.0.2"
-  }
+	"name": "interview-question-assistant",
+	"version": "0.4.0",
+	"private": true,
+	"description": "On-device macOS meeting-audio capture and live transcription",
+	"main": "build/main.cjs",
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"start": "npm run build && node scripts/install-electron.mjs && electron .",
+		"package": "npm run build && node scripts/package.mjs",
+		"typecheck": "tsc --noEmit",
+		"test": "node --import tsx --test tests/*.test.ts",
+		"test:native": "node scripts/test-native.mjs",
+		"check": "npm run typecheck && npm test && npm run test:native",
+		"qualify": "node scripts/qualify.mjs",
+		"qualify:transcription": "node scripts/qualify-transcription.mjs"
+	},
+	"engines": {
+		"node": ">=22.12.0"
+	},
+	"dependencies": {
+		"react": "19.3.1",
+		"react-dom": "19.3.1"
+	},
+	"devDependencies": {
+		"@electron/packager": "20.3.1",
+		"@types/node": "26.6.11",
+		"@types/react": "19.3.3",
+		"@types/react-dom": "19.3.0",
+		"electron": "45.6.1",
+		"esbuild": "0.28.2",
+		"tsx": "4.23.15",
+		"typescript": "7.0.2"
+	}
 }

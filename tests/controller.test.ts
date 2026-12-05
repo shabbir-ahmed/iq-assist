@@ -1,135 +1,285 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
-import { PassThrough } from 'node:stream';
-import { CaptureController, validateSelection } from '../src/controller';
-import type { ChildProcessWithoutNullStreams } from 'node:child_process';
+import test from "node:test";
+import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
+import { PassThrough } from "node:stream";
+import { CaptureController, validateSelection } from "../src/controller";
+import type { ChildProcessWithoutNullStreams } from "node:child_process";
 
 class FakeHelper extends EventEmitter {
-  stdout = new PassThrough(); stderr = new PassThrough(); stdin = new PassThrough();
-  kills: string[] = [];
-  graceful = true;
-  constructor() {
-    super();
-    this.stdin.on('data', data => {
-      if (data.toString() === 'stop\n' && this.graceful) {
-        setImmediate(() => { this.send({ type: 'stopped', cleanupErrors: [], reason: 'user_stop' }); this.emit('close', 0, null); });
-      }
-    });
-  }
-  send(event: unknown) { this.stdout.write(JSON.stringify(event) + '\n'); }
-  kill(signal: string) { this.kills.push(signal); setImmediate(() => this.emit('close', null, signal)); return true; }
-  get asChild() { return this as unknown as ChildProcessWithoutNullStreams; }
+	stdout = new PassThrough();
+	stderr = new PassThrough();
+	stdin = new PassThrough();
+	kills: string[] = [];
+	graceful = true;
+	constructor() {
+		super();
+		this.stdin.on("data", (data) => {
+			if (data.toString() === "stop\n" && this.graceful) {
+				setImmediate(() => {
+					this.send({
+						type: "stopped",
+						cleanupErrors: [],
+						reason: "user_stop",
+					});
+					this.emit("close", 0, null);
+				});
+			}
+		});
+	}
+	send(event: unknown) {
+		this.stdout.write(JSON.stringify(event) + "\n");
+	}
+	kill(signal: string) {
+		this.kills.push(signal);
+		setImmediate(() => this.emit("close", null, signal));
+		return true;
+	}
+	get asChild() {
+		return this as unknown as ChildProcessWithoutNullStreams;
+	}
 }
-const selection = { scope: 'processes', processIDs: [42] };
-const meter = { type: 'meter', peak: 0.1, rms: 0.05, callbacks: 1, samples: 256 };
+const selection = { scope: "processes", processIDs: [42] };
+const meter = {
+	type: "meter",
+	peak: 0.1,
+	rms: 0.05,
+	callbacks: 1,
+	samples: 256,
+};
 
-test('selection validation rejects empty, duplicates, invalid IDs, and hidden system scope', () => {
-  for (const value of [null, {}, { scope: 'processes', processIDs: [] },
-    { scope: 'processes', processIDs: [1, 1] }, { scope: 'processes', processIDs: [NaN] },
-    { scope: 'processes', processIDs: [0x100000000] }, { scope: 'system', processIDs: [1] }]) {
-    assert.throws(() => validateSelection(value));
-  }
-  assert.deepEqual(validateSelection(selection), selection);
-  assert.deepEqual(validateSelection({ scope: 'system', processIDs: [] }), { scope: 'system', processIDs: [] });
+test("selection validation rejects empty, duplicates, invalid IDs, and hidden system scope", () => {
+	for (const value of [
+		null,
+		{},
+		{ scope: "processes", processIDs: [] },
+		{ scope: "processes", processIDs: [1, 1] },
+		{ scope: "processes", processIDs: [NaN] },
+		{ scope: "processes", processIDs: [0x100000000] },
+		{ scope: "system", processIDs: [1] },
+	]) {
+		assert.throws(() => validateSelection(value));
+	}
+	assert.deepEqual(validateSelection(selection), selection);
+	assert.deepEqual(validateSelection({ scope: "system", processIDs: [] }), {
+		scope: "system",
+		processIDs: [],
+	});
 });
-test('startup is off and no helper is created before explicit Start', () => {
-  let spawned = 0;
-  const controller = new CaptureController(() => { spawned++; return new FakeHelper().asChild; });
-  assert.equal(controller.snapshot().phase, 'idle');
-  assert.equal(spawned, 0);
-  assert.throws(() => controller.start({ scope: 'processes', processIDs: [] }));
-  assert.equal(spawned, 0);
+test("startup is off and no helper is created before explicit Start", () => {
+	let spawned = 0;
+	const controller = new CaptureController(() => {
+		spawned++;
+		return new FakeHelper().asChild;
+	});
+	assert.equal(controller.snapshot().phase, "idle");
+	assert.equal(spawned, 0);
+	assert.throws(() =>
+		controller.start({ scope: "processes", processIDs: [] }),
+	);
+	assert.equal(spawned, 0);
 });
-test('native readiness and silent frames never claim confirmed incoming audio', async () => {
-  const helper = new FakeHelper(); const controller = new CaptureController(() => helper.asChild);
-  controller.start(selection);
-  helper.send({ type: 'ready', sampleRate: 48000, channels: 2 });
-  assert.equal(controller.snapshot().phase, 'waiting-audio');
-  helper.send({ ...meter, peak: 0, rms: 0 });
-  assert.equal(controller.snapshot().signalObserved, false);
-  helper.send(meter);
-  assert.equal(controller.snapshot().phase, 'listening');
-  helper.send({ ...meter, peak: 0, rms: 0 });
-  assert.equal(controller.snapshot().phase, 'listening', 'ordinary silence after signal remains a valid session');
-  helper.send({ ...meter, stalled: true });
-  assert.equal(controller.snapshot().phase, 'waiting-audio');
-  await controller.stop();
+test("native readiness and silent frames never claim confirmed incoming audio", async () => {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start(selection);
+	helper.send({ type: "ready", sampleRate: 48000, channels: 2 });
+	assert.equal(controller.snapshot().phase, "waiting-audio");
+	helper.send({ ...meter, peak: 0, rms: 0 });
+	assert.equal(controller.snapshot().signalObserved, false);
+	helper.send(meter);
+	assert.equal(controller.snapshot().phase, "listening");
+	helper.send({ ...meter, peak: 0, rms: 0 });
+	assert.equal(
+		controller.snapshot().phase,
+		"listening",
+		"ordinary silence after signal remains a valid session",
+	);
+	helper.send({ ...meter, stalled: true });
+	assert.equal(controller.snapshot().phase, "waiting-audio");
+	await controller.stop();
 });
-test('Stop synchronously invalidates meters, waits for close, and ignores late callbacks', async () => {
-  const helper = new FakeHelper(); const controller = new CaptureController(() => helper.asChild);
-  controller.start(selection); helper.send(meter);
-  const stop = controller.stop();
-  assert.equal(controller.snapshot().peak, 0);
-  helper.send({ ...meter, peak: 0.9 });
-  assert.equal(controller.snapshot().peak, 0);
-  const result = await stop;
-  assert.equal(result.phase, 'stopped'); assert.equal(result.forcedStop, false);
-  assert.ok(result.stopDurationMs! < 500);
-  helper.send(meter); assert.equal(controller.snapshot().phase, 'stopped');
+test("Stop synchronously invalidates meters, waits for close, and ignores late callbacks", async () => {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start(selection);
+	helper.send(meter);
+	const stop = controller.stop();
+	assert.equal(controller.snapshot().peak, 0);
+	helper.send({ ...meter, peak: 0.9 });
+	assert.equal(controller.snapshot().peak, 0);
+	const result = await stop;
+	assert.equal(result.phase, "stopped");
+	assert.equal(result.forcedStop, false);
+	assert.ok(result.stopDurationMs! < 500);
+	helper.send(meter);
+	assert.equal(controller.snapshot().phase, "stopped");
 });
-test('unresponsive helper is force-terminated within the stop budget', async () => {
-  const helper = new FakeHelper(); helper.graceful = false;
-  const controller = new CaptureController(() => helper.asChild, 25);
-  controller.start(selection);
-  const result = await controller.stop();
-  assert.deepEqual(helper.kills, ['SIGKILL']); assert.equal(result.forcedStop, true);
-  assert.equal(result.phase, 'error'); assert.ok(result.stopDurationMs! < 500);
+test("unresponsive helper is force-terminated within the stop budget", async () => {
+	const helper = new FakeHelper();
+	helper.graceful = false;
+	const controller = new CaptureController(() => helper.asChild, 25);
+	controller.start(selection);
+	const result = await controller.stop();
+	assert.deepEqual(helper.kills, ["SIGKILL"]);
+	assert.equal(result.forcedStop, true);
+	assert.equal(result.phase, "error");
+	assert.ok(result.stopDurationMs! < 500);
 });
-test('concurrent Stops share one operation and Start cannot overlap', async () => {
-  const helper = new FakeHelper(); const controller = new CaptureController(() => helper.asChild);
-  controller.start(selection); const a = controller.stop(); const b = controller.stop();
-  assert.equal(a, b); assert.throws(() => controller.start(selection)); await a;
+test("concurrent Stops share one operation and Start cannot overlap", async () => {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start(selection);
+	const a = controller.stop();
+	const b = controller.stop();
+	assert.equal(a, b);
+	assert.throws(() => controller.start(selection));
+	await a;
 });
-test('old helper events cannot contaminate a new session', async () => {
-  const first = new FakeHelper(); const second = new FakeHelper(); let count = 0;
-  const controller = new CaptureController(() => (++count === 1 ? first : second).asChild);
-  controller.start(selection); await controller.stop(); controller.start(selection);
-  first.send(meter); assert.equal(controller.snapshot().signalObserved, false);
-  second.send(meter); assert.equal(controller.snapshot().signalObserved, true);
-  await controller.stop();
+test("old helper events cannot contaminate a new session", async () => {
+	const first = new FakeHelper();
+	const second = new FakeHelper();
+	let count = 0;
+	const controller = new CaptureController(
+		() => (++count === 1 ? first : second).asChild,
+	);
+	controller.start(selection);
+	await controller.stop();
+	controller.start(selection);
+	first.send(meter);
+	assert.equal(controller.snapshot().signalObserved, false);
+	second.send(meter);
+	assert.equal(controller.snapshot().signalObserved, true);
+	await controller.stop();
 });
-test('native source loss stops without broadening capture', async () => {
-  const helper = new FakeHelper(); const controller = new CaptureController(() => helper.asChild);
-  controller.start(selection); helper.send({ type: 'stopped', reason: 'source_lost', cleanupErrors: [] });
-  helper.emit('close', 0, null);
-  assert.equal(controller.snapshot().phase, 'stopped'); assert.match(controller.snapshot().message, /Refresh/);
+test("native source loss stops without broadening capture", async () => {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start(selection);
+	helper.send({ type: "stopped", reason: "source_lost", cleanupErrors: [] });
+	helper.emit("close", 0, null);
+	assert.equal(controller.snapshot().phase, "stopped");
+	assert.match(controller.snapshot().message, /Refresh/);
 });
-test('abnormal helper exit is actionable and does not auto-restart', () => {
-  let count = 0; const helper = new FakeHelper();
-  const controller = new CaptureController(() => { count++; return helper.asChild; });
-  controller.start(selection); helper.emit('close', null, 'SIGSEGV');
-  assert.equal(controller.snapshot().phase, 'error'); assert.equal(count, 1);
+test("abnormal helper exit is actionable and does not auto-restart", () => {
+	let count = 0;
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => {
+		count++;
+		return helper.asChild;
+	});
+	controller.start(selection);
+	helper.emit("close", null, "SIGSEGV");
+	assert.equal(controller.snapshot().phase, "error");
+	assert.equal(count, 1);
 });
-test('malformed protocol terminates the helper and returns an error', async () => {
-  const helper = new FakeHelper(); const controller = new CaptureController(() => helper.asChild);
-  controller.start(selection); helper.stdout.write('not-json\n');
-  await new Promise(resolve => setTimeout(resolve, 30));
-  assert.equal(controller.snapshot().phase, 'error'); assert.equal(controller.snapshot().peak, 0);
+test("malformed protocol terminates the helper and returns an error", async () => {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start(selection);
+	helper.stdout.write("not-json\n");
+	await new Promise((resolve) => setTimeout(resolve, 30));
+	assert.equal(controller.snapshot().phase, "error");
+	assert.equal(controller.snapshot().peak, 0);
 });
-test('Stop reports missing cleanup acknowledgement instead of claiming a clean shutdown', async () => {
-  const helper = new FakeHelper(); helper.graceful = false;
-  const controller = new CaptureController(() => helper.asChild);
-  controller.start(selection); const stopping = controller.stop();
-  setImmediate(() => helper.emit('close', 1, null));
-  const result = await stopping;
-  assert.equal(result.phase, 'error');
-  assert.ok(result.cleanupErrors.includes('unconfirmed_clean_shutdown'));
+test("Stop reports missing cleanup acknowledgement instead of claiming a clean shutdown", async () => {
+	const helper = new FakeHelper();
+	helper.graceful = false;
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start(selection);
+	const stopping = controller.stop();
+	setImmediate(() => helper.emit("close", 1, null));
+	const result = await stopping;
+	assert.equal(result.phase, "error");
+	assert.ok(result.cleanupErrors.includes("unconfirmed_clean_shutdown"));
 });
-test('permission-related native failure exposes the stage without inventing permission state', () => {
-  const helper = new FakeHelper(); const controller = new CaptureController(() => helper.asChild);
-  controller.start(selection);
-  helper.send({ type: 'error', stage: 'start_audio', code: -1, message: 'Check system-audio permission and the selected source.' });
-  helper.send({ type: 'stopped', reason: 'start_failed', cleanupErrors: [] });
-  helper.emit('close', 1, null);
-  const result = controller.snapshot();
-  assert.equal(result.phase, 'error'); assert.equal(result.signalObserved, false);
-  assert.equal(result.nativeStage, 'start_audio'); assert.equal(result.nativeCode, -1);
+test("permission-related native failure exposes the stage without inventing permission state", () => {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start(selection);
+	helper.send({
+		type: "error",
+		stage: "start_audio",
+		code: -1,
+		message: "Check system-audio permission and the selected source.",
+	});
+	helper.send({ type: "stopped", reason: "start_failed", cleanupErrors: [] });
+	helper.emit("close", 1, null);
+	const result = controller.snapshot();
+	assert.equal(result.phase, "error");
+	assert.equal(result.signalObserved, false);
+	assert.equal(result.nativeStage, "start_audio");
+	assert.equal(result.nativeCode, -1);
 });
-test('split protocol lines preserve one valid measurement', async () => {
-  const helper = new FakeHelper(); const controller = new CaptureController(() => helper.asChild);
-  controller.start(selection);
-  const line = JSON.stringify(meter) + '\n';
-  helper.stdout.write(line.slice(0, 12)); helper.stdout.write(line.slice(12));
-  assert.equal(controller.snapshot().callbacks, 1); await controller.stop();
+test("split protocol lines preserve one valid measurement", async () => {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start(selection);
+	const line = JSON.stringify(meter) + "\n";
+	helper.stdout.write(line.slice(0, 12));
+	helper.stdout.write(line.slice(12));
+	assert.equal(controller.snapshot().callbacks, 1);
+	await controller.stop();
+});
+test("transcription follows Start/Stop and late words cannot change stopped text", async () => {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start({ ...selection, transcribe: true });
+	helper.send({
+		type: "transcription_status",
+		status: "listening",
+		message: "On-device recognition",
+	});
+	helper.send({ type: "ready", sampleRate: 48000, channels: 2 });
+	helper.send({
+		type: "transcript",
+		text: "Tell",
+		startMs: 0,
+		endMs: 1000,
+		final: false,
+	});
+	helper.send({
+		type: "transcript",
+		text: "Tell me about an API.",
+		startMs: 0,
+		endMs: 2000,
+		final: true,
+	});
+	assert.equal(controller.snapshot().transcript!.segments.length, 1);
+	assert.throws(() => controller.clearTranscript());
+	const stopping = controller.stop();
+	helper.send({
+		type: "transcript",
+		text: "Late text",
+		startMs: 2000,
+		endMs: 3000,
+		final: true,
+	});
+	await stopping;
+	assert.deepEqual(
+		controller.snapshot().transcript!.segments.map((s) => s.text),
+		["Tell me about an API."],
+	);
+	assert.equal(controller.snapshot().transcription!.status, "stopped");
+	controller.clearTranscript();
+	assert.equal(controller.snapshot().transcript!.segments.length, 0);
+});
+test("capture-only mode ignores transcript payloads and validates the opt-in flag", async () => {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	assert.throws(() => controller.start({ ...selection, transcribe: "true" }));
+	controller.start(selection);
+	helper.send({
+		type: "transcription_status",
+		status: "listening",
+		message: "unexpected",
+	});
+	helper.send({
+		type: "transcript",
+		text: "Unexpected",
+		startMs: 0,
+		endMs: 1000,
+		final: true,
+	});
+	assert.equal(controller.snapshot().transcript!.segments.length, 0);
+	await controller.stop();
 });
