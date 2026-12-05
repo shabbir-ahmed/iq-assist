@@ -1,21 +1,25 @@
-import { contextBridge, ipcRenderer } from 'electron';
-import type { CaptureAPI, CaptureSelection, CaptureState } from './shared';
+import { contextBridge, ipcRenderer } from "electron";
+import type { CaptureAPI, CaptureSelection, CaptureState } from "./shared";
 
 const api: CaptureAPI = {
-  listSources: () => ipcRenderer.invoke('capture:sources'),
-  start: (selection: CaptureSelection) => ipcRenderer.invoke('capture:start', selection),
-  stop: () => ipcRenderer.invoke('capture:stop'),
-  getState: () => ipcRenderer.invoke('capture:state'),
-  openPrivacySettings: () => ipcRenderer.invoke('capture:privacy'),
-  playTestTone: () => ipcRenderer.invoke('capture:tone'),
-  stopTestTone: () => ipcRenderer.invoke('capture:stop-tone'),
-  speechSupport: () => ipcRenderer.invoke('speech:support'),
-  prepareSpeech: () => ipcRenderer.invoke('speech:prepare'),
-  clearTranscript: () => ipcRenderer.invoke('speech:clear'),
-  subscribe: callback => {
-    const listener = (_event: unknown, state: CaptureState) => callback(state);
-    ipcRenderer.on('capture:changed', listener);
-    return () => { ipcRenderer.removeListener('capture:changed', listener); };
-  }
+	listSources: () => ipcRenderer.invoke("capture:sources"),
+	start: (selection: CaptureSelection) =>
+		ipcRenderer.invoke("capture:start", selection),
+	stop: () => ipcRenderer.invoke("capture:stop"),
+	getState: () => ipcRenderer.invoke("capture:state"),
+	openPrivacySettings: () => ipcRenderer.invoke("capture:privacy"),
+	playTestTone: () => ipcRenderer.invoke("capture:tone"),
+	stopTestTone: () => ipcRenderer.invoke("capture:stop-tone"),
+	speechSupport: () => ipcRenderer.invoke("speech:support"),
+	prepareSpeech: () => ipcRenderer.invoke("speech:prepare"),
+	clearTranscript: () => ipcRenderer.invoke("speech:clear"),
+	subscribe: (callback) => {
+		const listener = (_event: unknown, state: CaptureState) =>
+			callback(state);
+		ipcRenderer.on("capture:changed", listener);
+		return () => {
+			ipcRenderer.removeListener("capture:changed", listener);
+		};
+	},
 };
-contextBridge.exposeInMainWorld('capture', api);
+contextBridge.exposeInMainWorld("capture", api);

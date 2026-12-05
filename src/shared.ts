@@ -1,51 +1,73 @@
 export interface AudioSource {
-  id: number;
-  pid: number;
-  name: string;
-  bundleID: string;
-  running: boolean;
+	id: number;
+	pid: number;
+	name: string;
+	bundleID: string;
+	running: boolean;
 }
 export interface SourceList {
-  sources: AudioSource[];
-  output: { id: number; name: string; uid: string; sampleRate: number };
+	sources: AudioSource[];
+	output: { id: number; name: string; uid: string; sampleRate: number };
 }
-import type { TranscriptSnapshot } from './transcript';
-export type CaptureSelection = { scope: 'processes' | 'system'; processIDs: number[]; transcribe?: boolean };
-export interface SpeechSupport { available: boolean; ready: boolean; message: string; locale?: string; assetStatus?: string }
-export type CapturePhase = 'idle' | 'starting' | 'waiting-audio' | 'listening' | 'stopping' | 'stopped' | 'error';
+import type { TranscriptSnapshot } from "./transcript";
+export type CaptureSelection = {
+	scope: "processes" | "system";
+	processIDs: number[];
+	transcribe?: boolean;
+};
+export interface SpeechSupport {
+	available: boolean;
+	ready: boolean;
+	message: string;
+	locale?: string;
+	assetStatus?: string;
+}
+export type CapturePhase =
+	| "idle"
+	| "starting"
+	| "waiting-audio"
+	| "listening"
+	| "stopping"
+	| "stopped"
+	| "error";
 export interface CaptureState {
-  phase: CapturePhase;
-  message: string;
-  generation: number;
-  peak: number;
-  rms: number;
-  callbacks: number;
-  samples: number;
-  signalObserved: boolean;
-  cleanupErrors: string[];
-  stopDurationMs?: number;
-  forcedStop?: boolean;
-  sampleRate?: number;
-  channels?: number;
-  reason?: string;
-  nativeStage?: string;
-  nativeCode?: number;
-  transcript?: TranscriptSnapshot;
-  transcription?: { status: 'disabled' | 'preparing' | 'listening' | 'error' | 'stopped'; message: string };
+	phase: CapturePhase;
+	message: string;
+	generation: number;
+	peak: number;
+	rms: number;
+	callbacks: number;
+	samples: number;
+	signalObserved: boolean;
+	cleanupErrors: string[];
+	stopDurationMs?: number;
+	forcedStop?: boolean;
+	sampleRate?: number;
+	channels?: number;
+	reason?: string;
+	nativeStage?: string;
+	nativeCode?: number;
+	transcript?: TranscriptSnapshot;
+	transcription?: {
+		status: "disabled" | "preparing" | "listening" | "error" | "stopped";
+		message: string;
+	};
 }
 export interface CaptureAPI {
-  listSources(): Promise<SourceList>;
-  start(selection: CaptureSelection): Promise<CaptureState>;
-  stop(): Promise<CaptureState>;
-  getState(): Promise<CaptureState>;
-  openPrivacySettings(): Promise<void>;
-  playTestTone(): Promise<{ pid: number }>;
-  stopTestTone(): Promise<void>;
-  speechSupport(): Promise<SpeechSupport>;
-  prepareSpeech(): Promise<SpeechSupport>;
-  clearTranscript(): Promise<CaptureState>;
-  subscribe(callback: (state: CaptureState) => void): () => void;
+	listSources(): Promise<SourceList>;
+	start(selection: CaptureSelection): Promise<CaptureState>;
+	stop(): Promise<CaptureState>;
+	getState(): Promise<CaptureState>;
+	openPrivacySettings(): Promise<void>;
+	playTestTone(): Promise<{ pid: number }>;
+	stopTestTone(): Promise<void>;
+	speechSupport(): Promise<SpeechSupport>;
+	prepareSpeech(): Promise<SpeechSupport>;
+	clearTranscript(): Promise<CaptureState>;
+	subscribe(callback: (state: CaptureState) => void): () => void;
 }
 declare global {
-  interface Window { capture: CaptureAPI }
+	interface Window {
+		capture: CaptureAPI;
+	}
 }
