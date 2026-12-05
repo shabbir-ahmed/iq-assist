@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { performance } from "node:perf_hooks";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import type { CaptureSelection, CaptureState } from "./shared";
+import { QuestionTurns } from "./questions";
 import { TranscriptStore } from "./transcript";
 
 export const MAX_PROTOCOL_LINE = 64 * 1024;
@@ -56,6 +57,7 @@ export class CaptureController extends EventEmitter {
 	private child?: ChildProcessWithoutNullStreams;
 	private stopOperation?: Promise<CaptureState>;
 	private transcript = new TranscriptStore();
+	private questions = new QuestionTurns();
 	private state: CaptureState = {
 		phase: "idle",
 		message: "Listening is off. Choose a source to begin.",
@@ -78,19 +80,34 @@ export class CaptureController extends EventEmitter {
 			...this.state,
 			cleanupErrors: [...this.state.cleanupErrors],
 			transcript: this.transcript.snapshot(),
+			questions: this.questions.snapshot(),
 			transcription: this.state.transcription
 				? { ...this.state.transcription }
 				: undefined,
 		};
 	}
+	captureQuestion(): CaptureState {
+		this.questions.captureNow();
+		this.publish({});
+		return this.snapshot();
+	}
+	setQuestionPause(value: unknown): CaptureState {
+		if (typeof value !== "number")
+			throw new Error("Invalid question pause.");
+		this.questions.setPause(value);
+		this.publish({});
+		return this.snapshot();
+	}
 	clearTranscript(): CaptureState {
 		if (this.child || this.stopOperation)
 			throw new Error("Stop listening before clearing the transcript.");
 		this.transcript.clear();
+		this.questions.reset(this.state.generation, false);
 		this.publish({});
 		return this.snapshot();
 	}
 	private haltTranscription(): void {
+		this.questions.stop();
 		if (
 			this.state.transcription &&
 			this.state.transcription.status !== "disabled" &&
@@ -115,6 +132,7 @@ export class CaptureController extends EventEmitter {
 			);
 		const generation = this.state.generation + 1;
 		this.transcript.clear();
+		this.questions.reset(generation, !!selection.transcribe);
 		this.state = {
 			phase: "starting",
 			message:
@@ -138,6 +156,7 @@ export class CaptureController extends EventEmitter {
 		try {
 			child = this.spawnHelper();
 		} catch {
+			this.questions.stop(true);
 			this.publish({
 				phase: "error",
 				message: "The audio helper could not launch.",
@@ -182,7 +201,8 @@ export class CaptureController extends EventEmitter {
 				void this.failAndStop("The audio helper disconnected.");
 		});
 		child.on("error", () => {
-			if (valid())
+			if (valid()) {
+				this.questions.stop(true);
 				this.publish({
 					phase: "error",
 					peak: 0,
@@ -190,6 +210,7 @@ export class CaptureController extends EventEmitter {
 					message:
 						"The audio helper could not launch. Rebuild the native helper.",
 				});
+			}
 		});
 		child.on("close", (code, signal) => {
 			ended = true;
@@ -228,6 +249,7 @@ export class CaptureController extends EventEmitter {
 					typeof event.message !== "string"
 				)
 					throw new Error("invalid transcription status");
+				if (event.status === "error") this.questions.stop(true);
 				this.publish({
 					transcription: {
 						status: event.status as
@@ -246,7 +268,16 @@ export class CaptureController extends EventEmitter {
 					)
 				)
 					break;
-				if (this.transcript.apply(event)) this.publish({});
+				if (this.transcript.apply(event)) {
+					this.questions.observeSegment({
+						id: String(event.startMs),
+						startMs: event.startMs as number,
+						endMs: event.endMs as number,
+						text: (event.text as string).trim(),
+						final: event.final as boolean,
+					});
+					this.publish({});
+				}
 				break;
 			case "starting":
 				break;
@@ -280,6 +311,15 @@ export class CaptureController extends EventEmitter {
 					(event.callbacks as number) > 0;
 				const signalObserved = this.state.signalObserved || signal;
 				const stalled = event.stalled === true;
+				if (event.audioTimeMs !== undefined) {
+					if (typeof event.audioTimeMs !== "number")
+						throw new Error("Invalid audio clock.");
+					this.questions.observeAudio(
+						event.audioTimeMs,
+						event.rms as number,
+						stalled,
+					);
+				}
 				this.publish({
 					phase:
 						signalObserved && !stalled
@@ -298,6 +338,7 @@ export class CaptureController extends EventEmitter {
 				break;
 			}
 			case "error":
+				this.questions.stop(true);
 				this.publish({
 					phase: "error",
 					peak: 0,

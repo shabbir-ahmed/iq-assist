@@ -1,12 +1,12 @@
 # System Architecture
 
-Version 0.4 · 6 December 2026 · Implemented local transcription and future summary boundary
+Version 0.5 · 6 December 2026 · Implemented local transcription and question-turn cards
 
 ## 1. Design baseline
 
 The user requires a solution without a paid API or credit card. Capture and English speech recognition run on the Mac. Electron, React, and TypeScript provide the interface and controller; Swift/C handle capture and Apple SpeechAnalyzer/SpeechTranscriber.
 
-There is no transcription gateway, hosted backend, provider key, or cloud fallback. Earlier cloud-STT proposals are superseded. Question-boundary detection and summaries remain future features and must preserve the no-paid-service constraint.
+There is no transcription gateway, hosted backend, provider key, or cloud fallback. Earlier cloud-STT proposals are superseded. Question-turn detection and cards use local deterministic rules. Semantic summaries remain future work and must preserve the no-paid-service constraint.
 
 Live transcription requires macOS 26+, supported hardware/locale, and installed model assets. Capture-only mode retains the Core Audio tap API floor of macOS 14.2. Runtime checks establish availability. The tested environment is arm64/macOS 26.3, not every release above either floor.
 
@@ -20,7 +20,12 @@ flowchart LR
     Speech --> Events[Interim and final text events]
     Events --> Store[Session controller and transcript store]
     Store --> UI[Live transcript interface]
-    Store -. future .-> Summary[Question boundary and summary stage]
+    Conversion --> Clock[PCM timeline]
+    Callback --> Activity[Sampled energy]
+    Clock --> Turns[Question-turn state machine]
+    Activity --> Turns
+    Store --> Turns
+    Turns --> Cards[Stable question card and history]
 ```
 
 ## 2. Component ownership
@@ -33,6 +38,7 @@ flowchart LR
 | Real-time callback | C11 | Level arithmetic and mono downmix into a preallocated SPSC ring |
 | Recognition adapter | Swift/Speech framework | Asset readiness, format conversion, bounded analyzer input, text events |
 | Transcript store | TypeScript | Range identity, revision replacement, final deduplication, bounded retention |
+| Question-turn engine | Pure TypeScript | Audio-clock pause/completeness checks, related continuations, stable card IDs/revisions, manual capture, bounded history |
 
 Recognition, buffer allocation, conversion, and IO never execute inside the audio callback. PCM stays inside the native helper/local framework. Only text, status, and level measurements cross the helper protocol. The renderer receives no raw audio or native privileges.
 
@@ -95,10 +101,12 @@ Optional capture logging selects metadata fields only. No guarantee is made of c
 
 ## 8. Build and qualification
 
-Dependencies and lockfile are pinned. Bundle the Swift helper with an arm64 app. A local compiler overlay handles the detected obsolete Swift module map without modifying Command Line Tools. Version 0.4.0 builds into dist/v0.4.0/ and preserves the earlier capture app.
+Dependencies and lockfile are pinned. Bundle the Swift helper with an arm64 app. A local compiler overlay handles the detected obsolete Swift module map without modifying Command Line Tools. Version 0.5.0 builds into dist/v0.5.0/ and preserves the earlier capture app.
 
 Local signatures are ad-hoc. Developer ID signing, entitlement review, notarization/stapling, Gatekeeper, clean-machine installation, and upgrade tests remain distribution gates. Updates must not replace an active capture automatically.
 
-See [transcription qualification](TRANSCRIPTION_QUALIFICATION.md) for actual results. One synthetic spoken question passed the complete capture → recognition → UI path, including interim/final text and Stop. This does not establish corpus accuracy, p95 latency, live-client compatibility, or two-hour stability. The later summary stage will consume finalized text and bounded recent context; no summary or automatic answer generation is implemented in 0.4.0.
+See [question-turn implementation](QUESTION_TURNS_MILESTONE.md) and [question qualification](QUESTION_TURNS_QUALIFICATION.md) for the exact behavior and current evidence. Final text and native meter events enter one synchronous question engine in the main process. No asynchronous summary jobs or timer callbacks can overwrite a newer card. Stop disables the engine before awaiting native teardown. Cards clone their source wording independently of transcript retention and remain readable after Stop.
+
+The helper's `audioTimeMs` is the count of converted PCM frames submitted to SpeechAnalyzer divided by its sample rate. It shares the recognition-result timeline; wall-clock receipt time is not used to infer silence. Native meter energy is sampled every 100 ms and a stalled callback blocks automatic capture. This is a conservative energy heuristic with no speaker/overlap classifier. The implementation does not resolve referents, produce semantic summaries, or claim the full corpus/latency/release gates have passed.
 
 Official references: [Core Audio taps](https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps), [SpeechTranscriber](https://developer.apple.com/documentation/speech/speechtranscriber), [AssetInventory](https://developer.apple.com/documentation/speech/assetinventory), [speech permission distinctions](https://developer.apple.com/documentation/speech/asking-permission-to-use-speech-recognition), and [Electron security](https://www.electronjs.org/docs/latest/tutorial/security). Installed SDK declarations and sources were checked during implementation on 6 December 2026.

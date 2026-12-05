@@ -2,6 +2,10 @@
 
 Version 0.4 · 6 December 2026 · Required tests, not executed results
 
+## Implementation scope at 0.5.0
+
+Local question-turn detection and stable original-wording cards are implemented. See [implementation contract](QUESTION_TURNS_MILESTONE.md) and [qualification evidence](QUESTION_TURNS_QUALIFICATION.md). The existing IDs and release gates below remain product targets. Cards do not yet paraphrase, resolve ambiguous references, identify speakers/overlap, or automatically produce linked splits for overflow. Corpus accuracy, p95 latency, live client/device coverage, accessibility, distribution, and soak requirements remain unqualified; a synthetic functional pass does not close those gates. The manual action is **Capture now**, and clearing transcript and cards is allowed after Stop.
+
 ## 1. Objective and test boundaries
 
 Version 0.4.0 implements free on-device transcription. Earlier cloud-provider/gateway scenarios below are retained as historical full-product planning material, not requirements to add a paid service. Local model preparation, native recognition failure, interim/final handling, and Stop behavior are qualified in [transcription qualification](TRANSCRIPTION_QUALIFICATION.md). Cross-platform live calls, the full accuracy corpus, and latency/resource gates remain outstanding.

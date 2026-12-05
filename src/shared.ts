@@ -9,6 +9,7 @@ export interface SourceList {
 	sources: AudioSource[];
 	output: { id: number; name: string; uid: string; sampleRate: number };
 }
+import type { QuestionSnapshot } from "./questions";
 import type { TranscriptSnapshot } from "./transcript";
 export type CaptureSelection = {
 	scope: "processes" | "system";
@@ -48,6 +49,7 @@ export interface CaptureState {
 	nativeStage?: string;
 	nativeCode?: number;
 	transcript?: TranscriptSnapshot;
+	questions?: QuestionSnapshot;
 	transcription?: {
 		status: "disabled" | "preparing" | "listening" | "error" | "stopped";
 		message: string;
@@ -64,6 +66,8 @@ export interface CaptureAPI {
 	speechSupport(): Promise<SpeechSupport>;
 	prepareSpeech(): Promise<SpeechSupport>;
 	clearTranscript(): Promise<CaptureState>;
+	captureQuestion(): Promise<CaptureState>;
+	setQuestionPause(milliseconds: number): Promise<CaptureState>;
 	subscribe(callback: (state: CaptureState) => void): () => void;
 }
 declare global {

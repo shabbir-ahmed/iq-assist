@@ -283,3 +283,126 @@ test("capture-only mode ignores transcript payloads and validates the opt-in fla
 	assert.equal(controller.snapshot().transcript!.segments.length, 0);
 	await controller.stop();
 });
+
+function questionSession() {
+	const helper = new FakeHelper();
+	const controller = new CaptureController(() => helper.asChild);
+	controller.start({ ...selection, transcribe: true });
+	helper.send({
+		type: "transcription_status",
+		status: "listening",
+		message: "On-device recognition",
+	});
+	helper.send({ type: "ready", sampleRate: 48000, channels: 2 });
+	return { helper, controller };
+}
+test("question cards use the native audio clock, preserve constraints, and freeze synchronously on Stop", async () => {
+	const { helper, controller } = questionSession();
+	helper.send({
+		type: "transcript",
+		text: "Design a cache with at most 100 MB and no database.",
+		startMs: 0,
+		endMs: 2000,
+		final: true,
+	});
+	helper.send({ ...meter, audioTimeMs: 2000 });
+	helper.send({ ...meter, rms: 0, peak: 0, audioTimeMs: 2999 });
+	assert.equal(controller.snapshot().questions!.cards.length, 0);
+	helper.send({ ...meter, rms: 0, peak: 0, audioTimeMs: 3000 });
+	const before = controller.snapshot().questions!.cards;
+	assert.equal(before.length, 1);
+	assert.match(before[0].text, /at most 100 MB and no database/);
+	const stopping = controller.stop();
+	helper.send({
+		type: "transcript",
+		text: "What is a thread?",
+		startMs: 4000,
+		endMs: 5000,
+		final: true,
+	});
+	helper.send({ ...meter, rms: 0, peak: 0, audioTimeMs: 9000 });
+	assert.deepEqual(controller.snapshot().questions!.cards, before);
+	assert.throws(() => controller.captureQuestion());
+	await stopping;
+	controller.clearTranscript();
+	assert.equal(controller.snapshot().questions!.cards.length, 0);
+});
+test("manual question capture is validated, idempotent, and does not require final wording", async () => {
+	const { helper, controller } = questionSession();
+	assert.throws(() => controller.setQuestionPause("1000"));
+	assert.throws(() => controller.setQuestionPause(-1));
+	controller.setQuestionPause(1500);
+	helper.send({
+		type: "transcript",
+		text: "Tell me about",
+		startMs: 0,
+		endMs: 1000,
+		final: false,
+	});
+	controller.captureQuestion();
+	controller.captureQuestion();
+	assert.equal(controller.snapshot().questions!.cards.length, 1);
+	assert.equal(
+		controller.snapshot().questions!.cards[0].status,
+		"provisional",
+	);
+	await controller.stop();
+});
+test("transcription failure and native source loss cannot publish additional cards", async () => {
+	const { helper, controller } = questionSession();
+	helper.send({
+		type: "transcript",
+		text: "What is a cache?",
+		startMs: 0,
+		endMs: 1000,
+		final: true,
+	});
+	helper.send({
+		type: "transcription_status",
+		status: "error",
+		message: "Model failed",
+	});
+	helper.send({ ...meter, rms: 0, peak: 0, audioTimeMs: 6000 });
+	assert.equal(controller.snapshot().questions!.cards.length, 0);
+	assert.equal(controller.snapshot().questions!.phase, "unavailable");
+	assert.throws(() => controller.captureQuestion());
+	await controller.stop();
+	const other = questionSession();
+	other.helper.send({
+		type: "stopped",
+		reason: "source_lost",
+		cleanupErrors: [],
+	});
+	other.helper.send({ ...meter, rms: 0, peak: 0, audioTimeMs: 6000 });
+	assert.equal(other.controller.snapshot().questions!.canCapture, false);
+	other.helper.emit("close", 0, null);
+});
+
+test("an old helper error cannot disable question detection in the new generation", async () => {
+	const first = new FakeHelper(),
+		second = new FakeHelper();
+	let calls = 0;
+	const controller = new CaptureController(
+		() => (++calls === 1 ? first : second).asChild,
+	);
+	controller.start({ ...selection, transcribe: true });
+	await controller.stop();
+	controller.start({ ...selection, transcribe: true });
+	first.emit("error", new Error("late error"));
+	second.send({
+		type: "transcription_status",
+		status: "listening",
+		message: "Ready",
+	});
+	second.send({ type: "ready", sampleRate: 48000, channels: 2 });
+	second.send({
+		type: "transcript",
+		text: "What is a cache?",
+		startMs: 0,
+		endMs: 1000,
+		final: true,
+	});
+	second.send({ ...meter, peak: 0, rms: 0, audioTimeMs: 3000 });
+	assert.equal(controller.snapshot().questions!.cards.length, 1);
+	await controller.stop();
+});
