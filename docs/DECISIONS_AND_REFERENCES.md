@@ -1,0 +1,76 @@
+# Decisions, Risks, and References
+
+Version 0.2 · 6 December 2026
+
+## 1. Decision register
+
+“Proposed” means an architectural recommendation awaiting product/engineering agreement. macOS is confirmed by the user; vendors, hardware baseline, and exact supported versions remain planning choices. “Established” reflects confirmed product intent.
+
+| ID | Status | Decision / proposal | Rationale and completion condition |
+| --- | --- | --- | --- |
+| D-01 | Established | macOS is the first-release target | User confirmed macOS. Windows/Linux are outside first-release scope; exact macOS version and hardware coverage are tracked in D-11. |
+| D-02 | Proposed | Electron + React + TypeScript, Swift capture helper | Retains the UI/backend stack with native macOS capture control; validate packaging, permissions, and resources during M1. |
+| D-03 | Proposed | Selected-application audio through Core Audio taps; optional explicit system-audio mode | Qualify audio-producing process selection, browser scope, output routing, and permission behavior; no silent expansion of capture. |
+| D-04 | Open | STT provider and configuration | Evaluate streaming finality, technical vocabulary, accents, region, retention, duration limits, and price on the same corpus. Deepgram is an example, not a purchase decision. |
+| D-05 | Open | Summarization provider/model and backend hosting region | Choose using fidelity and end-to-end latency, with approved retention and spending limits. |
+| D-06 | Proposed | Cloud processing, RAM-only session content | Simplifies initial delivery; explicitly confirm processing disclosure, provider settings, metric retention, and expected concurrency before beta. |
+| D-07 | Proposed | English, three meeting clients, stated NFR gates | Bound first-release scope; approve thresholds after feasibility measurements, with changes recorded. |
+| D-08 | Established | Question comprehension and recall | Summarize what was asked and preserve original wording; automatic answers are outside requested scope. |
+| D-09 | Proposed | No meeting bots or participant identity claims | Keeps capture provider-independent; remote output is a group audio source, not authenticated speaker metadata. |
+| D-10 | Proposed | Bundled Swift/Core Audio helper; direct signed/notarized app distribution | Keep audio-only capture and resource lifecycle explicit; validate responsible app identity and signing of nested code. ScreenCaptureKit/Electron capture requires a separate decision. |
+| D-11 | Proposed | Apple Silicon arm64 first; named qualified macOS releases | Core Audio taps require macOS 14.2 or later, but API availability is not a full support policy. Choose currently appropriate releases and test each; Intel/universal support is deferred unless explicitly committed. |
+
+## 2. Principal risks and mitigations
+
+| Risk | User or engineering impact | Mitigation and evidence |
+| --- | --- | --- |
+| Pause mistaken for completion | Candidate sees an incomplete question | Completeness cues, provisional status, continuation revisions; E2E-06 and boundary rate |
+| Summary drops a constraint | Candidate answers the wrong task | Critical-constraint rubric, original wording access, consistency validation; E2E-09 and corpus review |
+| Technical transcription error | Fluent but incorrect summary | Provider vocabulary evaluation, uncertainty presentation, source access; E2E-10 |
+| Browser or system capture too broad | Unrelated or sensitive audio enters processing | Honest scope labeling, process-mode validation, explicit source choice; E2E-04 and 24 |
+| Device/client updates change routing | No audio or wrong audio | Qualified Mac/client matrix, source checks, no silent fallback; E2E-22 and 32 |
+| Remote panel speakers overlap | Question becomes ambiguous | Uncertainty notice and transcript fallback; do not promise speaker identity; E2E-11 |
+| Cloud latency or outage | Card arrives too late | Continuous transcription, bounded context, strict deadline, transcript-only fallback; E2E-18 through 21 |
+| Late asynchronous responses | Old summary replaces current question | Session, question, revision, request guards; E2E-13 and 17 |
+| Unexpected persistence | Interview content survives the session | RAM-only app policy, redacted metrics, provider review, filesystem inspection; E2E-24 |
+| Meeting speech injects instructions | Model or UI crosses its intended boundary | Fixed instruction, no model tools, output validation, safe rendering; E2E-12 and 25 |
+| Uncontrolled cost | Provider bill or quota exhaustion | Deduplication, per-session quotas, finite repair/retry, usage metrics; E2E-14 and 20 |
+| Native/helper lifecycle failure | Capture remains active, playback is disrupted, or tap/device resources accumulate | Supervision, bounded queues, nonmuting capture, teardown checks, soak tests; E2E-16, 23, 27, and 32 |
+| macOS permission attribution or revocation | Capture fails after grant, denial, or update | Signed app/helper tests with stable bundle identity and explicit permission UX; E2E-30 and 31 |
+| Signing/notarization failure | Download is blocked or helper cannot launch | Validate the actual quarantined distribution on clean qualified Macs; E2E-28 and 33 |
+
+## 3. Open product questions
+
+Resolve these during M0; documentation can proceed without prematurely deciding them:
+
+1. Which macOS releases will be supported, and is an Apple Silicon-only first release sufficient? macOS itself is already confirmed.
+2. Is English sufficient, and which accents or mixed-language conversations must qualify?
+3. Is cloud audio processing acceptable, and which provider regions and retention terms are required?
+4. Does the first release serve one user or multiple authenticated users? What concurrency and session budget are expected?
+5. Is explicitly labeled system-audio scope acceptable as an optional mode, or is application isolation mandatory for every session?
+6. Are live cards enough, or is explicit export/persistent history a future requirement?
+
+These are implementation planning questions, not requests to begin development. No account creation, provider purchase, or deployment is authorized by this documentation alone.
+
+## 4. Official technical references
+
+Reviewed during document preparation on 6 December 2026. External behavior, compatibility, commercial terms, and model availability can change. Recheck the exact versions before implementation and release. Numerical product targets in these documents are engineering proposals, not claims made by these sources.
+
+| Source | Relevance |
+| --- | --- |
+| [Apple: capturing system audio with Core Audio taps](https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps) | Primary native macOS capture option and API availability |
+| [Apple: NSAudioCaptureUsageDescription](https://developer.apple.com/documentation/bundleresources/information-property-list/nsaudiocaptureusagedescription) | Purpose string for requesting system-audio capture access |
+| [Apple: notarizing macOS software](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution) | Direct-distribution notarization and release verification |
+| [Electron: code signing](https://www.electronjs.org/docs/latest/tutorial/code-signing) | Signing and notarization workflow for the desktop bundle |
+| [Electron: desktopCapturer](https://www.electronjs.org/docs/latest/api/desktop-capturer) | Desktop capture behavior and OS/version constraints |
+| [Electron: security](https://www.electronjs.org/docs/latest/tutorial/security) | Renderer isolation, sandboxing, IPC, and secure application configuration |
+| [Deepgram: endpointing and interim results](https://developers.deepgram.com/docs/understand-endpointing-interim-results) | Example streaming STT finality and speech-boundary signals |
+
+The architecture does not rely on a universal meeting API. Adding provider-specific integrations later requires independent feasibility, permission, and E2E review.
+
+## 5. Change log
+
+| Version | Date | Change |
+| --- | --- | --- |
+| 0.1 | 6 December 2026 | Initial requirements, architecture, E2E acceptance plan, delivery gates, and decision register; documentation only |
+| 0.2 | 6 December 2026 | Confirmed macOS target; replaced Windows capture with Swift/Core Audio design; added macOS permissions, packaging, architecture/version scope, and E2E-31 through E2E-33 |

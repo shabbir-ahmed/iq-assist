@@ -1,0 +1,51 @@
+:root { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; color: #172c33; background: #f4f5f7; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(880px, 100%); margin: 0 auto; padding: 42px 30px 28px; }
+header { margin-bottom: 28px; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .15em; color: #536b70; }
+h1 { font-size: 32px; font-weight: 650; line-height: 1.18; letter-spacing: -.035em; margin: 12px 0; }
+.subtitle { color: #526970; line-height: 1.5; margin: 0; }
+.panel { background: #fff; border: 1px solid #dce3e5; border-radius: 14px; padding: 22px; margin: 16px 0; box-shadow: 0 2px 3px #18343b04; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+h2 { font-size: 16px; margin: 0; font-weight: 650; }
+button { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 10px 15px; cursor: pointer; border: 1px solid transparent; }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #178ca5; outline-offset: 3px; }
+.secondary { background: #f5f8f8; color: #254f58; border-color: #d8e2e4; }
+.primary { background: #126958; color: white; }
+.stop { background: #fff; color: #8b3636; border-color: #dbc9c9; }
+.link { background: transparent; color: #1c6673; padding-left: 0; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.scope { display: flex; gap: 9px; align-items: center; font-size: 14px; font-weight: 600; }
+input { accent-color: #126958; }
+.hint { font-size: 12px; color: #5d6e74; line-height: 1.6; margin: 8px 0 12px; }
+.sources { max-height: 225px; overflow-y: auto; border: 1px solid #e3e8ea; border-radius: 9px; margin: 12px 0 18px; }
+.source { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-bottom: 1px solid #edf0f1; cursor: pointer; }
+.source:last-child { border-bottom: 0; }
+.source-copy { flex: 1; min-width: 0; }
+.source-copy strong { display: block; font-size: 13px; font-weight: 600; }
+.source-copy span { display: block; color: #60757c; font-size: 11px; overflow-wrap: anywhere; margin-top: 4px; }
+.activity { font-size: 11px; color: #64777e; white-space: nowrap; }
+.playing { color: #167452; font-weight: 600; }
+.empty { padding: 10px; font-size: 13px; color: #586b72; }
+.route { border-top: 1px solid #e5ebed; padding-top: 14px; font-size: 12px; color: #52686f; }
+.route span { display: block; margin-top: 5px; font-size: 11px; }
+.badge { padding: 6px 10px; border-radius: 20px; background: #eef2f3; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.badge.listening { background: #e3f3ec; color: #155b42; }
+.badge.error { background: #ffebdf; color: #804b1b; }
+.state-message { font-size: 13px; line-height: 1.55; min-height: 40px; color: #435d66; }
+.meter { height: 16px; background: #edf2f1; border-radius: 6px; overflow: hidden; }
+.meter-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #217b67, #45b684 75%, #ddc66b); transform-origin: left center; transition: transform .09s linear; }
+.meter-labels { display: flex; justify-content: space-between; color: #607179; font-size: 10px; margin-top: 7px; }
+.controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.diagnostic { font-size: 11px; color: #5a727a; }
+.error { color: #9f2828; font-size: 13px; }
+.test-panel { padding: 16px 22px; }
+summary { font-size: 13px; font-weight: 600; cursor: pointer; }
+.test-panel p { font-size: 12px; color: #526970; line-height: 1.6; }
+footer { display: flex; flex-direction: column; gap: 6px; margin-top: 24px; font-size: 11px; color: #607179; }
+footer strong { color: #34565e; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+@media (max-width: 800px) { main { padding: 24px 18px; } h1 { font-size: 27px; } .panel { padding: 18px; } }
+@media (prefers-reduced-motion: reduce) { .meter-fill { transition: none; } }
