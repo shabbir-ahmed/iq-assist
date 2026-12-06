@@ -25,7 +25,7 @@ const Question = React.memo(function Question({
 				· {time(card.startMs)}–{time(card.endMs)} ·{" "}
 				{card.capturedBy === "manual"
 					? "Manual capture"
-					: "Pause detected"}
+					: "Automatic capture"}
 			</div>
 			<p
 				className="question-text"
@@ -45,6 +45,14 @@ const Question = React.memo(function Question({
 					Original transcript · {card.sourceSegments.length}{" "}
 					{card.sourceSegments.length === 1 ? "segment" : "segments"}
 				</summary>
+				{card.sourceSegments
+					.map((segment) => segment.text)
+					.join(" ") !== card.text && (
+					<p className="hint">
+						Source segments include surrounding conversation; the
+						card selects the question wording.
+					</p>
+				)}
 				{card.sourceSegments.map((segment) => (
 					<p key={segment.id}>
 						<span className="question-meta">

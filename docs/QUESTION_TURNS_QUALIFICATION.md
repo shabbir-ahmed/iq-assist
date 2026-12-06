@@ -2,6 +2,8 @@
 
 Version 0.5.0 · 6 December 2026, Asia/Dhaka · Local development build
 
+> Historical 0.5.0 evidence. Current correction and qualification: [rapid-conversation fix, 0.5.1](RAPID_CONVERSATION_FIX.md).
+
 ## Qualification boundary
 
 This report concerns completed-question detection and stable original-wording cards. Generated English audio was played by a dedicated helper, explicitly selected as the only capture source, recognized by Apple's on-device engine, and displayed in the actual packaged Electron/React app. No private meeting audio was used or saved. The report does not certify live meeting compatibility or the complete product requirements.

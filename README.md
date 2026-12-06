@@ -4,7 +4,7 @@ On-device macOS meeting transcription and stable question cards
 
 | Field | Value |
 | --- | --- |
-| Implementation milestone | 0.5.0 — completed question turns and stable cards |
+| Implementation milestone | 0.5.1 — rapid-conversation question extraction |
 | Prepared | 6 December 2026 |
 | Status | Capture, local English transcription, and heuristic question cards implemented; qualification scope reported separately |
 | Product name | Interview Question Assistant, working name |
@@ -16,7 +16,7 @@ On-device macOS meeting transcription and stable question cards
 
 Help a candidate quickly confirm what an interviewer asked during an online meeting. The application listens to remote meeting audio, transcribes speech continuously, and displays a concise question card after a meaningful pause. Each card preserves the question's requested parts and constraints and provides access to the original transcript.
 
-Version 0.5.0 adds a **What they asked** card to local streaming transcription. It combines the captured audio clock, quiet intervals, finalized wording, and English question/request cues. The card preserves the original transcript wording without paraphrasing. Related continuations can extend the same card after settling; distinct follow-ups create a new card. No API key, paid provider, backend, subscription, or credit card is required.
+Version 0.5.1 separates questions from answers in rapid conversations, including multiple turns inside a single recognition result. **What they asked** shows question wording rather than copying the whole conversation. A finalized question followed by a distinct question or likely answer can settle immediately; quiet is a fallback when no clear boundary follows. It combines the captured audio clock, quiet intervals, finalized wording, and English question/request cues. The card preserves the original transcript wording without paraphrasing. Related continuations can extend the same card after settling; distinct follow-ups create a new card. No API key, paid provider, backend, subscription, or credit card is required.
 
 For example, “Describe a production incident. And explain your role, how you found the cause, and how you prevented it from happening again.” becomes one card containing that original wording. Semantic compression and interpretation of ambiguous references are future work.
 
@@ -38,17 +38,17 @@ For a local packaged app:
 
 ```sh
 npm run package
-open "dist/v0.5.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.5.1/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development. It is not a Developer ID signed/notarized release. Do not bypass Gatekeeper or change privacy settings to make a release appear qualified. Configure `IQA_SIGN_IDENTITY` for Developer ID signing; notarization and clean-machine distribution tests remain separate release steps.
 
 ## Use it
 
-1. Open the version 0.5.0 app. If the English model is not ready, click **Prepare free English model**. Apple manages the model assets; the first setup may require an Internet download.
+1. Open the version 0.5.1 app. If the English model is not ready, click **Prepare free English model**. Apple manages the model assets; the first setup may require an Internet download.
 2. Open your meeting, play remote audio, and refresh sources. Select the meeting's audio-producing processes or explicitly select the broader system-audio scope.
 3. Leave **Live English transcript on this Mac** enabled and press **Start listening**. Allow system-audio access if macOS asks.
-4. Read **What they asked** after a pause. The default is one second of quiet plus finalized recognition. Change the pause to suit the speaker. The previous card stays visible while new wording is collected.
+4. Read **What they asked** after a pause. A clear question/answer boundary can settle the preceding finalized question without waiting for silence. Otherwise the default is one second of quiet plus finalized recognition. Change the pause to suit the speaker. The previous card stays visible while new wording is collected.
 5. If automatic detection misses a question, use **Capture now** or **⌘Enter** while the app has focus. Tentative or ambiguous captures are marked **Check wording**. Expand **Original transcript** or **Earlier questions** to verify context.
 6. Press **Stop listening** to stop capture and recognition. Existing text remains in memory; an unfinished phrase keeps its tentative label.
 7. **Clear transcript and cards** after Stop if needed. A new Start begins a fresh transcript and question history. Cards and source wording remain in memory until cleared, replaced by a new session, or the app exits.
@@ -65,11 +65,12 @@ npm run package
 npm run qualify
 npm run qualify:transcription
 npm run qualify:questions
+npm run qualify:rapid
 ```
 
-`check` runs type checks, controller/transcript/question-turn tests, C meter/ring tests, and actual Core Audio discovery/rejection checks. `qualify` checks the capture path with generated tones; `qualify:transcription` checks real on-device recognition using a generated spoken question. `qualify:questions` uses generated multipart questions, controlled pauses, a distinct follow-up, and ambiguous wording through the real capture → recognition → card UI path. The transcription test may prepare Apple's free language model. These commands save deliberate synthetic test evidence under `qualification/local/` and require normal macOS audio access.
+`check` runs type checks, controller/transcript/question-turn tests, C meter/ring tests, and actual Core Audio discovery/rejection checks. `qualify` checks the capture path with generated tones; `qualify:transcription` checks real on-device recognition using a generated spoken question. `qualify:questions` uses generated multipart questions, controlled pauses, a distinct follow-up, and ambiguous wording through the real capture → recognition → card UI path. `qualify:rapid` plays a generated two-voice conversation with 180 ms gaps, abandoned questions, and multipart constraints, then checks question-only cards and Stop. The transcription test may prepare Apple's free language model. These commands save deliberate synthetic test evidence under `qualification/local/` and require normal macOS audio access.
 
-See [question-card implementation](docs/QUESTION_TURNS_MILESTONE.md), [question qualification](docs/QUESTION_TURNS_QUALIFICATION.md), [local transcription details](docs/TRANSCRIPTION_MILESTONE.md), [transcription qualification](docs/TRANSCRIPTION_QUALIFICATION.md), and the historical [capture qualification](docs/CAPTURE_QUALIFICATION.md). Synthetic functional checks do not establish live-client compatibility, broad accent accuracy, or the p95 latency target.
+See [rapid-conversation fix and qualification](docs/RAPID_CONVERSATION_FIX.md), [question-card implementation](docs/QUESTION_TURNS_MILESTONE.md), [question qualification](docs/QUESTION_TURNS_QUALIFICATION.md), [local transcription details](docs/TRANSCRIPTION_MILESTONE.md), [transcription qualification](docs/TRANSCRIPTION_QUALIFICATION.md), and the historical [capture qualification](docs/CAPTURE_QUALIFICATION.md). Synthetic functional checks do not establish live-client compatibility, broad accent accuracy, or the p95 latency target.
 
 ## Document map
 
@@ -89,7 +90,7 @@ The installed companion uses Electron/React/TypeScript for its interface and a S
 
 One OS means one supported operating system for the first release, not one meeting platform. The macOS release must be verified against Zoom desktop for Mac, Teams desktop for Mac, and Google Meet in Chrome for Mac. Additional clients are supported only after testing.
 
-macOS is confirmed. Version 0.5.0 uses free on-device English transcription on macOS 26+ and tests Apple Silicon/macOS 26.3. Capture-only mode retains the macOS 14.2 API floor. Additional OS versions, languages, hardware, latency, and corpus-accuracy targets require qualification.
+macOS is confirmed. Version 0.5.1 uses free on-device English transcription on macOS 26+ and tests Apple Silicon/macOS 26.3. Capture-only mode retains the macOS 14.2 API floor. Additional OS versions, languages, hardware, latency, and corpus-accuracy targets require qualification.
 
 The macOS plan includes system-audio permission handling, a signed and notarized app bundle with a bundled Swift helper, and tests for permission changes, Gatekeeper, output routing, and sleep/wake behavior. Windows support is outside the first release.
 
