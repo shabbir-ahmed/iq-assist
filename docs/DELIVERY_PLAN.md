@@ -1,10 +1,12 @@
 # Delivery Plan and Engineering Gates
 
-Version 0.5 · 6 December 2026 · Proposed
+Version 0.6.0 · 6 December 2026 · Proposed
+
+The 0.6.0 recognition configuration and review UI are evaluated separately in [fidelity evidence](FIDELITY_EVALUATION.md). The small synthetic corpus improved but still fails 11 of 50 strict critical checks. This does not close the full fidelity, latency, accessibility, client/device, or release gates.
 
 ## 1. Delivery principles
 
-Version 0.5.0 implements capture, streaming English text, and stable question cards locally without a paid service or transcription backend. See [question qualification](QUESTION_TURNS_QUALIFICATION.md). See [transcription qualification](TRANSCRIPTION_QUALIFICATION.md). Cloud-provider tasks below are historical planning items, not authorization or requirements to introduce paid services. Question boundary heuristics are implemented. Corpus-based boundary/fidelity evaluation and live meeting qualification are the next engineering work; semantic summaries remain outside this implementation.
+Version 0.6.0 implements capture, streaming English text, and stable question cards locally without a paid service or transcription backend. See [question qualification](QUESTION_TURNS_QUALIFICATION.md). See [transcription qualification](TRANSCRIPTION_QUALIFICATION.md). Cloud-provider tasks below are historical planning items, not authorization or requirements to introduce paid services. Question boundary heuristics now separate rapid question/answer exchanges, with the screenshot cases retained as regressions. See [rapid-conversation fix](RAPID_CONVERSATION_FIX.md). Corpus-based boundary/fidelity evaluation and live meeting qualification are the next engineering work; semantic summaries remain outside this implementation.
 
 Resolve capture feasibility before investing in polished UI. Build the full question path early, measure it, and then improve fidelity and recovery. Keep scope limited to one OS and a declared meeting-client matrix. Avoid estimates presented as commitments until the audio spike and provider evaluation are complete.
 

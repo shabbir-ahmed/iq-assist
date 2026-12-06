@@ -3,15 +3,24 @@ import { performance } from "node:perf_hooks";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import type { CaptureSelection, CaptureState } from "./shared";
 import { QuestionTurns } from "./questions";
-import { TranscriptStore } from "./transcript";
+import { TranscriptStore, readTranscriptSegment } from "./transcript";
 
 export const MAX_PROTOCOL_LINE = 64 * 1024;
 export function validateSelection(value: unknown): CaptureSelection {
 	if (!value || typeof value !== "object")
 		throw new Error("Choose an audio source.");
-	const { scope, processIDs, transcribe } = value as Record<string, unknown>;
+	const { scope, processIDs, transcribe, recognitionMode } = value as Record<
+		string,
+		unknown
+	>;
 	if (transcribe !== undefined && typeof transcribe !== "boolean")
 		throw new Error("Invalid transcription selection.");
+	if (
+		recognitionMode !== undefined &&
+		recognitionMode !== "accurate" &&
+		recognitionMode !== "fast"
+	)
+		throw new Error("Invalid recognition mode.");
 	if (scope !== "processes" && scope !== "system")
 		throw new Error("Invalid capture scope.");
 	if (
@@ -32,6 +41,7 @@ export function validateSelection(value: unknown): CaptureSelection {
 		scope,
 		processIDs: [...processIDs],
 		...(transcribe !== undefined ? { transcribe } : {}),
+		...(recognitionMode !== undefined ? { recognitionMode } : {}),
 	};
 }
 
@@ -269,13 +279,7 @@ export class CaptureController extends EventEmitter {
 				)
 					break;
 				if (this.transcript.apply(event)) {
-					this.questions.observeSegment({
-						id: String(event.startMs),
-						startMs: event.startMs as number,
-						endMs: event.endMs as number,
-						text: (event.text as string).trim(),
-						final: event.final as boolean,
-					});
+					this.questions.observeSegment(readTranscriptSegment(event));
 					this.publish({});
 				}
 				break;

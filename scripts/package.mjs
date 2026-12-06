@@ -8,7 +8,7 @@ execFileSync(process.execPath, ["scripts/install-electron.mjs"], {
 });
 const appPaths = await packager({
 	dir: ".",
-	out: "dist/v0.5.0",
+	out: "dist/v0.6.0",
 	name: "Interview Question Assistant",
 	executableName: "Interview Question Assistant",
 	appBundleId: "io.interviewquestionassistant.desktop",
@@ -16,8 +16,8 @@ const appPaths = await packager({
 	arch: "arm64",
 	overwrite: true,
 	download: { cacheRoot: path.resolve(".cache/electron-download") },
-	appVersion: "0.5.0",
-	buildVersion: "5",
+	appVersion: "0.6.0",
+	buildVersion: "7",
 	darwinDarkModeSupport: true,
 	extendInfo: {
 		LSMinimumSystemVersion: "14.2",

@@ -15,6 +15,7 @@ export type CaptureSelection = {
 	scope: "processes" | "system";
 	processIDs: number[];
 	transcribe?: boolean;
+	recognitionMode?: "accurate" | "fast";
 };
 export interface SpeechSupport {
 	available: boolean;

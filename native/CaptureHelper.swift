@@ -42,6 +42,32 @@ func speechSupport(prepare: Bool = false) async -> [String: Any] {
     }
 }
 
+@available(macOS 26.0, *)
+func fidelityModule(locale: Locale, mode: String) -> SpeechTranscriber {
+    var reporting: Set<SpeechTranscriber.ReportingOption> = [.volatileResults, .alternativeTranscriptions]
+    if mode == "fast" { reporting.insert(.fastResults) }
+    return SpeechTranscriber(locale: locale, transcriptionOptions: SpeechTranscriber.Preset.progressiveTranscription.transcriptionOptions,
+                             reportingOptions: reporting, attributeOptions: [.transcriptionConfidence])
+}
+
+@available(macOS 26.0, *)
+func recognitionMetadata(text: AttributedString, alternatives: [AttributedString]) -> [String: Any] {
+    let primary = String(text.characters).trimmingCharacters(in: .whitespacesAndNewlines)
+    var variants: [String] = []
+    for alternative in alternatives {
+        let value = String(alternative.characters).trimmingCharacters(in: .whitespacesAndNewlines)
+        if !value.isEmpty, value != primary, value.utf16.count <= 2048, !variants.contains(value), variants.count < 3 { variants.append(value) }
+    }
+    var confidence: [[String: Any]] = []
+    for run in text.runs {
+        guard confidence.count < 128, let value = run.transcriptionConfidence, value.isFinite, value >= 0, value <= 1 else { continue }
+        let start = String(text[text.startIndex..<run.range.lowerBound].characters).utf16.count
+        let length = String(text[run.range].characters).utf16.count
+        if length > 0 { confidence.append(["startOffset": start, "endOffset": start + length, "value": value]) }
+    }
+    return ["alternatives": variants, "confidence": confidence]
+}
+
 @MainActor protocol LocalRecognitionSession {
     var audioTimeMs: Double { get }
     func feed(meter: OpaquePointer)
@@ -51,6 +77,8 @@ func speechSupport(prepare: Bool = false) async -> [String: Any] {
 @available(macOS 26.0, *)
 @MainActor final class LocalSpeech: LocalRecognitionSession {
     private var active = true
+    private let mode: String
+    init(mode: String) { self.mode = mode }
     private var analyzer: SpeechAnalyzer?
     private var continuation: AsyncStream<AnalyzerInput>.Continuation?
     private var resultsTask: Task<Void, Never>?
@@ -67,10 +95,11 @@ func speechSupport(prepare: Bool = false) async -> [String: Any] {
               let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US")) else {
             throw AudioFailure(stage: "speech_unavailable", status: -1)
         }
-        let module = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
-        guard await AssetInventory.status(forModules: [module]) == .installed else {
+        let inventoryModule = SpeechTranscriber(locale: locale, preset: .progressiveTranscription)
+        guard await AssetInventory.status(forModules: [inventoryModule]) == .installed else {
             throw AudioFailure(stage: "speech_model_missing", status: -1)
         }
+        let module = fidelityModule(locale: locale, mode: mode)
         guard active,
               let source = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: sampleRate, channels: 1, interleaved: false),
               let destination = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [module], considering: source) else {
@@ -95,8 +124,9 @@ func speechSupport(prepare: Bool = false) async -> [String: Any] {
                     let start = CMTimeGetSeconds(result.range.start) * 1000
                     let end = CMTimeGetSeconds(CMTimeRangeGetEnd(result.range)) * 1000
                     let text = String(result.text.characters)
-                    guard start.isFinite, end.isFinite, end > start, text.count <= 16384 else { continue }
-                    emit(["type": "transcript", "startMs": max(0, start), "endMs": end, "text": text, "final": result.isFinal])
+                    guard start.isFinite, end.isFinite, end > start, text.utf16.count <= 16384 else { continue }
+                    emit(["type": "transcript", "startMs": max(0, start), "endMs": end, "text": text, "final": result.isFinal,
+                          "recognition": recognitionMetadata(text: result.text, alternatives: result.alternatives)])
                 }
                 if let self, self.active { self.fail("On-device recognition ended. Stop and Start again to resume.") }
             } catch {
@@ -105,7 +135,7 @@ func speechSupport(prepare: Bool = false) async -> [String: Any] {
         }
         try await analyzer.start(inputSequence: pair.stream)
         guard active else { await analyzer.cancelAndFinishNow(); return }
-        emit(["type": "transcription_status", "status": "listening", "message": "Transcribing English on this Mac."])
+        emit(["type": "transcription_status", "status": "listening", "message": "Transcribing English on this Mac (\(mode == "fast" ? "faster captions" : "accuracy first"))."])
     }
 
     func feed(meter: OpaquePointer) {
@@ -263,7 +293,7 @@ func inventory() -> [String: Any] {
     var speech: (any LocalRecognitionSession)?
     var signalSources: [DispatchSourceSignal] = []
 
-    func start(scope: String, ids: [AudioObjectID], transcribe: Bool) async throws {
+    func start(scope: String, ids: [AudioObjectID], transcribe: Bool, recognitionMode: String) async throws {
         emit(["type": "starting", "message": "Waiting for system audio access and incoming audio."])
         let available = try sources()
         knownProcessesAtStart = Set(available.map(\.id))
@@ -313,7 +343,7 @@ func inventory() -> [String: Any] {
         if transcribe {
             if #available(macOS 26.0, *) {
                 guard iq_meter_configure_stream(newMeter, UInt32(format.mSampleRate)) else { throw AudioFailure(stage: "speech_ring_allocation", status: -1) }
-                let recognizer = LocalSpeech(); speech = recognizer
+                let recognizer = LocalSpeech(mode: recognitionMode); speech = recognizer
                 try await recognizer.prepare(sampleRate: format.mSampleRate)
                 guard !stopping else { return }
             } else { throw AudioFailure(stage: "speech_requires_macos26", status: -1) }
@@ -503,6 +533,8 @@ if #available(macOS 14.2, *) {
                   let scope = command["scope"] as? String else {
                 throw AudioFailure(stage: "invalid_command", status: -1)
             }
+            let recognitionMode = command["recognitionMode"] as? String ?? "accurate"
+            guard ["accurate", "fast"].contains(recognitionMode) else { throw AudioFailure(stage: "invalid_recognition_mode", status: -1) }
             let rawIDs = command["processIDs"] as? [NSNumber] ?? []
             guard rawIDs.count <= 64, rawIDs.allSatisfy({ $0.doubleValue > 0 && $0.doubleValue <= Double(UInt32.max) && $0.doubleValue.rounded() == $0.doubleValue }) else {
                 throw AudioFailure(stage: "invalid_selection", status: -1)
@@ -522,7 +554,7 @@ if #available(macOS 14.2, *) {
             let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
             interrupt.setEventHandler { capture.finish(reason: "interrupted") }; interrupt.resume()
             capture.signalSources = [term, interrupt]
-            do { try await capture.start(scope: scope, ids: rawIDs.map { $0.uint32Value }, transcribe: command["transcribe"] as? Bool ?? false) }
+            do { try await capture.start(scope: scope, ids: rawIDs.map { $0.uint32Value }, transcribe: command["transcribe"] as? Bool ?? false, recognitionMode: recognitionMode) }
             catch { errorEvent(error); let errors = capture.cleanup(); emit(["type": "stopped", "reason": "start_failed", "cleanupErrors": errors]); exit(1) }
             }
             RunLoop.main.run()

@@ -1,10 +1,16 @@
-import type { TranscriptSegment } from "./transcript";
+import { reviewRecognition } from "./recognition";
+import { cloneSegment, type TranscriptSegment } from "./transcript";
 
 export interface QuestionCard {
 	id: string;
 	revision: number;
 	text: string;
 	sourceSegments: TranscriptSegment[];
+	sourceSlices: {
+		sourceId: string;
+		startOffset: number;
+		endOffset: number;
+	}[];
 	startMs: number;
 	endMs: number;
 	status: "ready" | "provisional";
@@ -28,7 +34,7 @@ export interface QuestionSnapshot {
 	updatingCurrent: boolean;
 }
 interface Candidate {
-	parts: TranscriptSegment[];
+	parts: Fragment[];
 	cardId?: string;
 	dirty: boolean;
 	overflow: boolean;
@@ -62,42 +68,134 @@ const CONTINUATION =
 const SWITCH =
 	/^(?:next question|another question|new question|moving on|switching (?:topics|gears)|separately|different topic|now let['’]s)\b/i;
 const REQUEST =
-	/^(?:(?:so|well|okay|ok|right|now)[,.:]?\s+)*(?:what|why|when|where|who|which|how|can you|could you|would you|will you|do you|did you|have you|are you|is there|tell me|describe|explain|walk (?:me|us) through|compare|design|implement|write|show (?:me|us)|give (?:me|us)|discuss|outline|demonstrate|talk (?:me|us) through|talk about|estimate|suppose|imagine|consider)\b/i;
+	/^(?:(?:so|well|okay|ok|right|now|please)[,.:]?\s+)*(?:what|why|when|where|who|which|how|can you|could you|would you|will you|do you|does|did you|have you|are you|tell me|describe|explain|walk (?:me|us) through|compare|design|implement|write|show (?:me|us)|give (?:me|us)|discuss|outline|demonstrate|talk (?:me|us) through|talk about|estimate|suppose|imagine|consider)\b/i;
+const INVERTED =
+	/^(?:is|are|was|were|has|have|had|can|could|will|would|should|must|do|does|did)\s+(?:you|we|they|he|she|it|there|this|that|a|an|the)\b/i;
+const ANSWER =
+	/^(?:I(?:['’]m|['’]ve|['’]d|['’]ll)?\b|we(?:['’]re|['’]ve|['’]d|['’]ll)?\b|my\b|our\b|yes\b|no\b|yeah\b|nope\b|it (?:is|was|has)\b|it['’]s\b|the last\b)/i;
 const REFERENTIAL =
-	/\b(?:it|its|that|this|those|these|them|their|the (?:results?|approach|solution|incident|project|bottleneck|changes?|trade[ -]?offs?|outcome)|your (?:role|approach|solution|implementation|example))\b/i;
+	/\b(?:that|this|those|these|them|their|the (?:results?|approach|solution|incident|project|bottleneck|changes?|trade[ -]?offs?|outcome|cause)|your (?:role|approach|solution|implementation|example))\b/i;
+const CONSTRAINT =
+	/^(?:with|without|using|including|especially|specifically|for example|for (?:each|every)|your (?:role|approach|solution)|in addition|as well|such as|use|include|exclude|limit|assume|focus|at (?:most|least)|do not|don['’]t|it (?:must|should)|the (?:solution|system|design) (?:must|should)|you (?:must|should))\b/i;
 const UNFINISHED =
-	/(?:\b(?:and|or|but|because|if|while|with|without|including|such as|for example|the|a|an|to|of|about|your|how|why|what)|[,;:\-–—…])\s*[.!?"'’”]*$/i;
-const overlap = (a: TranscriptSegment, b: TranscriptSegment) =>
-	a.startMs < b.endMs && b.startMs < a.endMs;
+	/(?:\b(?:and|or|but|because|if|while|including|such as|for example|the|a|an|your|how|why|what)|[,;:\-–—])\s*[.!?"'’”]*$/i;
+const ELLIPSIS_END = /(?:\.{2,}|…)\s*[?!"'’”]*$/;
+const BARE_REQUEST =
+	/^(?:(?:so|well|please)[,.:]?\s+)*(?:(?:do|did|does) you have|(?:can|could|would|will|have|are) you|(?:what|which) kind of|tell me(?: about)?|what about)\s*[.!?"'’”]*$/i;
+const overlap = (
+	a: Pick<TranscriptSegment, "startMs" | "endMs">,
+	b: Pick<TranscriptSegment, "startMs" | "endMs">,
+) => a.startMs < b.endMs && b.startMs < a.endMs;
 const words = (text: string) =>
 	text.toLowerCase().match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu) ?? [];
+interface Fragment extends TranscriptSegment {
+	source: TranscriptSegment;
+	offset: number;
+}
 export function meaningful(text: string): boolean {
 	return words(text).some((word) => !FILLER.has(word));
 }
 export function questionLike(text: string): boolean {
+	const cleaned = text
+		.trim()
+		.replace(SWITCH, "")
+		.replace(/^[,:.\s]+/, "");
 	return (
-		meaningful(text) &&
-		(text.includes("?") ||
-			REQUEST.test(text.replace(SWITCH, "").replace(/^[,:.\s]+/, "")) ||
-			/[.!]\s+(?:what|why|how|when|where|can you|could you|tell me|describe|explain)\b/i.test(
-				text,
-			))
+		meaningful(cleaned) &&
+		(REQUEST.test(cleaned) ||
+			INVERTED.test(cleaned) ||
+			(/[?]["'’”]*$/.test(cleaned) &&
+				/^(?:is|are|was|were|has|have|had|can|could|will|would|should|must|do|does|did)\s+\S+/i.test(
+					cleaned,
+				)))
 	);
 }
 export function complete(text: string): boolean {
-	if (/^(?:why|how|when|where|what|who|which)\?$/i.test(text.trim()))
-		return true;
-	return (
-		meaningful(text) &&
-		!UNFINISHED.test(text.trim()) &&
-		(/[.!?]["'’”]*$/.test(text.trim()) || words(text).length >= 3)
-	);
+	const cleaned = text.trim();
+	if (/^(?:why|how|when|where|what|who|which)\?$/i.test(cleaned)) return true;
+	if (
+		!meaningful(cleaned) ||
+		ELLIPSIS_END.test(cleaned) ||
+		UNFINISHED.test(cleaned) ||
+		BARE_REQUEST.test(cleaned)
+	)
+		return false;
+	if (
+		!/[?]["'’”]*$/.test(cleaned) &&
+		/\b(?:you|we|they|he|she|it|use|using|must|should|will|would|can|could)\s*$/i.test(
+			cleaned,
+		)
+	)
+		return false;
+	// Stranded prepositions are valid in complete questions ("What music do you listen to?").
+	if (
+		/\b(?:to|of|about|with|without)\s*[.!?"'’”]*$/i.test(cleaned) &&
+		!cleaned.endsWith("?")
+	)
+		return false;
+	return /[.!?]["'’”]*$/.test(cleaned) || words(cleaned).length >= 3;
+}
+function terminated(text: string): boolean {
+	return /[.!?]["'’”]*$/.test(text.trim()) && !ELLIPSIS_END.test(text.trim());
+}
+
+/** Select clauses without inventing word-level audio times. Every slice retains its full original source. */
+export function clauses(source: TranscriptSegment): Fragment[] {
+	const text = source.text;
+	const result: Fragment[] = [];
+	let start = 0;
+	const add = (end: number) => {
+		const raw = text.slice(start, end),
+			offset = start + raw.length - raw.trimStart().length;
+		if (raw.trim())
+			result.push({
+				...source,
+				id: `${source.id}@${offset}`,
+				text: raw.trim(),
+				source: cloneSegment(source),
+				offset,
+			});
+		start = end;
+	};
+	for (let i = 0; i < text.length; i++) {
+		if (!/[.!?]/.test(text[i])) continue;
+		if (text[i] === ".") {
+			if (text[i + 1] === "." || text[i - 1] === ".") continue;
+			if (/\d/.test(text[i - 1] ?? "") && /\d/.test(text[i + 1] ?? ""))
+				continue;
+			if (
+				/(?:\b(?:Mr|Mrs|Ms|Dr|Prof|vs|etc)|\be\.g|\bi\.e)$/i.test(
+					text.slice(start, i),
+				)
+			)
+				continue;
+			if (
+				/[A-Za-z]\.[A-Za-z]$/.test(text.slice(start, i)) ||
+				(/^[A-Z]$/.test(text.slice(start, i).trim()) &&
+					/[A-Z]\./.test(text.slice(i + 1).trimStart()))
+			)
+				continue;
+			if (
+				/[A-Za-z]/.test(text[i - 1] ?? "") &&
+				/[A-Za-z]\./.test(text.slice(i + 1, i + 3))
+			)
+				continue;
+		}
+		let end = i + 1;
+		while (end < text.length && /[?!"'’”]/.test(text[end])) end++;
+		if (end < text.length && !/\s/.test(text[end])) continue;
+		add(end);
+		i = end - 1;
+	}
+	add(text.length);
+	return result;
 }
 function cloneCard(card: QuestionCard): QuestionCard {
 	return {
 		...card,
 		warnings: [...card.warnings],
-		sourceSegments: card.sourceSegments.map((part) => ({ ...part })),
+		sourceSlices: card.sourceSlices.map((slice) => ({ ...slice })),
+		sourceSegments: card.sourceSegments.map(cloneSegment),
 	};
 }
 
@@ -109,12 +207,17 @@ export class QuestionTurns {
 	private cards: QuestionCard[] = [];
 	private candidate?: Candidate;
 	private closedThroughMs = -1;
+	private drafts: TranscriptSegment[] = [];
+	private pendingClause: Fragment[] = [];
+	private pendingOverflow = false;
+	private pendingUpdatedAtMs = 0;
+	private finals: Pick<TranscriptSegment, "id" | "startMs" | "endMs">[] = [];
+	private sealed: Candidate[] = [];
 	private audioMs = 0;
 	private lastActiveMs = 0;
 	private clockKnown = false;
 	private stalled = false;
-	private quietStart?: number;
-	private quietWindows: { start: number; end: number }[] = [];
+
 	private phase: QuestionSnapshot["phase"] = "idle";
 	private message = "Enable live transcription to capture questions.";
 	private pauseMs = 1000;
@@ -127,12 +230,17 @@ export class QuestionTurns {
 		this.cards = [];
 		this.candidate = undefined;
 		this.closedThroughMs = -1;
+		this.drafts = [];
+		this.pendingClause = [];
+		this.pendingOverflow = false;
+		this.pendingUpdatedAtMs = 0;
+		this.finals = [];
+		this.sealed = [];
 		this.audioMs = 0;
 		this.lastActiveMs = 0;
 		this.clockKnown = false;
 		this.stalled = false;
-		this.quietStart = undefined;
-		this.quietWindows = [];
+
 		this.phase = enabled ? "collecting" : "idle";
 		this.message = enabled
 			? "Waiting for a spoken question."
@@ -165,16 +273,6 @@ export class QuestionTurns {
 			rms < 0
 		)
 			throw new Error("Invalid question audio clock.");
-		if (stalled || rms >= this.activityThreshold) {
-			if (this.quietStart !== undefined)
-				this.quietWindows.push({
-					start: this.quietStart,
-					end: this.audioMs,
-				});
-			this.quietStart = undefined;
-			if (this.quietWindows.length > 100) this.quietWindows.shift();
-		} else if (this.quietStart === undefined)
-			this.quietStart = this.clockKnown ? this.audioMs : timeMs;
 		this.audioMs = timeMs;
 		this.clockKnown = true;
 		this.stalled = stalled;
@@ -184,111 +282,350 @@ export class QuestionTurns {
 	}
 	observeSegment(part: TranscriptSegment): void {
 		if (!this.active || part.endMs <= this.closedThroughMs) return;
-		const incoming = { ...part };
-		const current = this.candidate;
-		if (current?.cardId && !current.dirty) {
-			const end = this.end(current);
-			const revisesDraft = current.parts.some(
-				(old) =>
-					!old.final &&
-					(old.id === incoming.id || overlap(old, incoming)),
-			);
-			if (!revisesDraft && incoming.endMs <= end) return;
-			if (!revisesDraft && !meaningful(incoming.text)) return;
-			if (!revisesDraft && !this.isContinuation(incoming, current))
-				this.beginNext(end);
-		} else if (
-			current?.parts.length &&
-			incoming.startMs - this.end(current) >= this.pauseMs &&
-			current.parts.every((p) => p.final) &&
-			complete(this.text(current)) &&
-			questionLike(this.text(current)) &&
-			questionLike(incoming.text) &&
-			!this.isContinuation(incoming, current)
-		) {
-			// Separate late ASR results using their actual audio ranges, not arrival order.
-			if (
-				this.clockKnown &&
-				!this.stalled &&
-				this.hasPause(this.end(current), incoming.startMs)
-			)
-				this.commit("automatic");
-			this.beginNext(this.end(current));
+		if (this.finals.some((old) => old.id === part.id || overlap(old, part)))
+			return;
+		const replacingDraft = this.candidate?.cardId
+			? this.candidate.parts.find(
+					(old) => !old.final && overlap(old, part),
+				)
+			: undefined;
+		const finalClauses = part.final ? clauses(part) : [];
+		const prefix = replacingDraft
+			? words(replacingDraft.text).slice(0, 3).join(" ")
+			: "";
+		let restoreAt =
+			replacingDraft && part.final
+				? finalClauses.findIndex(
+						(fragment) => fragment.offset === replacingDraft.offset,
+					)
+				: -1;
+		if (restoreAt < 0 && replacingDraft && part.final) {
+			restoreAt =
+				finalClauses
+					.map((fragment, index) => ({ fragment, index }))
+					.filter(
+						({ fragment }) =>
+							prefix &&
+							words(fragment.text).slice(0, 3).join(" ") ===
+								prefix,
+					)
+					.sort(
+						(a, b) =>
+							Math.abs(
+								a.fragment.offset - replacingDraft.offset,
+							) -
+							Math.abs(b.fragment.offset - replacingDraft.offset),
+					)[0]?.index ?? -1;
 		}
+		this.drafts = this.drafts.filter(
+			(old) => old.id !== part.id && !overlap(old, part),
+		);
+		if (this.candidate) {
+			const before = this.candidate.parts.length;
+			this.candidate.parts = this.candidate.parts.filter(
+				(old) =>
+					old.final ||
+					(!overlap(old, part) && old.source.id !== part.id),
+			);
+			if (before !== this.candidate.parts.length)
+				this.candidate.dirty = true;
+		}
+		if (!part.final) {
+			if (part.text.trim()) this.drafts.push({ ...part });
+			this.drafts.sort((a, b) => a.startMs - b.startMs);
+			while (
+				this.drafts.length > 200 ||
+				this.drafts.reduce((n, p) => n + p.text.length, 0) > 16000
+			)
+				this.drafts.shift();
+			// An answer draft cannot hold an already finalized question hostage.
+			const first = clauses(part)[0];
+			if (
+				first &&
+				this.candidate &&
+				this.pendingClause.length === 0 &&
+				this.questionComplete(this.candidate) &&
+				!questionLike(first.text) &&
+				!this.isContinuation(first, this.candidate) &&
+				(ANSWER.test(first.text) ||
+					terminated(first.text) ||
+					words(first.text).length >= 3)
+			)
+				this.closeQuestion();
+		} else {
+			this.finals.push({
+				id: part.id,
+				startMs: part.startMs,
+				endMs: part.endMs,
+			});
+			if (this.finals.length > 200) this.finals.shift();
+			// A manual card may select a later question from one broad interim result.
+			// Process preceding clauses normally without overwriting that selected card's identity.
+			const suspended =
+				replacingDraft && !this.candidate?.parts.length
+					? this.candidate
+					: undefined;
+			if (suspended) this.candidate = undefined;
+			for (let index = 0; index < finalClauses.length; index++) {
+				if (suspended && index === restoreAt) {
+					if (this.candidate) this.closeQuestion();
+					this.candidate = suspended;
+				}
+				this.queueClause(finalClauses[index]);
+			}
+		}
+		this.evaluate();
+	}
+	private flushClause(): void {
+		if (!this.pendingClause.length || this.pendingOverflow) return;
+		const parts = this.pendingClause;
+		this.pendingClause = [];
+		const fragment = {
+			...parts[0],
+			text: parts.map((p) => p.text).join(" "),
+			endMs: this.endParts(parts),
+		};
+		this.acceptClause(fragment, parts);
+	}
+	private queueClause(fragment: Fragment): void {
+		if (this.pendingOverflow) return;
+		const parts = [...this.pendingClause, fragment];
 		if (
-			this.candidate &&
-			!this.candidate.cardId &&
-			!questionLike(this.text(this.candidate)) &&
-			questionLike(incoming.text) &&
-			incoming.startMs - this.end(this.candidate) >= this.pauseMs
-		)
-			this.beginNext(this.end(this.candidate));
+			parts.length > 200 ||
+			parts.reduce((n, p) => n + p.text.length, 0) > 16000 ||
+			[
+				...new Map(
+					parts.map((p) => [p.source.id, p.source.text.length]),
+				).values(),
+			].reduce((n, c) => n + c, 0) > 64000 ||
+			this.endParts(parts) - parts[0].startMs > 180000
+		) {
+			this.pendingOverflow = true;
+			return;
+		}
+		this.pendingClause = parts;
+		this.pendingUpdatedAtMs = this.audioMs;
+		if (terminated(fragment.text) || ELLIPSIS_END.test(fragment.text))
+			this.flushClause();
+	}
+	private acceptClause(
+		fragment: Fragment,
+		parts: Fragment[] = [fragment],
+	): void {
+		const current = this.candidate;
+		if (!meaningful(fragment.text)) {
+			if (current && this.questionComplete(current)) this.closeQuestion();
+			return;
+		}
+		const asks = questionLike(fragment.text);
+		if (current?.parts.length) {
+			const currentAsks = questionLike(this.text(current));
+			const related =
+				currentAsks && this.isContinuation(fragment, current);
+			if (asks && !related) {
+				if (currentAsks && complete(this.text(current)))
+					this.closeQuestion();
+				else this.beginNext(this.end(current));
+			} else if (
+				!asks &&
+				currentAsks &&
+				!related &&
+				ANSWER.test(fragment.text) &&
+				!complete(this.text(current))
+			) {
+				// A response cannot supply the missing words of an abandoned request.
+				this.beginNext(this.end(current));
+			} else if (
+				!asks &&
+				currentAsks &&
+				!related &&
+				this.questionComplete(current)
+			) {
+				// A completed question followed by a statement is a semantic boundary, even without silence.
+				this.closeQuestion();
+			} else if (
+				!asks &&
+				!currentAsks &&
+				terminated(this.text(current))
+			) {
+				this.beginNext(this.end(current));
+			}
+		}
 		if (!this.candidate)
 			this.candidate = { parts: [], dirty: true, overflow: false };
 		const candidate = this.candidate;
 		if (candidate.overflow) return;
-		if (
-			candidate.parts.some(
-				(old) =>
-					old.final &&
-					(old.id === incoming.id || overlap(old, incoming)),
-			)
-		)
-			return;
-		const revised = candidate.parts.filter(
-			(old) =>
-				old.final ||
-				(old.id !== incoming.id && !overlap(old, incoming)),
-		);
-		if (incoming.text.trim()) revised.push(incoming);
-		revised.sort((a, b) => a.startMs - b.startMs);
-		const textLength = revised.reduce((sum, p) => sum + p.text.length, 0);
+		const revised = [...candidate.parts, ...parts];
 		if (
 			revised.length > 200 ||
-			textLength > 16000 ||
-			(revised.length &&
-				this.endParts(revised) - revised[0].startMs > 180000)
+			revised.reduce((n, p) => n + p.text.length, 0) > 16000 ||
+			[
+				...new Map(
+					revised.map((part) => [
+						part.source.id,
+						part.source.text.length,
+					]),
+				).values(),
+			].reduce((n, length) => n + length, 0) > 64000 ||
+			this.endParts(revised) - revised[0].startMs > 180000
 		) {
 			candidate.overflow = true;
 			candidate.dirty = true;
-			this.phase = "incomplete";
-			this.message =
-				"This turn exceeded the question buffer. Capture available wording manually or start a new session; it is incomplete.";
 			return;
 		}
 		candidate.parts = revised;
 		candidate.dirty = true;
-		this.evaluate();
+	}
+	private questionComplete(candidate: Candidate): boolean {
+		return (
+			candidate.parts.length > 0 &&
+			candidate.parts.every((p) => p.final) &&
+			questionLike(this.text(candidate)) &&
+			complete(this.text(candidate)) &&
+			!candidate.overflow
+		);
+	}
+	private closeQuestion(): void {
+		const candidate = this.candidate;
+		if (!candidate) return;
+		if (this.questionComplete(candidate) && candidate.dirty) {
+			if (this.stalled) {
+				this.sealed.push(candidate);
+				if (this.sealed.length > 50) this.sealed.shift();
+			} else this.commit("automatic", candidate);
+		}
+		this.beginNext(this.end(candidate));
+	}
+	private view(): Candidate | undefined {
+		const candidate = this.candidate;
+		const drafts = [...this.pendingClause, ...this.drafts.flatMap(clauses)];
+		if (!drafts.length) return candidate;
+		// Manual capture selects a question from an interim batch, not its trailing answers.
+		let selected: Fragment[] = [];
+		let answerSeen = false;
+		for (const fragment of drafts) {
+			const context: Candidate = {
+				parts: selected,
+				dirty: true,
+				overflow: false,
+			};
+			if (questionLike(fragment.text)) {
+				selected =
+					selected.length &&
+					!answerSeen &&
+					this.isContinuation(fragment, context)
+						? [...selected, fragment]
+						: [fragment];
+				answerSeen = false;
+			} else if (
+				selected.length &&
+				!answerSeen &&
+				this.isContinuation(fragment, context)
+			)
+				selected.push(fragment);
+			else if (selected.length && complete(this.text(context)))
+				answerSeen = true;
+		}
+		const chosen = selected.length ? selected : drafts;
+		const finals = candidate?.parts.filter((p) => p.final) ?? [];
+		let base = candidate;
+		if (finals.length) {
+			const context = { ...candidate!, parts: finals };
+			if (
+				!questionLike(this.text(context)) &&
+				questionLike(chosen[0].text)
+			)
+				base = undefined;
+			else if (
+				questionLike(this.text(context)) &&
+				!this.isContinuation(chosen[0], context)
+			) {
+				if (questionLike(chosen[0].text)) base = undefined;
+				else return context;
+			}
+		}
+		const parts = [
+			...(base?.parts.filter((p) => p.final) ?? []),
+			...chosen,
+		];
+		const bounded: Fragment[] = [];
+		let length = 0;
+		let originalLength = 0;
+		const sourceIDs = new Set<string>();
+		for (const part of parts) {
+			if (
+				bounded.length === 200 ||
+				length + part.text.length > 16000 ||
+				originalLength +
+					(sourceIDs.has(part.source.id)
+						? 0
+						: part.source.text.length) >
+					64000 ||
+				(bounded.length > 0 && part.endMs - bounded[0].startMs > 180000)
+			)
+				break;
+			bounded.push(part);
+			length += part.text.length;
+			if (!sourceIDs.has(part.source.id)) {
+				sourceIDs.add(part.source.id);
+				originalLength += part.source.text.length;
+			}
+		}
+		return {
+			...base,
+			parts: bounded,
+			dirty: true,
+			overflow:
+				!!base?.overflow ||
+				this.pendingOverflow ||
+				bounded.length !== parts.length,
+		};
 	}
 	captureNow(): QuestionCard | undefined {
 		if (!this.active)
 			throw new Error(
 				"Start live transcription before capturing a question.",
 			);
-		const candidate = this.candidate;
-		if (!candidate || !meaningful(this.text(candidate))) return undefined;
-		if (!candidate.dirty && candidate.cardId) {
-			const card = this.cards.find(
-				(card) => card.id === candidate.cardId,
-			);
-			return card ? cloneCard(card) : undefined;
-		}
-		const card = this.commit("manual");
+		const view = this.view();
+		if (!view || !meaningful(this.text(view))) return undefined;
+		const old = view.cardId
+			? this.cards.find((card) => card.id === view.cardId)
+			: undefined;
+		if (
+			old &&
+			this.text(view) === old.text &&
+			view.parts.every((p) => p.final) ===
+				old.sourceSegments.every((p) => p.final) &&
+			!this.candidate?.dirty
+		)
+			return cloneCard(old);
+		this.pendingClause = [];
+		this.pendingOverflow = false;
+		this.candidate = view;
+		const card = this.commit("manual", view);
 		return card ? cloneCard(card) : undefined;
 	}
 	snapshot(): QuestionSnapshot {
+		const view = this.view();
+		const existing = view?.cardId
+			? this.cards.find((c) => c.id === view.cardId)
+			: undefined;
+		const changed =
+			!!view &&
+			(!existing ||
+				this.text(view) !== existing.text ||
+				!!this.candidate?.dirty);
 		return {
 			phase: this.phase,
 			message: this.message,
 			cards: this.cards.map(cloneCard),
 			pauseMs: this.pauseMs,
 			canCapture:
-				this.active &&
-				!!this.candidate &&
-				meaningful(this.text(this.candidate)) &&
-				this.candidate.dirty,
+				this.active && !!view && meaningful(this.text(view)) && changed,
 			updatingCurrent:
-				this.active && !!this.candidate?.cardId && this.candidate.dirty,
+				this.active &&
+				!!this.candidate?.cardId &&
+				(this.candidate.dirty || (changed && !!this.drafts.length)),
 		};
 	}
 	private beginNext(endMs: number): void {
@@ -307,47 +644,78 @@ export class QuestionTurns {
 	private end(candidate: Candidate): number {
 		return this.endParts(candidate.parts);
 	}
-	private isContinuation(
-		part: TranscriptSegment,
-		current: Candidate,
-	): boolean {
-		if (
-			part.startMs - this.end(current) > 5000 ||
-			SWITCH.test(part.text.trim())
-		)
-			return false;
-		if (!complete(this.text(current))) return true;
+	private isContinuation(part: Fragment, current: Candidate): boolean {
 		const text = part.text.trim();
-		return CONTINUATION.test(text) || REFERENTIAL.test(text);
-	}
-	private hasPause(startMs: number, endMs: number): boolean {
-		const windows =
-			this.quietStart === undefined
-				? this.quietWindows
-				: [
-						...this.quietWindows,
-						{ start: this.quietStart, end: this.audioMs },
-					];
-		return windows.some(
-			(w) =>
-				Math.min(w.end, endMs) - Math.max(w.start, startMs) >=
-				this.pauseMs,
+		if (part.startMs - this.end(current) > 5000 || SWITCH.test(text))
+			return false;
+		if (CONSTRAINT.test(text)) return true;
+		if (ANSWER.test(text)) return false;
+		if (!terminated(this.text(current)) && !questionLike(text)) return true;
+		if (
+			!complete(this.text(current)) &&
+			!REQUEST.test(text) &&
+			!INVERTED.test(text)
+		)
+			return true;
+		return (
+			CONTINUATION.test(text) ||
+			(questionLike(text) && REFERENTIAL.test(text))
 		);
 	}
 	private evaluate(): void {
 		if (!this.active) return;
-		const candidate = this.candidate;
-		if (!candidate || !candidate.parts.length) {
-			this.phase = "collecting";
-			this.message = "Waiting for a spoken question.";
+		if (this.pendingOverflow) {
+			this.phase = "incomplete";
+			this.message =
+				"This turn exceeded the question buffer. Capture available wording manually or start a new session; it is incomplete.";
 			return;
 		}
-		if (!candidate.dirty) {
+		if (
+			this.pendingClause.length &&
+			this.audioMs - this.pendingUpdatedAtMs >= 200 &&
+			this.clockKnown &&
+			!this.stalled &&
+			this.audioMs -
+				Math.max(
+					this.lastActiveMs,
+					this.endParts(this.pendingClause),
+				) >=
+				this.pauseMs
+		) {
+			if (complete(this.pendingClause.map((part) => part.text).join(" ")))
+				this.flushClause();
+			else {
+				this.phase = "incomplete";
+				this.message =
+					"The finalized clause is still unfinished. Waiting for its continuation; manual capture remains available.";
+				return;
+			}
+		}
+		if (!this.stalled && this.sealed.length) {
+			for (const candidate of this.sealed)
+				this.commit("automatic", candidate);
+			this.sealed = [];
+		}
+		const candidate = this.candidate;
+		if (!candidate || !candidate.parts.length) {
+			this.phase = this.drafts.length ? "waiting-final" : "collecting";
+			this.message = this.drafts.length
+				? "Waiting for stable transcript wording; existing cards stay visible."
+				: "Waiting for a spoken question.";
+			return;
+		}
+		if (
+			!candidate.dirty &&
+			!this.drafts.length &&
+			!this.pendingClause.length
+		) {
 			this.phase = "ready";
 			return;
 		}
 		if (candidate.overflow) {
 			this.phase = "incomplete";
+			this.message =
+				"This turn exceeded the question buffer. Capture available wording manually or start a new session; it is incomplete.";
 			return;
 		}
 		const text = this.text(candidate);
@@ -370,7 +738,11 @@ export class QuestionTurns {
 			this.message = "Waiting for a spoken question.";
 			return;
 		}
-		if (candidate.parts.some((part) => !part.final)) {
+		if (
+			candidate.parts.some((part) => !part.final) ||
+			this.drafts.length > 0 ||
+			this.pendingClause.length > 0
+		) {
 			this.phase = "waiting-final";
 			this.message =
 				"A pause was detected; waiting for stable transcript wording. You can capture the tentative text now.";
@@ -397,13 +769,15 @@ export class QuestionTurns {
 				"Waiting a little longer for an unpunctuated question…";
 			return;
 		}
-		this.commit("automatic");
+		if (candidate.dirty) this.commit("automatic", candidate);
 	}
 	private commit(
 		capturedBy: QuestionCard["capturedBy"],
+		candidate = this.candidate,
 	): QuestionCard | undefined {
-		const candidate = this.candidate;
 		if (!candidate || !meaningful(this.text(candidate))) return undefined;
+		if (!candidate.dirty && candidate.cardId)
+			return this.cards.find((card) => card.id === candidate.cardId);
 		const warnings: string[] = [];
 		if (candidate.parts.some((part) => !part.final))
 			warnings.push("Contains tentative transcript wording.");
@@ -423,15 +797,40 @@ export class QuestionTurns {
 			id: candidate.cardId ?? `${this.generation}:${++this.sequence}`,
 			revision: existing ? existing.revision + 1 : 1,
 			text: this.text(candidate),
-			sourceSegments: candidate.parts.map((part) => ({ ...part })),
+			sourceSegments: [
+				...new Map(
+					candidate.parts.map((part) => [
+						part.source.id,
+						cloneSegment(part.source),
+					]),
+				).values(),
+			],
+			sourceSlices: candidate.parts.map((part) => ({
+				sourceId: part.source.id,
+				startOffset: part.offset,
+				endOffset: part.offset + part.text.length,
+			})),
 			startMs: candidate.parts[0].startMs,
 			endMs: this.end(candidate),
 			status: warnings.length ? "provisional" : "ready",
 			capturedBy,
 			warnings,
 		};
+		const review = reviewRecognition(
+			card.text,
+			card.sourceSegments,
+			card.sourceSlices,
+		);
+		card.warnings.push(...review.warnings);
+		if (review.warnings.length) card.status = "provisional";
 		if (existing) this.cards[this.cards.indexOf(existing)] = card;
 		else this.cards.push(card);
+		this.cards.sort(
+			(a, b) =>
+				a.startMs - b.startMs ||
+				(a.sourceSlices[0]?.startOffset ?? 0) -
+					(b.sourceSlices[0]?.startOffset ?? 0),
+		);
 		if (this.cards.length > 50) this.cards.shift();
 		candidate.cardId = card.id;
 		candidate.dirty = false;
@@ -439,7 +838,7 @@ export class QuestionTurns {
 		this.message =
 			card.status === "provisional"
 				? "Question captured with uncertainty. Check the original wording."
-				: "Question card ready. Pause boundaries are estimated; the original wording is preserved.";
+				: "Question card ready. Turn boundaries are estimated; the original wording is preserved.";
 		return card;
 	}
 }

@@ -203,12 +203,13 @@ test("empty ASR final removes a manual draft rather than leaving a false automat
 	assert.equal(cards(q).length, 0);
 });
 
-test("batched results cannot invent a quiet interval over continuous background audio", () => {
+test("distinct finalized questions create a semantic boundary even with continuous background audio", () => {
 	const q = setup();
 	q.observeAudio(10000, 0.01);
 	q.observeSegment(part("What is a cache?", 0, 1000));
 	q.observeSegment(part("What is a thread?", 4000, 5000));
-	assert.equal(cards(q).length, 0);
+	assert.equal(cards(q).length, 1);
+	assert.equal(cards(q)[0].text, "What is a cache?");
 });
 
 test("a standalone statement after a card is not silently added to the question", () => {

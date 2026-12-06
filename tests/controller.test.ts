@@ -406,3 +406,73 @@ test("an old helper error cannot disable question detection in the new generatio
 	assert.equal(controller.snapshot().questions!.cards.length, 1);
 	await controller.stop();
 });
+
+test("rapid question extraction crosses actual controller protocol and Stop preserves the finalized cards", async () => {
+	const { helper, controller } = questionSession();
+	helper.send({ ...meter, audioTimeMs: 20000 });
+	helper.send({
+		type: "transcript",
+		text: "I have a favorite color. Yes, my favorite color is orange. What kind of music do you listen to? I do not listen to much music. Do you have a favorite musical artist? I love Taylor Swift. What was the last concert you went to?",
+		startMs: 0,
+		endMs: 20000,
+		final: true,
+	});
+	helper.send({
+		type: "transcript",
+		text: "The last.",
+		startMs: 20000,
+		endMs: 21000,
+		final: false,
+	});
+	const cards = controller.snapshot().questions!.cards;
+	assert.deepEqual(
+		cards.map((c) => c.text),
+		[
+			"What kind of music do you listen to?",
+			"Do you have a favorite musical artist?",
+			"What was the last concert you went to?",
+		],
+	);
+	assert.equal(controller.snapshot().transcript!.segments.length, 2);
+	const stop = controller.stop();
+	helper.send({
+		type: "transcript",
+		text: "The last concert was yesterday.",
+		startMs: 20000,
+		endMs: 25000,
+		final: true,
+	});
+	await stop;
+	assert.deepEqual(controller.snapshot().questions!.cards, cards);
+});
+
+test("recognition mode is constrained and recognition metadata reaches cards without mutating primary words", async () => {
+	assert.throws(() =>
+		validateSelection({ ...selection, recognitionMode: "cloud" }),
+	);
+	assert.equal(
+		validateSelection({ ...selection, recognitionMode: "accurate" })
+			.recognitionMode,
+		"accurate",
+	);
+	const { helper, controller } = questionSession();
+	helper.send({
+		type: "transcript",
+		text: "Use it most 100 MB.",
+		startMs: 0,
+		endMs: 2000,
+		final: true,
+		recognition: {
+			alternatives: ["Use at most 100 MB."],
+			confidence: [{ startOffset: 4, endOffset: 6, value: 0.4 }],
+		},
+	});
+	helper.send({ ...meter, peak: 0, rms: 0, audioTimeMs: 4000 });
+	// This imperative is intentionally ambiguous to the turn detector; manual capture must still preserve its wording and signals.
+	controller.captureQuestion();
+	const card = controller.snapshot().questions!.cards[0];
+	assert.equal(card.text, "Use it most 100 MB.");
+	assert.equal(card.status, "provisional");
+	assert.ok(card.sourceSegments[0].recognition);
+	await controller.stop();
+});
