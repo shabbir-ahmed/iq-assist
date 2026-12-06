@@ -4,9 +4,13 @@ Recorded 7 December 2026. This file is the repository handoff for maintainers an
 
 ## Current evaluation status
 
-**Fresh human review recovery is awaiting suitable recordings.** The reference screen found zero fresh matching clause forms among 117,915 AMI acts (excluding previously used meetings), 70,083 Santa Barbara timed units and 23,759 DailyTalk utterances. This is a scoped data-coverage result, not a recovery rate or proof of absence. No fresh matched prompt/unfinished-statement evaluation has run.
+**Fresh human boundary pilot recorded; policy-eligible review recovery still awaits suitable recordings.** The [CORAAL pilot](docs/FRESH_REVIEW_BOUNDARY_PILOT.md) collected four new continuous human windows in two lexical prompt/unfinished-statement pairs. The eight-trial primary run completed seven playbacks with one retained preflight focus failure. A separate retry completed the remaining case. These are lexically paired boundary cases, not identical-word or matched-context controls for the narrow review policy.
 
-The [study protocol and recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) now define independent labels, paired controls, continuous completions, fixed post-reply actions and separate transient-hint/manual/automatic metrics. The evaluation-only runner records review transitions and verifies exact source binding. Typechecking and **221 tests** passed. One already-reviewed live-ASR instrumentation smoke completed with an automatic card, no review and clean/frozen Stop; it did not exercise live manual recovery. Production/native files and the existing `src/speech-benchmark.ts` edit remain unchanged. App version remains 0.11.0.
+Both experience prompts appeared inside larger automatic cards (target inclusion 2/4 prompt trials); strict standalone matching was 0/4, and both location prompts had no target card. No target review hints or manual recoveries were observed. Three primary controls were strongly attributed with no observed false hint or automatic contamination; the fourth remains an error in the primary denominator and passed separately on retry. All nine attempts stopped cleanly and froze; source integrity passed all eight completed playbacks. This does not establish eligible review precision, manual source recovery, withdrawal or human usefulness.
+
+Typechecking, **222 JavaScript/TypeScript tests** and **eight Python preparation tests** passed. The collection tool pins sources, preserves continuous PCM and freezes references/production/artifacts before ASR. Reporting now retains dataset-specific licensing and timing. Production/native files and the preexisting `src/speech-benchmark.ts` edit remain unchanged; app version remains 0.11.0.
+
+The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
 ## Current milestone
 

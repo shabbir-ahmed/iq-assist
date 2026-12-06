@@ -82,7 +82,7 @@ Version 0.10 adds a [conservative contextual-prompt policy](docs/CONTEXTUAL_PROM
 
 The [continuous human-ASR validation](docs/CONTEXT_ASR_VALIDATION.md) completed 20 trials on app v0.10. Fresh questions produced matching cards in 2/8 trials; none of eight selected statement-control trials had target words absorbed into cards. A reviewed human role prompt produced provisional contextual cards in 2/3 recordings including the smoke attempt, with punctuation varying across recordings. These small samples and limited visible-render observations do not qualify general contextual accuracy or latency.
 
-Version 0.11 adds [source-bound recovery for punctuation-free follow-ups](docs/PUNCTUATION_RESILIENT_FOLLOWUPS.md). The known human miss is recoverable through explicit capture; broader accuracy and review usefulness remain unqualified. The [fresh human review study](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) is awaiting suitable recordings; its evaluation tools and matched recording plan are ready, but fresh recovery and false-hint rates are unmeasured.
+Version 0.11 adds [source-bound recovery for punctuation-free follow-ups](docs/PUNCTUATION_RESILIENT_FOLLOWUPS.md). The known human miss is recoverable through explicit capture; broader accuracy and review usefulness remain unqualified. A [fresh human boundary pilot](docs/FRESH_REVIEW_BOUNDARY_PILOT.md) is recorded, with its failed attempt and separate retry retained. The [policy-eligible review study](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) still awaits suitable recordings; manual recovery and precision on matched ambiguous wording remain unqualified.
 
 ## Test and benchmark
 
