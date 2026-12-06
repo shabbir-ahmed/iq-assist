@@ -1,16 +1,29 @@
 # Current project stage
 
-Recorded 6 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
+Recorded 7 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
 
 ## Current milestone
 
-Version **0.8.0** separates the desktop into **Live session**, **Audio setup** and **Diagnostics**, adds a searchable process-selection modal with draft Apply/Cancel behavior, and keeps Start/Stop and any active test tone visible across views. Capture scopes and recognition settings lock while listening. See [navigation and source picker](docs/NAVIGATION_AND_SOURCE_PICKER.md) for behavior and packaged qualification. This UI milestone does not change the recognition engine or question-extraction rules.
+Version **0.9.0** fixes the original benchmark misses in discourse-prefixed questions and short nominal-topic restarts. Classification accepts “I mean, do you think…” and “But selling price is, is that…” without removing or rewriting those words in cards. Prefixed answers/reported questions and narrative temporal clauses are rejected, while constraints and source links are preserved. See [natural extraction evidence](docs/NATURAL_QUESTION_EXTRACTION.md).
+
+The prior **0.8.0** milestone separated Live session, Audio setup and Diagnostics, added the searchable draft process picker and kept Start/Stop visible. Those controls and the free local recognition configuration are unchanged by v0.9.
 
 The prior **0.7.0** human-speech benchmark baseline is commit `37af5018a3d09771b166cdec72f09c8e077f999c` (`Add realistic human speech benchmark for fidelity and latency`). MIT licensing, public setup/contributor guides, issue/PR templates and owner-run GitHub metadata instructions are also in place. Existing v0.7 benchmark measurements remain historical evidence for that build; the new layout is not a new fidelity or latency qualification.
 
 The app implements explicit Start/Stop, selected-process or system-output capture, local English streaming transcription with interim/final text, original-wording question cards, manual capture, source-linked context and critical-word review. The default remains **Accuracy first**. Semantic summarization, answer generation and speaker diarization are not implemented.
 
 The implementation uses Electron/React/TypeScript, a Swift/CoreAudio helper and a bounded C PCM ring. It uses Apple's free on-device speech model; no paid transcription provider or API key is required. Live transcription targets macOS 26+ on Apple silicon; the reference environment is macOS 26.3 arm64. Capture-only has a macOS 14.2 API floor, not a fully tested support matrix.
+
+## Recorded v0.9 extraction evidence
+
+- Typechecking and 114 unit tests passed, including actual fragmented ASR regressions and unchanged source-slice checks. Native capture checks passed.
+- On identical saved ASR chunks from the original pilot, matching question extraction improved from **6/18 to 17/18**, with **0 false cards in 30 nonquestion trials**. The remaining match failure has misrecognized design wording; it is preserved, not repaired.
+- Earlier v0.9 packaged playback of the two missed original human questions produced matching stable DOM cards in **4/4 trials**. After the final explicit-switch restoration, matching DOM cards were **3/4**: three completed trials and one pre-playback window-focus error. Visible render-opportunity matches were 0/4 in that final run; no visible-latency claim follows. Both reports remain local, with the failed trial retained. These are reviewed regressions, not held-out evidence.
+- The separately selected ES2003a human set completed 16 live trials. Strict reference matching remained **0/8** question trials in both rule versions, with **0 false cards in 8 statement controls**. Two question trials emitted a card but ASR omitted the ending; the other question forms were elliptical prompts. The separate six-excerpt confirmation completed 12 live trials: **0/4** strict question matches and **0 false cards on 8 controls**, unchanged in the final-source replay. Declarative and elliptical prompts remain automatic misses.
+- The recordings retain their classifier freezes. Subsequent legacy-regression review restored multipart connectives, one-word WH follow-ups and explicit question-switch boundaries. Current-source replay of recorded confirmation ASR is a post-freeze regression check, not another held-out evaluation. No broad accuracy, latency or release qualification is claimed.
+- Final packaged rapid-conversation qualification passed: question/answer separation, abandoned questions, multipart constraints, stable earlier cards and clean/frozen Stop. Local evidence: `qualification/local/rapid-2026-12-06T18-19-35-511Z.json`.
+- Final packaged question qualification passed multipart/follow-up boundaries, idempotent provisional manual capture, pause-setting interaction, clean Stop and explicit clear. Local evidence: `qualification/local/questions-2026-12-06T18-21-10-665Z.json`.
+- Final-source replay evidence: `qualification/local/natural-extraction/final-reviewed-asr-replay/report.json` and `final-reviewed-confirmation-replay/report.json` in the same directory. The reporting guard rejects source-freeze mismatch before capture when `--require-frozen-classifier` is set.
 
 ## Recorded v0.8 UI verification
 
@@ -33,20 +46,11 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Fix benchmark-detected misses in natural question extraction.** Proposed working branch: `fix/natural-question-extraction`.
+**Define and validate safe handling of declarative and elliptical question prompts using context.** The independent examples “Your role is?” and “And lastly we have” show that source question intent can be broader than a complete grammatical question. Preserve manual fallback and avoid promoting unfinished statements into automatic cards. Establish the desired behavior and context labels before broadening the grammar.
 
-Start with `src/questions.ts`, `tests/questions.test.ts`, the existing rapid-conversation tests and the pilot findings. Confirm the cause before changing recognition settings or UI behavior.
+Use fresh independently selected contextual human examples for any new held-out comparison. Original ES2002a misses are now extraction regressions; if ES2003a failures guide the next fix, those also become regressions. Do not relabel them as unseen evaluation data.
 
-Acceptance criteria:
-
-1. Natural openings such as “I mean, do you think…” and “but selling price…” produce the complete source-linked question after a completed turn.
-2. Preserve numbers, units, negation, qualifiers and multipart requests without inventing or rewriting recognized words.
-3. Statements, answers and incomplete fragments with similar prefixes do not become completed question cards.
-4. Existing rapid back-and-forth separation, continuation/revision behavior, manual capture and Start/Stop isolation continue to work.
-5. Add deterministic regressions for observed misses and packaged real-audio evidence for the intended behavior. Retain failures in fidelity and latency denominators.
-6. Once the observed pilot failures guide tuning, treat them as historical regressions. Use new independently selected human questions for held-out evaluation; do not claim a fresh held-out improvement on cases used to develop the fix.
-
-The “Planet of the Apes” phrase failed all six named-term checks, and one fast room-microphone result changed “buttons” to “balance.” Those recognition-fidelity issues remain separate follow-up work. Do not silently repair words from benchmark references.
+Recognition omissions (“as well”) and critical named-term errors (“Planet of the Apes,” “buttons” → “balance”) remain separate fidelity work. Keep recognized words unchanged; do not guess replacements or feed benchmark references into production inference.
 
 ## Working constraints
 

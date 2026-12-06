@@ -1,6 +1,6 @@
 # Getting started on macOS
 
-This guide covers the v0.8 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
+This guide covers the v0.9 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
 
 ## 1. Prepare a development Mac
 
@@ -66,7 +66,7 @@ For an optional signal check, open **Diagnostics** and use the generated test to
 
 ```sh
 npm run package
-open "dist/v0.8.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.9.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development, not a qualified public installer. Developer ID signing uses the existing `IQA_SIGN_IDENTITY` build option; notarization and clean-machine distribution checks are separate release work. Do not disable Gatekeeper or reset macOS privacy databases to make a local build appear qualified.

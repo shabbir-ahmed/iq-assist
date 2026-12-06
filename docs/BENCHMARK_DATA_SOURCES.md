@@ -17,3 +17,11 @@ The checked-in transcript excerpts preserve the selected lexical words, includin
 Metadata is limited to pseudonymous meeting speaker IDs, published region and native language. Region is not a validated accent or demographic class. This selection has four native-English speakers and cannot support broad accent claims.
 
 Playback timing uses Apple's documented [scheduled player start](https://developer.apple.com/documentation/avfaudio/avaudioplayernode/play(at:)) and [player/node clock conversion](https://developer.apple.com/documentation/avfaudio/avaudioplayernode/playertime(fornodetime:)). These APIs anchor local rendering, not physical speaker audibility.
+
+## Independent extraction set (v0.9)
+
+The extraction evaluation adds the headset channel from ES2003a, a different role-play meeting with four different speakers. The same AMI annotation release, CC BY 4.0 terms and published consent process apply. [ES2003a.Mix-Headset.wav](https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2003a/audio/ES2003a.Mix-Headset.wav) is pinned to SHA256 `41cf861afafc20e70061c6cc82b2cb1c620d630be6d13361da928f04fc00beea` (36,472,536 bytes). This is a local first-download hash pin, not a publisher-signed checksum.
+
+`tests/fixtures/extraction-holdout.json` contains the exact word IDs, timestamps, seed/eligibility criteria, speaker metadata and classifier freeze hash. Changes are crops and silence padding; no added noise or resampling is used in this set. The four question acts include elliptical prompts; all question misses and all statement controls stay in the report. The corpus's source intent labels do not certify the app's completed-question grammar policy. See [natural extraction evaluation](NATURAL_QUESTION_EXTRACTION.md).
+
+`tests/fixtures/extraction-confirmation.json` freezes six additional acts from ES2003a with all selected word and act IDs disjoint from the first eight. It excludes the first manifest before seeded selection. Both sets share speakers and one meeting, so they are not independent samples of meeting conditions. The confirmation includes two question acts and four controls; current-source reruns are regression evidence when their classifier differs from the recorded freeze.

@@ -1,0 +1,511 @@
+{
+  "version": 1,
+  "id": "ami-es2003a-extraction-confirmation-final-v1",
+  "license": "CC-BY-4.0",
+  "attribution": "AMI Consortium / University of Edinburgh; Carletta et al., The AMI Meeting Corpus: A Pre-announcement (2005).",
+  "sourceURL": "https://groups.inf.ed.ac.uk/ami/download/",
+  "consentURL": "https://groups.inf.ed.ac.uk/ami/corpus/ethicsandconsent.shtml",
+  "timingProvenance": "Manual orthographic transcript, forced-aligned word times; boundaries not independently human-audited.",
+  "annotationURL": "https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip",
+  "annotationSHA256": "b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d",
+  "sources": [
+    {
+      "id": "headset",
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2003a/audio/ES2003a.Mix-Headset.wav",
+      "sha256": "41cf861afafc20e70061c6cc82b2cb1c620d630be6d13361da928f04fc00beea"
+    }
+  ],
+  "speakers": {
+    "B": {
+      "id": "ES2003a.B",
+      "region": "Scotland",
+      "nativeLanguage": "English"
+    },
+    "D": {
+      "id": "ES2003a.D",
+      "region": "Ireland (Dublin)",
+      "nativeLanguage": "English"
+    },
+    "A": {
+      "id": "ES2003a.A",
+      "region": "Scotland",
+      "nativeLanguage": "English"
+    },
+    "C": {
+      "id": "ES2003a.C",
+      "region": "Nigeria",
+      "nativeLanguage": "English"
+    }
+  },
+  "conditions": [
+    {
+      "id": "original",
+      "source": "headset",
+      "speed": 1
+    }
+  ],
+  "cases": [
+    {
+      "speaker": "B",
+      "actId": "ES2003a.B.dialog-act.vkaraisk.97",
+      "kind": "question",
+      "sourceStartMs": 821200.0,
+      "sourceEndMs": 825700.0,
+      "words": [
+        {
+          "id": "ES2003a.B.words720",
+          "text": "But",
+          "startMs": 821200.0,
+          "endMs": 821440.0
+        },
+        {
+          "id": "ES2003a.B.words721",
+          "text": "you",
+          "startMs": 821440.0,
+          "endMs": 821540.0
+        },
+        {
+          "id": "ES2003a.B.words722",
+          "text": "think",
+          "startMs": 821540.0,
+          "endMs": 821910.0
+        },
+        {
+          "id": "ES2003a.B.words723",
+          "text": "uh",
+          "startMs": 821910.0,
+          "endMs": 822120.0
+        },
+        {
+          "id": "ES2003a.B.words724",
+          "text": "again",
+          "startMs": 822120.0,
+          "endMs": 822730.0
+        },
+        {
+          "id": "ES2003a.B.words725",
+          "text": "something",
+          "startMs": 822730.0,
+          "endMs": 823050.0
+        },
+        {
+          "id": "ES2003a.B.words726",
+          "text": "to",
+          "startMs": 823050.0,
+          "endMs": 823150.0
+        },
+        {
+          "id": "ES2003a.B.words727",
+          "text": "control",
+          "startMs": 823150.0,
+          "endMs": 823480.0
+        },
+        {
+          "id": "ES2003a.B.words728",
+          "text": "multiple",
+          "startMs": 823480.0,
+          "endMs": 823940.0
+        },
+        {
+          "id": "ES2003a.B.words729",
+          "text": "units",
+          "startMs": 823940.0,
+          "endMs": 824350.0
+        },
+        {
+          "id": "ES2003a.B.words730",
+          "text": "in",
+          "startMs": 824350.0,
+          "endMs": 824440.0
+        },
+        {
+          "id": "ES2003a.B.words731",
+          "text": "uh",
+          "startMs": 824440.0,
+          "endMs": 824760.0
+        },
+        {
+          "id": "ES2003a.B.words732",
+          "text": "a",
+          "startMs": 824760.0,
+          "endMs": 824840.0
+        },
+        {
+          "id": "ES2003a.B.words733",
+          "text": "simple",
+          "startMs": 824840.0,
+          "endMs": 825180.0
+        },
+        {
+          "id": "ES2003a.B.words734",
+          "text": "fashion",
+          "startMs": 825180.0,
+          "endMs": 825700.0
+        }
+      ],
+      "expectedText": "But you think uh again something to control multiple units in uh a simple fashion",
+      "id": "confirmation-b-1",
+      "split": "held-out",
+      "checks": [],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\ba\\s+simple\\s+fashion\\b",
+      "boundaryReviewed": false,
+      "preRollMs": 300,
+      "overlapWords": [],
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited"
+    },
+    {
+      "speaker": "B",
+      "actId": "ES2003a.B.dialog-act.vkaraisk.6",
+      "kind": "question",
+      "sourceStartMs": 9200.0,
+      "sourceEndMs": 13180.0,
+      "words": [
+        {
+          "id": "ES2003a.B.words24",
+          "text": "um",
+          "startMs": 9200.0,
+          "endMs": 10470.0
+        },
+        {
+          "id": "ES2003a.B.words26",
+          "text": "we",
+          "startMs": 10470.0,
+          "endMs": 10650.0
+        },
+        {
+          "id": "ES2003a.B.words27",
+          "text": "have",
+          "startMs": 10650.0,
+          "endMs": 12020.0
+        },
+        {
+          "id": "ES2003a.B.words28",
+          "text": "in",
+          "startMs": 12020.0,
+          "endMs": 12130.0
+        },
+        {
+          "id": "ES2003a.B.words29",
+          "text": "the",
+          "startMs": 12130.0,
+          "endMs": 12210.0
+        },
+        {
+          "id": "ES2003a.B.words30",
+          "text": "group",
+          "startMs": 12210.0,
+          "endMs": 13180.0
+        }
+      ],
+      "expectedText": "um we have in the group",
+      "id": "confirmation-b-2",
+      "split": "held-out",
+      "checks": [],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bin\\s+the\\s+group\\b",
+      "boundaryReviewed": false,
+      "preRollMs": 300,
+      "overlapWords": [],
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited"
+    },
+    {
+      "speaker": "A",
+      "actId": "ES2003a.A.dialog-act.vkaraisk.23",
+      "kind": "statement",
+      "sourceStartMs": 766170.0,
+      "sourceEndMs": 769660.0,
+      "words": [
+        {
+          "id": "ES2003a.A.words224",
+          "text": "um",
+          "startMs": 766170.0,
+          "endMs": 766240.0
+        },
+        {
+          "id": "ES2003a.A.words225",
+          "text": "um",
+          "startMs": 766240.0,
+          "endMs": 766660.0
+        },
+        {
+          "id": "ES2003a.A.words226",
+          "text": "I",
+          "startMs": 766660.0,
+          "endMs": 766700.0
+        },
+        {
+          "id": "ES2003a.A.words227",
+          "text": "mean",
+          "startMs": 766700.0,
+          "endMs": 766790.0
+        },
+        {
+          "id": "ES2003a.A.words228",
+          "text": "you",
+          "startMs": 766790.0,
+          "endMs": 766900.0
+        },
+        {
+          "id": "ES2003a.A.words229",
+          "text": "get",
+          "startMs": 766900.0,
+          "endMs": 767100.0
+        },
+        {
+          "id": "ES2003a.A.words230",
+          "text": "in",
+          "startMs": 767100.0,
+          "endMs": 767420.0
+        },
+        {
+          "id": "ES2003a.A.words231",
+          "text": "these",
+          "startMs": 767420.0,
+          "endMs": 767600.0
+        },
+        {
+          "id": "ES2003a.A.words232",
+          "text": "sort",
+          "startMs": 767600.0,
+          "endMs": 767760.0
+        },
+        {
+          "id": "ES2003a.A.words233",
+          "text": "of",
+          "startMs": 767760.0,
+          "endMs": 768340.0
+        },
+        {
+          "id": "ES2003a.A.words235",
+          "text": "three",
+          "startMs": 768340.0,
+          "endMs": 768560.0
+        },
+        {
+          "id": "ES2003a.A.words236",
+          "text": "in",
+          "startMs": 768560.0,
+          "endMs": 768670.0
+        },
+        {
+          "id": "ES2003a.A.words237",
+          "text": "one",
+          "startMs": 768670.0,
+          "endMs": 768810.0
+        },
+        {
+          "id": "ES2003a.A.words239",
+          "text": "five",
+          "startMs": 768810.0,
+          "endMs": 769080.0
+        },
+        {
+          "id": "ES2003a.A.words240",
+          "text": "in",
+          "startMs": 769080.0,
+          "endMs": 769200.0
+        },
+        {
+          "id": "ES2003a.A.words241",
+          "text": "one",
+          "startMs": 769200.0,
+          "endMs": 769330.0
+        },
+        {
+          "id": "ES2003a.A.words243",
+          "text": "whatevers",
+          "startMs": 769330.0,
+          "endMs": 769660.0
+        }
+      ],
+      "expectedText": "um um I mean you get in these sort of three in one five in one whatevers",
+      "id": "confirmation-a-3",
+      "split": "held-out",
+      "checks": [],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bin\\s+one\\s+whatevers\\b",
+      "boundaryReviewed": false,
+      "preRollMs": 300,
+      "overlapWords": [],
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited"
+    },
+    {
+      "speaker": "B",
+      "actId": "ES2003a.B.dialog-act.vkaraisk.110",
+      "kind": "statement",
+      "sourceStartMs": 953760.0,
+      "sourceEndMs": 955110.0,
+      "words": [
+        {
+          "id": "ES2003a.B.words817",
+          "text": "we're",
+          "startMs": 953760.0,
+          "endMs": 953870.0
+        },
+        {
+          "id": "ES2003a.B.words818",
+          "text": "beginning",
+          "startMs": 953870.0,
+          "endMs": 954170.0
+        },
+        {
+          "id": "ES2003a.B.words819",
+          "text": "to",
+          "startMs": 954170.0,
+          "endMs": 954280.0
+        },
+        {
+          "id": "ES2003a.B.words820",
+          "text": "run",
+          "startMs": 954280.0,
+          "endMs": 954440.0
+        },
+        {
+          "id": "ES2003a.B.words821",
+          "text": "out",
+          "startMs": 954440.0,
+          "endMs": 954500.0
+        },
+        {
+          "id": "ES2003a.B.words822",
+          "text": "of",
+          "startMs": 954500.0,
+          "endMs": 954660.0
+        },
+        {
+          "id": "ES2003a.B.words823",
+          "text": "time",
+          "startMs": 954660.0,
+          "endMs": 954920.0
+        },
+        {
+          "id": "ES2003a.B.words824",
+          "text": "now",
+          "startMs": 954920.0,
+          "endMs": 955110.0
+        }
+      ],
+      "expectedText": "we're beginning to run out of time now",
+      "id": "confirmation-b-4",
+      "split": "held-out",
+      "checks": [],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bof\\s+time\\s+now\\b",
+      "boundaryReviewed": false,
+      "preRollMs": 300,
+      "overlapWords": [],
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited"
+    },
+    {
+      "speaker": "C",
+      "actId": "ES2003a.C.dialog-act.vkaraisk.25",
+      "kind": "statement",
+      "sourceStartMs": 237110.0,
+      "sourceEndMs": 238760.0,
+      "words": [
+        {
+          "id": "ES2003a.C.words129",
+          "text": "and",
+          "startMs": 237110.0,
+          "endMs": 237230.0
+        },
+        {
+          "id": "ES2003a.C.words130",
+          "text": "they",
+          "startMs": 237230.0,
+          "endMs": 237290.0
+        },
+        {
+          "id": "ES2003a.C.words131",
+          "text": "have",
+          "startMs": 237290.0,
+          "endMs": 237520.0
+        },
+        {
+          "id": "ES2003a.C.words132",
+          "text": "great",
+          "startMs": 237520.0,
+          "endMs": 237760.0
+        },
+        {
+          "id": "ES2003a.C.words133",
+          "text": "memories",
+          "startMs": 237760.0,
+          "endMs": 238760.0
+        }
+      ],
+      "expectedText": "and they have great memories",
+      "id": "confirmation-c-5",
+      "split": "held-out",
+      "checks": [],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bhave\\s+great\\s+memories\\b",
+      "boundaryReviewed": false,
+      "preRollMs": 300,
+      "overlapWords": [],
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited"
+    },
+    {
+      "speaker": "D",
+      "actId": "ES2003a.D.dialog-act.vkaraisk.18",
+      "kind": "statement",
+      "sourceStartMs": 400020.0,
+      "sourceEndMs": 401600.0,
+      "words": [
+        {
+          "id": "ES2003a.D.words71",
+          "text": "they're",
+          "startMs": 400020.0,
+          "endMs": 400140.0
+        },
+        {
+          "id": "ES2003a.D.words72",
+          "text": "big",
+          "startMs": 400140.0,
+          "endMs": 400400.0
+        },
+        {
+          "id": "ES2003a.D.words74",
+          "text": "they're",
+          "startMs": 400400.0,
+          "endMs": 400520.0
+        },
+        {
+          "id": "ES2003a.D.words75",
+          "text": "biggest",
+          "startMs": 400520.0,
+          "endMs": 400790.0
+        },
+        {
+          "id": "ES2003a.D.words76",
+          "text": "cats",
+          "startMs": 400790.0,
+          "endMs": 401600.0
+        }
+      ],
+      "expectedText": "they're big they're biggest cats",
+      "id": "confirmation-d-6",
+      "split": "held-out",
+      "checks": [],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bre\\s+biggest\\s+cats\\b",
+      "boundaryReviewed": false,
+      "preRollMs": 300,
+      "overlapWords": [],
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited"
+    }
+  ],
+  "selection": {
+    "seed": 3049,
+    "excludedManifestSHA256": "ab3ae50043dc96ca08e6c8ca91b8ff8a5307566b143d1ed9740e33a96576e6b4",
+    "sourceMeeting": "ES2003a",
+    "questionAnnotation": "ami_da_5",
+    "controlAnnotation": "ami_da_4",
+    "eligibility": "4\u201350 lexical words; 1\u201312 seconds; no other-speaker lexical overlap; seeded within-speaker shuffle and round-robin; up to four per class; no detector filtering.",
+    "frozenAlgorithmSHA256": "ae170d51b4926e7d6a6e5067d4d74a42a43d2c0a362cdfd1502d1e843d9d7686",
+    "purpose": "Independent meeting/speaker/utterance set; frozen before recognition; no tuning against outcomes.",
+    "previousManifestSHA256": "f6b25d7bbe5cd5f1cdedcd158b1c9d9b501168d3766a87c194f4fd92f3dc6486",
+    "recordingNote": "Final recording follows a legacy one-word WH regression restoration; preliminary recognition outcomes were not inspected or used for tuning. Same untouched reference selection; final classifier frozen before this recording."
+  }
+}

@@ -21,7 +21,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.8.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.9.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 ## Requirements and installation
 
@@ -74,7 +74,7 @@ The human pilot ran 48 playback trials from eight excerpts, four speakers, three
 
 Only **6/18 question trials produced matching settled cards**; these are repeats of three independent questions. Percentiles describe matching successes, with misses retained in coverage. DOM-ready timing does not prove visible paint. The source word times are forced-aligned and have not been independently reviewed. This small selected pilot does not qualify general accuracy, accents, live meeting transport or release latency.
 
-The immediate next engineering task is to fix missed natural question forms such as “I mean, do you think…” and “but selling price…”. See the [full findings](docs/BENCHMARK_PILOT_RESULTS.md) and [recorded project stage](PROJECT_STATUS.md).
+Version 0.9 recognizes discourse lead-ins and bounded topical restarts such as “I mean, do you think…” and “but selling price…”, preserving the original recognized wording. On identical stored ASR chunks, matching extraction improved from 6/18 to 17/18 with no false cards on 30 nonquestion trials. These reviewed examples are regressions, not new held-out results. See [natural extraction evidence and independent evaluation](docs/NATURAL_QUESTION_EXTRACTION.md), the [historical pilot findings](docs/BENCHMARK_PILOT_RESULTS.md), and [project status](PROJECT_STATUS.md).
 
 ## Test and benchmark
 
