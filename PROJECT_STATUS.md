@@ -2,15 +2,25 @@
 
 Recorded 6 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
 
-## Completed baseline
+## Current milestone
 
-Version **0.7.0**: realistic human-speech fidelity and latency benchmark implemented and executed. Baseline implementation commit: `37af5018a3d09771b166cdec72f09c8e077f999c` (`Add realistic human speech benchmark for fidelity and latency`). The current documentation work prepares the project for MIT-licensed open-source collaboration; it does not change runtime behavior.
+Version **0.8.0** separates the desktop into **Live session**, **Audio setup** and **Diagnostics**, adds a searchable process-selection modal with draft Apply/Cancel behavior, and keeps Start/Stop and any active test tone visible across views. Capture scopes and recognition settings lock while listening. See [navigation and source picker](docs/NAVIGATION_AND_SOURCE_PICKER.md) for behavior and packaged qualification. This UI milestone does not change the recognition engine or question-extraction rules.
+
+The prior **0.7.0** human-speech benchmark baseline is commit `37af5018a3d09771b166cdec72f09c8e077f999c` (`Add realistic human speech benchmark for fidelity and latency`). MIT licensing, public setup/contributor guides, issue/PR templates and owner-run GitHub metadata instructions are also in place. Existing v0.7 benchmark measurements remain historical evidence for that build; the new layout is not a new fidelity or latency qualification.
 
 The app implements explicit Start/Stop, selected-process or system-output capture, local English streaming transcription with interim/final text, original-wording question cards, manual capture, source-linked context and critical-word review. The default remains **Accuracy first**. Semantic summarization, answer generation and speaker diarization are not implemented.
 
 The implementation uses Electron/React/TypeScript, a Swift/CoreAudio helper and a bounded C PCM ring. It uses Apple's free on-device speech model; no paid transcription provider or API key is required. Live transcription targets macOS 26+ on Apple silicon; the reference environment is macOS 26.3 arm64. Capture-only has a macOS 14.2 API floor, not a fully tested support matrix.
 
-## Recorded verification
+## Recorded v0.8 UI verification
+
+- Typechecking and 101 unit tests passed, including process-identity reuse coverage.
+- Native meter/ring/concurrency and source discovery checks passed.
+- Packaged navigation qualification passed eight grouped checks: modal keyboard behavior and draft isolation, pending-Start cancellation, actual tone capture, navigation with locked settings, clean Stop, expired-source handling and 760×650 layout. The measured clean Stop completed in 7 ms. Automatic tone expiry was also verified.
+- Final packaged synthetic fidelity qualification passed in both recognition modes through the new modal and persistent Stop controls.
+- See [navigation evidence](docs/NAVIGATION_AND_SOURCE_PICKER.md). The local v0.8 app is ad-hoc signed; no public distribution qualification is claimed.
+
+## Recorded v0.7 benchmark verification
 
 - 100 TypeScript/JavaScript tests and three Python preparation tests passed.
 - Native meter, PCM ring/concurrency and source/inventory checks passed.

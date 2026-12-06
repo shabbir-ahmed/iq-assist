@@ -4,7 +4,7 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { openDesktop, waitFor } from "./desktop-test.mjs";
+import { openDesktop, waitFor, chooseProcess } from "./desktop-test.mjs";
 const root = process.cwd();
 const version = JSON.parse(await readFile("package.json", "utf8")).version;
 const bundle = path.join(
@@ -115,20 +115,7 @@ with wave.open(sys.argv[1],'wb') as dest:
 		10000,
 		"Fixture audio source not available",
 	);
-	await evaluate(
-		'Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Refresh sources").click()',
-	);
-	await waitFor(
-		() =>
-			evaluate(
-				`Boolean(document.querySelector('[data-source-id="${source.id}"] input'))`,
-			),
-		5000,
-		"Fixture source not rendered",
-	);
-	await evaluate(
-		`document.querySelector('[data-source-id="${source.id}"] input').click()`,
-	);
+	await chooseProcess({evaluate}, source);
 	await waitFor(
 		() =>
 			evaluate('!document.querySelector("[data-testid=start]").disabled'),
@@ -282,7 +269,7 @@ with wave.open(sys.argv[1],'wb') as dest:
 	);
 	record("Pause setting is changed through the packaged UI");
 	await evaluate(
-		'document.querySelector("[data-testid=question-stop]").click()',
+		'document.querySelector("[data-testid=stop]").click()',
 	);
 	const stopped = await waitFor(
 		async () => {

@@ -1,3 +1,4 @@
+import {chooseProcess} from "./desktop-test.mjs";
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
@@ -98,20 +99,7 @@ try {
 		10000,
 		"Synthetic speech playback process not available",
 	);
-	await evaluate(
-		'Array.from(document.querySelectorAll("button")).find(button => button.textContent === "Refresh sources").click()',
-	);
-	await waitFor(
-		() =>
-			evaluate(
-				`Boolean(document.querySelector('[data-source-id="${source.id}"] input'))`,
-			),
-		5000,
-		"Speech source not visible",
-	);
-	await evaluate(
-		`document.querySelector('[data-source-id="${source.id}"] input').click()`,
-	);
+	await chooseProcess({evaluate}, source);
 	await waitFor(
 		() =>
 			evaluate('!document.querySelector("[data-testid=start]").disabled'),
@@ -197,7 +185,7 @@ try {
 		Buffer.from(screenshot.data, "base64"),
 	);
 	await evaluate(
-		'document.querySelector("[data-testid=transcript-stop]").click()',
+		'document.querySelector("[data-testid=stop]").click()',
 	);
 	const stopped = await waitFor(
 		async () => {

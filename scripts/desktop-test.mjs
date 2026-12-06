@@ -129,3 +129,21 @@ export async function openDesktop(bundle, runtimeDirectory) {
 		},
 	};
 }
+
+// Follow the visible setup flow; never reach into hidden page controls.
+export async function chooseProcess({ evaluate }, source) {
+    await evaluate('document.querySelector("[data-testid=change-source]").click()');
+    await waitFor(() => evaluate('Boolean(document.querySelector("[data-testid=process-picker]")?.open)'), 5000, 'Process picker did not open');
+    await waitFor(() => evaluate('!document.querySelector("[data-testid=refresh-sources]").disabled'), 5000, 'Process refresh did not finish');
+    await evaluate('document.querySelector("[data-testid=refresh-sources]").click()');
+    await waitFor(() => evaluate(`!document.querySelector('[data-testid=refresh-sources]').disabled && Boolean(document.querySelector('[data-source-id="${source.id}"] input'))`), 5000, 'Fixture process not rendered');
+    await evaluate(`(()=>{for(const input of document.querySelectorAll('[data-source-id] input:checked'))input.click();document.querySelector('[data-source-id="${source.id}"] input').click();})()`);
+    await waitFor(() => evaluate('!document.querySelector("[data-testid=apply-processes]").disabled'), 5000, 'Apply processes unavailable');
+    await evaluate('document.querySelector("[data-testid=apply-processes]").click()');
+    await waitFor(() => evaluate('!document.querySelector("[data-testid=process-picker]")'), 5000, 'Process picker did not close');
+}
+export async function setRecognitionMode({ evaluate }, mode) {
+    await evaluate('document.querySelector("[data-testid=nav-audio]").click()');
+    await evaluate(`(()=>{const select=document.querySelector('[data-testid=recognition-mode]');select.value=${JSON.stringify(mode)};select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+    await evaluate('document.querySelector("[data-testid=nav-session]").click()');
+}
