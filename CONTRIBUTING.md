@@ -1,6 +1,6 @@
 # Contributing
 
-Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The current priority is defining safe punctuation-resilient short follow-ups with matched human statement controls, while preserving original wording, uncertainty and manual fallback. See [the context policy](docs/CONTEXTUAL_PROMPTS.md).
+Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The current priority is evaluating review recovery on new human follow-ups and matched unfinished statements, while preserving explicit confirmation, original wording and uncertainty. See [the context policy](docs/CONTEXTUAL_PROMPTS.md).
 
 ## Development workflow
 
@@ -24,7 +24,7 @@ Keep changes scoped to a concrete problem. Include a short reproduction, expecte
 | Documentation/metadata only | Check local links, shell examples, metadata consistency and claims against recorded evidence |
 | TypeScript or pure turn logic | `npm run typecheck` and `npm test` |
 | Native capture/helper behavior | `npm run build`, `npm run test:native`, package and relevant real capture qualification |
-| Question turns or conversation boundaries | Unit checks, `npm run package`, `npm run qualify:questions`, `npm run qualify:rapid`, `npm run qualify:context` |
+| Question turns or conversation boundaries | Unit checks, `npm run package`, `npm run qualify:questions`, `npm run qualify:rapid`, `npm run qualify:context`, `npm run qualify:followup-review` |
 | Recognition or critical-word review | Unit checks, package, `npm run qualify:fidelity`, relevant `npm run evaluate:fidelity` / human benchmark comparison |
 | Benchmark preparation/scoring/timing | Unit checks, `npm run test:benchmark-audio`, source/hash verification and a packaged benchmark smoke run |
 | Broad capture/transcription changes | Relevant commands above plus `npm run qualify` / `npm run qualify:transcription`; assess the affected client/device cases |

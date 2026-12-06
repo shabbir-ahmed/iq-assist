@@ -4,7 +4,9 @@ Recorded 7 December 2026. This file is the repository handoff for maintainers an
 
 ## Current milestone
 
-Version **0.10.0** adds conservative context-aware follow-up cards. A recent finalized automatic direct question can support explicitly question-marked prompts such as “Your role?” or “You built the API?”. Contextual cards are separate, source-linked and always provisional with an intent-uncertainty warning. Context expires after 15 seconds; manual/inferred cards do not establish or chain it. Topic changes, new pending requests and Reset invalidate stale context. Unfinished group introductions and prompts without explicit question punctuation remain manual. See [policy and validation](docs/CONTEXTUAL_PROMPTS.md).
+Version **0.11.0** adds source-bound review recovery for short follow-ups with missing question punctuation. An eligible recent direct anchor can surface a separate **Possible follow-up** panel; explicit **Capture this wording / ⌥⌘Enter** retrieves the saved source after a reply and creates a manual provisional card. Ambiguous unfinished statements can also create hints, so these hints do not automatically become question cards. Dismissal, expiry, new questions, Stop and stale-ID guards bound the feature. See [policy and qualification](docs/PUNCTUATION_RESILIENT_FOLLOWUPS.md).
+
+Version **0.10.0** added conservative context-aware follow-up cards. A recent finalized automatic direct question can support explicitly question-marked prompts such as “Your role?” or “You built the API?”. Contextual cards are separate, source-linked and always provisional with an intent-uncertainty warning. Context expires after 15 seconds; manual/inferred cards do not establish or chain it. Topic changes, new pending requests and Reset invalidate stale context. Unfinished group introductions and prompts without explicit question punctuation remain manual. See [policy and validation](docs/CONTEXTUAL_PROMPTS.md).
 
 Version **0.9.0** fixed the original benchmark misses in discourse-prefixed questions and short nominal-topic restarts. Classification accepts “I mean, do you think…” and “But selling price is, is that…” without removing or rewriting those words in cards. Prefixed answers/reported questions and narrative temporal clauses are rejected, while constraints and source links are preserved. See [natural extraction evidence](docs/NATURAL_QUESTION_EXTRACTION.md).
 
@@ -15,6 +17,13 @@ The prior **0.7.0** human-speech benchmark baseline is commit `37af5018a3d09771b
 The app implements explicit Start/Stop, selected-process or system-output capture, local English streaming transcription with interim/final text, original-wording question cards, manual capture, source-linked context and critical-word review. The default remains **Accuracy first**. Semantic summarization, answer generation and speaker diarization are not implemented.
 
 The implementation uses Electron/React/TypeScript, a Swift/CoreAudio helper and a bounded C PCM ring. It uses Apple's free on-device speech model; no paid transcription provider or API key is required. Live transcription targets macOS 26+ on Apple silicon; the reference environment is macOS 26.3 arm64. Capture-only has a macOS 14.2 API floor, not a fully tested support matrix.
+
+## Recorded v0.11 recovery evidence
+
+- Typechecking and **214 JavaScript/TypeScript tests** passed. In 32 authored matched policy cases, 11/11 prompts and 3/21 controls produced review hints; the three false hints are deliberately identical-word ambiguous controls. No new automatic card was created by any of those phrases. This is a behavior regression suite, not independent human accuracy evidence.
+- The saved human-ASR punctuation miss becomes explicitly recoverable as **“Your role is.”**, with the original slices after the reply. Automatic matching stays 0/1; explicit manual recovery is 1/1. The reviewed 20-trial saved-ASR replay retains 4/10 automatic question matches and 0/10 target-control contamination; it is not a new live-ASR accuracy or latency measurement.
+- Packaged generated speech qualified retained post-reply wording, source-bound shortcut capture, idempotence, dismissal/stale IDs, matched complete-statement exclusion, clean/frozen Stop and 760×650 layout. The first run is retained as a harness failure because “cache” was recognized as “cash”; the corrected check tests completion without requiring that noun. Raw wording was preserved.
+- All four packaged review/contextual/rapid/multipart qualification suites passed on the final v0.11 artifact, with native checks passing; report paths and audit scope are linked from the policy document. The unrelated existing edit in `src/speech-benchmark.ts` remains untouched.
 
 ## Recorded human-context ASR validation (app v0.10)
 
@@ -69,11 +78,9 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Define and validate punctuation-resilient handling of short human follow-ups with matched unfinished-statement controls.** The same reviewed role prompt produced a contextual card in 2/3 recordings; missing ASR question punctuation blocked the other attempt. Broaden behavior only with explicit provisional status, preserved source wording and evidence that ordinary unfinished statements are not promoted into questions. Preserve the existing manual fallback.
+**Evaluate recovery hints on new human follow-ups and matched unfinished statements.** Measure which hints help recover the intended source after replies, how often statement fragments produce false hints, whether users capture the correct saved phrase, and how late completions should withdraw a hint. Include punctuation variation, identical-word ambiguity and capture/dismiss timing. Preserve explicit user confirmation, provisional status and original wording until evidence supports a different policy.
 
-Use new policy-eligible human follow-ups and matched controls for any generalization claim. ES2006a/ES2003a/ES2004a outcomes above are now reviewed evidence. The broader source intent of “Any questions?” and “You're from?” exceeds the current narrow policy; record desired behavior before adding rules. The fresh sample did not activate the inferred-context path, so it does not qualify that path on unseen eligible human prompts.
-
-A separate controlled-foreground run with independently audited audible word ends is needed for visible latency. The earlier annotated “discuss…” statement-contamination case remains a regression despite not reproducing with live-ASR chunking in this run. Recognition omissions and named-term errors remain separate fidelity work; never repair them from benchmark references.
+The known ES2003a miss, the 20 earlier ASR recordings and authored matched cases are regressions. They do not establish generalization. Automatic inference for “Any questions?” and “You're from?” remains outside the narrow automatic rules; review eligibility still requires an existing direct anchor. Physical visibility and word-end latency need controlled foreground testing and independently audited audible boundaries.
 
 ## Working constraints
 

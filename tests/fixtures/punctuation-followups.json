@@ -1,0 +1,200 @@
+{
+  "version": 1,
+  "provenance": "Authored policy regressions during implementation, not independent human evidence. Identical inputs deliberately have different source intents.",
+  "anchor": "Describe a project.",
+  "answer": "I built an API.",
+  "cases": [
+    {
+      "id": "pair-1-prompt",
+      "text": "Your role is.",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "pair-1-statement",
+      "text": "Your role is engineering.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "pair-2-prompt",
+      "text": "And your approach.",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "pair-2-statement",
+      "text": "And your approach uses a cache.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "pair-3-prompt",
+      "text": "The outcome.",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "pair-3-statement",
+      "text": "The outcome was successful.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "pair-4-prompt",
+      "text": "Your contribution",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "pair-4-statement",
+      "text": "Your contribution was reviewing code.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "pair-5-prompt",
+      "text": "Your responsibilities were.",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "pair-5-statement",
+      "text": "Your responsibilities were architecture.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "pair-6-prompt",
+      "text": "You're from.",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "pair-6-statement",
+      "text": "You're from London.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "pair-7-prompt",
+      "text": "You are from.",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "pair-7-statement",
+      "text": "You are from Dhaka.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "pair-8-prompt",
+      "text": "Your reasoning was",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "pair-8-statement",
+      "text": "Your reasoning was sound.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "identical-1-prompt",
+      "text": "Your role is",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "identical-1-unfinished-statement",
+      "text": "Your role is",
+      "intent": "unfinished-statement",
+      "expectedReview": true
+    },
+    {
+      "id": "identical-2-prompt",
+      "text": "The result was.",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "identical-2-unfinished-statement",
+      "text": "The result was.",
+      "intent": "unfinished-statement",
+      "expectedReview": true
+    },
+    {
+      "id": "identical-3-prompt",
+      "text": "Your background.",
+      "intent": "prompt",
+      "expectedReview": true
+    },
+    {
+      "id": "identical-3-unfinished-statement",
+      "text": "Your background.",
+      "intent": "unfinished-statement",
+      "expectedReview": true
+    },
+    {
+      "id": "excluded-1",
+      "text": "I know your role.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "excluded-2",
+      "text": "The role is yours.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "excluded-3",
+      "text": "Your role is\u2026",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "excluded-4",
+      "text": "And lastly we have.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "excluded-5",
+      "text": "Um, we have in the group.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "excluded-6",
+      "text": "He asked about your role.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "excluded-7",
+      "text": "Your role is, I think, engineering.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "excluded-8",
+      "text": "Your role is; engineering.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "excluded-9",
+      "text": "Your role is: engineering.",
+      "intent": "statement",
+      "expectedReview": false
+    },
+    {
+      "id": "excluded-10",
+      "text": "The result was successful.",
+      "intent": "statement",
+      "expectedReview": false
+    }
+  ]
+}

@@ -17,3 +17,16 @@ export function contextPromptKind(core: string): ContextPromptKind | undefined {
 	if (/\b(?:and|or|but|because|the|a|an|your|to|of|about|with|without|is|was|are|were|have|had|can|could|will|would|should|must)\s*$/i.test(body)) return undefined;
 	return "declarative";
 }
+
+export const FOLLOW_UP_REVIEW_MS = 30000;
+export const FOLLOW_UP_REVIEW_WARNING =
+	"Captured from a possible follow-up. Missing question punctuation leaves intent uncertain; check the original wording.";
+
+/** Review-only shapes: never use this result to publish an automatic question card. */
+export function followUpReviewShape(core: string): boolean {
+	if (/[?!;:"“”…]/.test(core) || /\.{2,}/.test(core)) return false;
+	const body = core.replace(/\.$/, "").trim();
+	if (/[.,]/.test(body)) return false;
+	return /^(?:your (?:role|responsibilities|contribution|approach|reasoning|experience|background)|the (?:outcome|result|trade[- ]?offs?|alternatives))(?: (?:is|was|are|were))?$/i.test(body) ||
+		/^you(?:['’]re| are| were) from$/i.test(body);
+}

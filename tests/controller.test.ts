@@ -476,3 +476,23 @@ test("recognition mode is constrained and recognition metadata reaches cards wit
 	assert.ok(card.sourceSegments[0].recognition);
 	await controller.stop();
 });
+
+test("follow-up actions preserve the chosen source and reject stale or stopped IDs", async () => {
+ const {helper,controller}=questionSession();
+ for(const [i,text] of ["Describe a project.","I built an API.","Your role is.","I was the architect."].entries())helper.send({type:"transcript",text,startMs:i*1000,endMs:(i+1)*1000,final:true});
+ helper.send({...meter,rms:0,peak:0,audioTimeMs:8000});
+ const review=controller.snapshot().questions!.followUpReview!;
+ assert.ok(review);assert.throws(()=>controller.captureFollowUpReview({}));assert.throws(()=>controller.captureFollowUpReview("stale"));
+ const captured=controller.captureFollowUpReview(review.id).questions!.cards.at(-1)!;
+ assert.equal(captured.text,"Your role is.");assert.equal(captured.capturedBy,"manual");assert.equal(captured.status,"provisional");
+ assert.equal(controller.captureFollowUpReview(review.id).questions!.cards.length,2);
+ await controller.stop();assert.throws(()=>controller.captureFollowUpReview(review.id));assert.throws(()=>controller.dismissFollowUpReview(review.id));
+});
+test("controller dismissal and clear remove review state without creating cards", async () => {
+ const {helper,controller}=questionSession();
+ for(const [i,text] of ["Describe a project.","I built an API.","Your role is."].entries())helper.send({type:"transcript",text,startMs:i*1000,endMs:(i+1)*1000,final:true});
+ helper.send({...meter,rms:0,peak:0,audioTimeMs:8000});
+ const id=controller.snapshot().questions!.followUpReview!.id;controller.dismissFollowUpReview(id);
+ assert.equal(controller.snapshot().questions!.followUpReview,undefined);assert.equal(controller.snapshot().questions!.cards.length,1);assert.throws(()=>controller.captureFollowUpReview(id));
+ await controller.stop();controller.clearTranscript();assert.equal(controller.snapshot().questions!.followUpReview,undefined);
+});

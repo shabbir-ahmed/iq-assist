@@ -1,6 +1,6 @@
 # Delivery Plan and Engineering Gates
 
-Version 0.10.0 · 7 December 2026 · Proposed
+Version 0.11.0 · 7 December 2026 · Proposed
 
 The 0.6.0 recognition configuration and review UI are evaluated separately in [fidelity evidence](FIDELITY_EVALUATION.md). The small synthetic corpus improved but still fails 11 of 50 strict critical checks. This does not close the full fidelity, latency, accessibility, client/device, or release gates.
 
@@ -82,3 +82,5 @@ Before adding Windows, Linux, Intel/universal builds, another macOS capture API,
 The final release report must distinguish tested behavior, known limitations, unexecuted scenarios, and accepted residual risks. Documentation and implementation status must remain separate.
 
 The v0.10 [contextual-prompt policy](CONTEXTUAL_PROMPTS.md) permits bounded, explicitly question-marked follow-ups only with a recent finalized direct anchor, always as provisional cards. Wider human-ASR coverage and unpunctuated statement boundaries remain unqualified.
+
+The v0.11 [punctuation-resilient recovery milestone](PUNCTUATION_RESILIENT_FOLLOWUPS.md) adds explicit review/capture of bounded ambiguous phrases after replies. General review usefulness and false-hint rates on new human examples remain unqualified; no automatic intent guarantee follows from this feature.

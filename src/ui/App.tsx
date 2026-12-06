@@ -263,13 +263,25 @@ function App() {
                 : "Could not capture the question.");
         }
     }
+    async function captureFollowUp(id: string) {
+        try { setState(await window.capture.captureFollowUpReview(id)); }
+        catch (e) { setError(e instanceof Error ? e.message : "Could not capture this wording."); }
+    }
+    async function dismissFollowUp(id: string) {
+        try { setState(await window.capture.dismissFollowUpReview(id)); }
+        catch (e) { setError(e instanceof Error ? e.message : "Could not dismiss this wording."); }
+    }
     const questions = state.questions;
     const latest = questions?.cards.at(-1);
     useEffect(() => {
         const key = (event: KeyboardEvent) => {
+            if ((event.metaKey || event.ctrlKey) && event.altKey && event.key === "Enter" && !event.repeat &&
+                questions?.canCaptureFollowUp && questions.followUpReview && page === "session" && !pickerOpen && state.phase !== "stopping") {
+                event.preventDefault(); void captureFollowUp(questions.followUpReview.id); return;
+            }
             if ((event.metaKey || event.ctrlKey) &&
                 event.key === "Enter" &&
-                !event.repeat &&
+                !event.altKey && !event.repeat &&
                 questions?.canCapture && page === "session" && !pickerOpen) {
                 event.preventDefault();
                 void captureQuestion();
@@ -277,7 +289,7 @@ function App() {
         };
         window.addEventListener("keydown", key);
         return () => window.removeEventListener("keydown", key);
-    }, [questions?.canCapture, page, pickerOpen]);
+    }, [questions?.canCapture, questions?.canCaptureFollowUp, questions?.followUpReview?.id, page, pickerOpen, state.phase]);
     const segments = state.transcript?.segments ?? [];
     const finalized = segments.filter((segment) => segment.final);
     const interim = segments
@@ -363,6 +375,18 @@ function App() {
                             {questions?.message ??
                                 "Enable live transcription, then press Start."}
                         </p>
+                        {questions?.followUpReview && (<aside className="follow-up-review" data-testid="follow-up-review" aria-labelledby="follow-up-review-heading">
+                            <h3 id="follow-up-review-heading">Possible follow-up · check intent</h3>
+                            <p className="hint">{questions.followUpReview.reason}</p>
+                            <p className="review-wording" data-testid="follow-up-review-text">{questions.followUpReview.text}</p>
+                            <details><summary>Original transcript</summary>
+                                {questions.followUpReview.sourceSegments.map(segment => <p key={segment.id}>{segment.text}</p>)}
+                            </details>
+                            <div className="controls">
+                                <button className="secondary" data-testid="capture-follow-up" aria-keyshortcuts="Alt+Meta+Enter" disabled={!questions.canCaptureFollowUp || state.phase === "stopping"} onClick={() => void captureFollowUp(questions.followUpReview!.id)}>Capture this wording <span className="shortcut">⌥⌘↵</span></button>
+                                <button className="link" data-testid="dismiss-follow-up" disabled={!questions.canCaptureFollowUp || state.phase === "stopping"} onClick={() => void dismissFollowUp(questions.followUpReview!.id)}>Dismiss</button>
+                            </div>
+                        </aside>)}
                         {latest ? (<Question card={latest} />) : (<div className="question-empty">
                             The next completed question will appear here. It stays
                             visible while new speech is collected.

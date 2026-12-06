@@ -178,6 +178,8 @@ function registerIPC(): void {
 	handle("speech:prepare", () => speechSupport(true));
 	handle("speech:clear", () => controller.clearTranscript());
 	handle("question:capture", () => controller.captureQuestion());
+	handle("question:capture-review", (id) => controller.captureFollowUpReview(id));
+	handle("question:dismiss-review", (id) => controller.dismissFollowUpReview(id));
 	handle("question:pause", (value) => controller.setQuestionPause(value));
 	handle("capture:tone", async () => {
 		if (tone) return { pid: tone.pid };

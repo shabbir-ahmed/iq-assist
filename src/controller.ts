@@ -101,6 +101,16 @@ export class CaptureController extends EventEmitter {
 		this.publish({});
 		return this.snapshot();
 	}
+	captureFollowUpReview(id: unknown): CaptureState {
+		this.questions.captureFollowUpReview(id);
+		this.publish({});
+		return this.snapshot();
+	}
+	dismissFollowUpReview(id: unknown): CaptureState {
+		this.questions.dismissFollowUpReview(id);
+		this.publish({});
+		return this.snapshot();
+	}
 	setQuestionPause(value: unknown): CaptureState {
 		if (typeof value !== "number")
 			throw new Error("Invalid question pause.");
