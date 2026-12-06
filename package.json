@@ -2,7 +2,7 @@
 	"name": "interview-question-assistant",
 	"version": "0.7.0",
 	"private": true,
-	"description": "On-device macOS meeting-audio capture, live transcription and question cards",
+	"description": "Free, on-device macOS meeting transcription and stable interview question cards.",
 	"main": "build/main.cjs",
 	"scripts": {
 		"build": "node scripts/build.mjs",
@@ -39,5 +39,30 @@
 		"esbuild": "0.28.2",
 		"tsx": "4.23.15",
 		"typescript": "7.0.2"
-	}
+	},
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/shabbir-ahmed/iq-assist.git"
+	},
+	"homepage": "https://github.com/shabbir-ahmed/iq-assist#readme",
+	"bugs": {
+		"url": "https://github.com/shabbir-ahmed/iq-assist/issues"
+	},
+	"keywords": [
+		"macos",
+		"meeting-transcription",
+		"live-transcription",
+		"speech-recognition",
+		"interview-assistant",
+		"on-device",
+		"local-first",
+		"coreaudio",
+		"electron",
+		"react",
+		"typescript",
+		"swift",
+		"speech-benchmark",
+		"question-extraction"
+	]
 }

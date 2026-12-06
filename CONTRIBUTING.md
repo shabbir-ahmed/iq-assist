@@ -1,0 +1,50 @@
+# Contributing
+
+Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The highest-priority task is fixing natural question-extraction misses while preserving original wording and avoiding false cards from answers or statements.
+
+## Development workflow
+
+Fork the repository if you do not have write access, clone your fork, and create a focused branch:
+
+```sh
+git switch -c fix/natural-question-extraction
+nvm use
+npm ci
+npm run build
+```
+
+Use the upstream repository URL in the setup guide when working directly with the maintainer's repository. Do not put personal filesystem paths in shared setup commands.
+
+Keep changes scoped to a concrete problem. Include a short reproduction, expected behavior and evidence in the issue or pull request. Ask about substantial new features through a feature request before investing in a large implementation. The project currently prioritizes capture reliability, faithful transcription and question extraction over answer generation or visual redesign.
+
+## Checks by change type
+
+| Change | Relevant validation |
+|---|---|
+| Documentation/metadata only | Check local links, shell examples, metadata consistency and claims against recorded evidence |
+| TypeScript or pure turn logic | `npm run typecheck` and `npm test` |
+| Native capture/helper behavior | `npm run build`, `npm run test:native`, package and relevant real capture qualification |
+| Question turns or conversation boundaries | Unit checks, `npm run package`, `npm run qualify:questions`, `npm run qualify:rapid` |
+| Recognition or critical-word review | Unit checks, package, `npm run qualify:fidelity`, relevant `npm run evaluate:fidelity` / human benchmark comparison |
+| Benchmark preparation/scoring/timing | Unit checks, `npm run test:benchmark-audio`, source/hash verification and a packaged benchmark smoke run |
+| Broad capture/transcription changes | Relevant commands above plus `npm run qualify` / `npm run qualify:transcription`; assess the affected client/device cases |
+
+`npm run check` combines typecheck, unit tests and native checks; run `npm run build` first on a fresh checkout because the native checks inspect the built helper. Native and packaged checks need an appropriate Mac, normal system-audio permission and, for transcription, installed free English speech assets. State exactly which checks ran and what remains unverified. A missing Mac environment is a test limitation, not a passing result.
+
+Do not add runtime code for a documentation-only change. Add behavior tests where they demonstrate the bug and expected result, rather than mirroring implementation details.
+
+## Benchmark and test data
+
+Use controlled synthetic fixtures or licensed/consented human material. Do not upload private interview recordings, real participant transcripts, credentials or unredacted permission screenshots to issues or pull requests. Small sanitized reproductions are preferable; describe a failure without sharing the original meeting when possible.
+
+Keep `qualification/local/`, `.cache/`, `build/` and `dist/` ignored. The AMI manifest records source hashes, annotation provenance and attribution. Preserve its CC BY 4.0 notices separately from the application MIT license.
+
+Keep references frozen for a comparison. Do not give expected questions, numbers or corrections to the production inference path. Report missed results and unsuccessful trials alongside observed timing; do not replace them with zero or omit them. Distinguish semantic checks from lexical WER, DOM readiness from visibility, and forced alignment from independently reviewed word boundaries.
+
+If you use a held-out failure to tune extraction, it becomes a regression fixture. Collect new independent held-out examples before claiming general improvement. A repaired evaluator must retain raw observations, the prior report hash and the reason for reanalysis.
+
+## Pull requests
+
+Use the pull-request template to explain the user-visible problem, final behavior, relevant checks and limitations. Include source-linked examples for wording changes. For a visible UI change, use synthetic or public licensed content in screenshots. Check that Stop, capture scope and transcript retention remain understandable.
+
+Keep diffs focused and update affected docs. Do not include generated installers, model assets, copied corpus downloads or unrelated formatting. Contributor changes are intended to follow the repository's MIT license; separately licensed third-party material must retain its original notices.
