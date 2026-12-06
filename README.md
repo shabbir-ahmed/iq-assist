@@ -79,6 +79,8 @@ Version 0.9 recognizes discourse lead-ins and bounded topical restarts such as â
 
 Version 0.10 adds a [conservative contextual-prompt policy](docs/CONTEXTUAL_PROMPTS.md). Inferred follow-ups stay provisional. A small fresh annotated-human check showed no broader improvement and retained a statement-contamination failure shared with the baseline; it is not a live-ASR accuracy qualification.
 
+The [continuous human-ASR validation](docs/CONTEXT_ASR_VALIDATION.md) completed 20 trials on app v0.10. Fresh questions produced matching cards in 2/8 trials; none of eight selected statement-control trials had target words absorbed into cards. A reviewed human role prompt produced provisional contextual cards in 2/3 recordings including the smoke attempt, with punctuation varying across recordings. These small samples and limited visible-render observations do not qualify general contextual accuracy or latency.
+
 ## Test and benchmark
 
 ```sh

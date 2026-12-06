@@ -16,6 +16,18 @@ The app implements explicit Start/Stop, selected-process or system-output captur
 
 The implementation uses Electron/React/TypeScript, a Swift/CoreAudio helper and a bounded C PCM ring. It uses Apple's free on-device speech model; no paid transcription provider or API key is required. Live transcription targets macOS 26+ on Apple silicon; the reference environment is macOS 26.3 arm64. Capture-only has a macOS 14.2 API floor, not a fully tested support matrix.
 
+## Recorded human-context ASR validation (app v0.10)
+
+The [continuous human-ASR evaluation](docs/CONTEXT_ASR_VALIDATION.md) completed all **20 planned trials** with frozen labels, production sources and app artifacts. The app’s extraction and recognition policy was unchanged. Eight fresh ES2006a exchanges and two reviewed regressions each ran through both local modes.
+
+- Fresh source-question matching cards: **2/8** (the direct role question, both modes). The other three source forms were predeclared manual under the narrow policy; two group-prompt alignments were uncertain and remain in the denominator.
+- Fresh statement targets included in cards: **0/8**, with strong attribution in all eight controls. This is selected-target contamination, not an exhaustive false-card rate for surrounding speech.
+- The restored-context human role prompt produced matching provisional contextual cards in **2/2 full-run trials**. The earlier Accuracy first smoke missed it when ASR omitted question punctuation, yielding **2/3 recordings overall** for that one reviewed prompt. Repeats are not independent samples.
+- Known ES2004a statement-target contamination was **0/2 trials**; live-ASR segmentation differed from the earlier annotated-text replay.
+- Source reconstruction and clean/frozen Stop passed **20/20**; Stop durations were 12.7–45.8 ms. No capture/runner errors occurred.
+- Fresh matching-card DOM delays were 1.31 s (Faster captions) and 4.10 s (Accuracy first), each one success out of four question trials. Matching stable visible render opportunities were only **1/8 fresh** and **0/2 regression** question trials: windows often became hidden/unfocused after initial preflight. Audible word boundaries remain unaudited. Visible latency and general contextual accuracy remain **not-qualified**.
+- Typechecking, **168 JavaScript/TypeScript tests** and **five Python preparation tests** passed. The separate audit verified planned coverage, tool/source/artifact/PCM hashes, source slices and strict Stop outcomes. Local raw evidence: `qualification/local/context-asr/full-run/`, with the earlier smoke retained in `runner-smoke/` beside it.
+
 ## Recorded v0.10 context evidence
 
 - Typechecking and **161 unit tests** passed, including 32 labeled synthetic policy cases and lifecycle/source-integrity regressions.
@@ -57,11 +69,11 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Validate the context policy on realistic human exchanges through live local ASR.** Build independently selected, context-preserving public/consented recordings with question/statement labels and reviewed boundaries before recognition. Measure false inferred prompts, explicit-question punctuation availability, target source-slice integrity and missed prompts. Retain manual fallback and uncertainty; do not relax the punctuation requirement from a few observed misses.
+**Define and validate punctuation-resilient handling of short human follow-ups with matched unfinished-statement controls.** The same reviewed role prompt produced a contextual card in 2/3 recordings; missing ASR question punctuation blocked the other attempt. Broaden behavior only with explicit provisional status, preserved source wording and evidence that ordinary unfinished statements are not promoted into questions. Preserve the existing manual fallback.
 
-The ES2004a annotated-text check exposes an existing statement-contamination path in both v0.9 and v0.10: an unpunctuated “discuss…” clause can absorb later statements. If addressed next, make those reviewed cases regressions and obtain fresh independent controls. Annotated dialogue-act chunks are not actual ASR events or a live meeting qualification.
+Use new policy-eligible human follow-ups and matched controls for any generalization claim. ES2006a/ES2003a/ES2004a outcomes above are now reviewed evidence. The broader source intent of “Any questions?” and “You're from?” exceeds the current narrow policy; record desired behavior before adding rules. The fresh sample did not activate the inferred-context path, so it does not qualify that path on unseen eligible human prompts.
 
-Original ES2002a/ES2003a misses, authored context fixtures and inspected ES2004a outcomes are now reviewed evidence. Do not relabel them as unseen evaluation data. Recognition omissions (“as well”) and named-term errors remain separate fidelity work; keep recognized words unchanged.
+A separate controlled-foreground run with independently audited audible word ends is needed for visible latency. The earlier annotated “discuss…” statement-contamination case remains a regression despite not reproducing with live-ASR chunking in this run. Recognition omissions and named-term errors remain separate fidelity work; never repair them from benchmark references.
 
 ## Working constraints
 

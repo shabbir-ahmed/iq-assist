@@ -95,3 +95,7 @@ Local reports (ignored; not included in a fresh clone):
 - `qualification/local/questions-2026-12-06T18-40-19-789Z.json`
 
 The evaluation source-freeze guard and selector overwrite guard were also checked. Documentation links, JSON and Python syntax were validated. The app remains ad-hoc signed for local development; wider live-client/device and release qualification remain open.
+
+## Human-ASR follow-up validation
+
+The [continuous human exchange evaluation](CONTEXT_ASR_VALIDATION.md) subsequently completed 20 trials on this unchanged policy. The reviewed role prompt exercised the contextual path in both full-run modes, while an earlier smoke attempt lacked ASR question punctuation and remained manual (2/3 recordings overall). The fresh set matched 2/8 source-question trials, with no target contamination in eight controls, but supplied no unseen policy-eligible contextual successes. Production code was not tuned from these results; broad accuracy and visible latency remain unqualified.

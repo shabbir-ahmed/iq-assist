@@ -1,6 +1,6 @@
 # Contributing
 
-Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The current priority is validating context-aware prompts on human exchanges while preserving original wording, uncertainty and manual fallback. See [the context policy](docs/CONTEXTUAL_PROMPTS.md).
+Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The current priority is defining safe punctuation-resilient short follow-ups with matched human statement controls, while preserving original wording, uncertainty and manual fallback. See [the context policy](docs/CONTEXTUAL_PROMPTS.md).
 
 ## Development workflow
 
@@ -48,3 +48,5 @@ If you use a held-out failure to tune extraction, it becomes a regression fixtur
 Use the pull-request template to explain the user-visible problem, final behavior, relevant checks and limitations. Include source-linked examples for wording changes. For a visible UI change, use synthetic or public licensed content in screenshots. Check that Stop, capture scope and transcript retention remain understandable.
 
 Keep diffs focused and update affected docs. Do not include generated installers, model assets, copied corpus downloads or unrelated formatting. Contributor changes are intended to follow the repository's MIT license; separately licensed third-party material must retain its original notices.
+
+For continuous human exchanges, follow [context / ASR validation](docs/CONTEXT_ASR_VALIDATION.md). `benchmark:context:prepare` preserves continuous source PCM; `benchmark:context` enforces the recorded production/artifact freeze. Report target controls separately from preceding legitimate cards, and retain uncertain alignment and execution errors in denominators. The checked-in selection has already been reviewed after its first run; repeats are regression evidence.
