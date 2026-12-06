@@ -1,6 +1,6 @@
 # System Architecture
 
-Version 0.5.1 · 6 December 2026 · Implemented local transcription and question-turn cards
+Version 0.6.0 · 6 December 2026 · Implemented local transcription and question-turn cards
 
 ## 1. Design baseline
 
@@ -40,7 +40,7 @@ flowchart LR
 | Transcript store | TypeScript | Range identity, revision replacement, final deduplication, bounded retention |
 | Question-turn engine | Pure TypeScript | Audio-clock pause/completeness checks, related continuations, stable card IDs/revisions, manual capture, bounded history |
 
-Recognition, buffer allocation, conversion, and IO never execute inside the audio callback. PCM stays inside the native helper/local framework. Only text, status, and level measurements cross the helper protocol. The renderer receives no raw audio or native privileges.
+Recognition, buffer allocation, conversion, and IO never execute inside the audio callback. PCM stays inside the native helper/local framework. Only text, bounded native recognition metadata, status, and level measurements cross the helper protocol. Recognition mode is an allowlisted Start parameter: accurate or fast; no remote engine can be selected. The renderer receives no raw audio or native privileges.
 
 ## 3. Capture scope and buffering
 
@@ -62,7 +62,7 @@ Recognition uses SpeechAnalyzer rather than legacy SFSpeechRecognizer. Apple doc
 
 ## 5. Transcript delivery and identity
 
-Results contain text, start/end audio times, and finality. Every helper belongs to one controller generation. The main process validates event size, types, and ranges and refuses obsolete helpers/generations.
+Results contain unchanged text, start/end audio times, finality, up to three alternatives of at most 2,048 UTF-16 code units, and up to 128 native confidence spans. Confidence offsets use UTF-16, are validated against the source, and are rebased for source trimming. Snapshots clone nested metadata. Missing confidence is unknown, never synthesized. Every helper belongs to one controller generation. The main process validates event size, types, and ranges and refuses obsolete helpers/generations.
 
 Tentative results replace overlapping tentative ranges. Final ranges are immutable, repeated finals do not append duplicates, and phrases remain ordered by audio time. The store is bounded to 200 segments or 64,000 characters, with visible truncation. React renders escaped text rather than injected HTML.
 
@@ -101,12 +101,18 @@ Optional capture logging selects metadata fields only. No guarantee is made of c
 
 ## 8. Build and qualification
 
-Dependencies and lockfile are pinned. Bundle the Swift helper with an arm64 app. A local compiler overlay handles the detected obsolete Swift module map without modifying Command Line Tools. Version 0.5.1 builds into dist/v0.5.1/ and preserves the earlier capture app.
+Dependencies and lockfile are pinned. Bundle the Swift helper with an arm64 app. A local compiler overlay handles the detected obsolete Swift module map without modifying Command Line Tools. Version 0.6.0 builds into dist/v0.6.0/ and preserves the earlier capture app.
 
 Local signatures are ad-hoc. Developer ID signing, entitlement review, notarization/stapling, Gatekeeper, clean-machine installation, and upgrade tests remain distribution gates. Updates must not replace an active capture automatically.
 
-See [rapid-conversation qualification](RAPID_CONVERSATION_FIX.md), [question-turn implementation](QUESTION_TURNS_MILESTONE.md) and [question qualification](QUESTION_TURNS_QUALIFICATION.md) for the exact behavior and current evidence. Final text is split into source-linked clauses in one synchronous question engine in the main process. Question/request clauses are grouped until a related continuation, likely answer, distinct new question, or pause establishes a boundary. Intermediate answer drafts are stored separately and can close earlier finalized wording without entering that card. Character-offset source slices preserve extraction lineage; full source ranges remain unchanged for audit. Native meter events supply quiet fallback and stalled-audio gating. No asynchronous summary jobs or timer callbacks can overwrite a newer card. Stop disables the engine before awaiting native teardown. Cards clone their source wording independently of transcript retention and remain readable after Stop.
+See [fidelity evaluation](FIDELITY_EVALUATION.md), [rapid-conversation qualification](RAPID_CONVERSATION_FIX.md), [question-turn implementation](QUESTION_TURNS_MILESTONE.md) and [question qualification](QUESTION_TURNS_QUALIFICATION.md) for the exact behavior and current evidence. Fine-grained finalized text chunks are assembled into complete lexical clauses before turn classification, preserving every original source slice. Isolated unpunctuated clauses use the existing quiet fallback. Final text is split into source-linked clauses in one synchronous question engine in the main process. Question/request clauses are grouped until a related continuation, likely answer, distinct new question, or pause establishes a boundary. Intermediate answer drafts are stored separately and can close earlier finalized wording without entering that card. Character-offset source slices preserve extraction lineage; full source ranges remain unchanged for audit. Native meter events supply quiet fallback and stalled-audio gating. No asynchronous summary jobs or timer callbacks can overwrite a newer card. Stop disables the engine before awaiting native teardown. Cards clone their source wording independently of transcript retention and remain readable after Stop.
 
 The helper's `audioTimeMs` is the count of converted PCM frames submitted to SpeechAnalyzer divided by its sample rate. It shares the recognition-result timeline; wall-clock receipt time is not used to infer silence. Native meter energy is sampled every 100 ms and a stalled callback blocks automatic capture. This is a conservative energy heuristic with no speaker/overlap classifier. The implementation does not resolve referents, produce semantic summaries, or claim the full corpus/latency/release gates have passed.
 
 Official references: [Core Audio taps](https://developer.apple.com/documentation/coreaudio/capturing-system-audio-with-core-audio-taps), [SpeechTranscriber](https://developer.apple.com/documentation/speech/speechtranscriber), [AssetInventory](https://developer.apple.com/documentation/speech/assetinventory), [speech permission distinctions](https://developer.apple.com/documentation/speech/asking-permission-to-use-speech-recognition), and [Electron security](https://www.electronjs.org/docs/latest/tutorial/security). Installed SDK declarations and sources were checked during implementation on 6 December 2026.
+
+## Recognition priority and review
+
+Accuracy first uses volatile results and native alternatives/confidence without `fastResults`; Faster captions includes that flag. Installed-English readiness is checked through the established inventory preset before loading the selected configuration. An option-rich module can report `supported` even when its installed locale is usable on the reference SDK; actual preparation/loading remains error-checked. The application does not request a model download or choose a remote fallback during Start.
+
+The production recognizer has no evaluation references or expected answers. Evaluation scoring is separate from app inference. Critical review compares provider signals with selected source slices, so low confidence in a surrounding answer does not taint a different extracted question. The 0.65 confidence threshold is a conservative review heuristic, not a calibrated probability. Confidence may be high for wrong words or absent. No alternative is chosen automatically.

@@ -2,7 +2,9 @@
 
 Version 0.4 · 6 December 2026 · Required tests, not executed results
 
-## Implementation scope at 0.5.1
+The 0.6.0 recognition configuration and review UI are evaluated separately in [fidelity evidence](FIDELITY_EVALUATION.md). The small synthetic corpus improved but still fails 11 of 50 strict critical checks. This does not close the full fidelity, latency, accessibility, client/device, or release gates.
+
+## Implementation scope at 0.6.0
 
 Local question-turn detection and stable original-wording cards are implemented. Rapid sentence-level extraction handles the two reported screenshot cases; see [rapid-conversation evidence](RAPID_CONVERSATION_FIX.md). See [implementation contract](QUESTION_TURNS_MILESTONE.md) and [qualification evidence](QUESTION_TURNS_QUALIFICATION.md). The existing IDs and release gates below remain product targets. Cards do not yet paraphrase, resolve ambiguous references, identify speakers/overlap, or automatically produce linked splits for overflow. Corpus accuracy, p95 latency, live client/device coverage, accessibility, distribution, and soak requirements remain unqualified; a synthetic functional pass does not close those gates. The manual action is **Capture now**, and clearing transcript and cards is allowed after Stop.
 

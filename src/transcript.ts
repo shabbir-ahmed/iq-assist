@@ -1,9 +1,15 @@
+import {
+	parseRecognition,
+	cloneRecognition,
+	type RecognitionMetadata,
+} from "./recognition";
 export interface TranscriptSegment {
 	id: string;
 	startMs: number;
 	endMs: number;
 	text: string;
 	final: boolean;
+	recognition?: RecognitionMetadata;
 }
 export interface TranscriptSnapshot {
 	segments: TranscriptSegment[];
@@ -30,13 +36,7 @@ export class TranscriptStore {
 		) {
 			throw new Error("Invalid transcript event.");
 		}
-		const incoming: TranscriptSegment = {
-			id: String(raw.startMs),
-			startMs: raw.startMs,
-			endMs: raw.endMs,
-			text: raw.text.trim(),
-			final: raw.final,
-		};
+		const incoming = readTranscriptSegment(raw);
 		if (
 			this.segments.some(
 				(segment) =>
@@ -67,8 +67,31 @@ export class TranscriptStore {
 	}
 	snapshot(): TranscriptSnapshot {
 		return {
-			segments: this.segments.map((s) => ({ ...s })),
+			segments: this.segments.map(cloneSegment),
 			truncated: this.truncated,
 		};
 	}
+}
+
+export function cloneSegment(segment: TranscriptSegment): TranscriptSegment {
+	return {
+		...segment,
+		...(segment.recognition
+			? { recognition: cloneRecognition(segment.recognition) }
+			: {}),
+	};
+}
+export function readTranscriptSegment(
+	raw: Record<string, unknown>,
+): TranscriptSegment {
+	const text = raw.text as string;
+	const recognition = parseRecognition(raw.recognition, text);
+	return {
+		id: String(raw.startMs),
+		startMs: raw.startMs as number,
+		endMs: raw.endMs as number,
+		text: text.trim(),
+		final: raw.final as boolean,
+		...(recognition ? { recognition } : {}),
+	};
 }

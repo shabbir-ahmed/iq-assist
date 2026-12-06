@@ -2,7 +2,23 @@ import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import type { CaptureState, SourceList, SpeechSupport } from "../shared";
 import type { QuestionCard } from "../questions";
+import { criticalSpans } from "../recognition";
 import "./styles.css";
+
+function CriticalText({ text }: { text: string }) {
+	const spans = criticalSpans(text);
+	const parts: React.ReactNode[] = [];
+	let at = 0;
+	for (const span of spans) {
+		parts.push(text.slice(at, span.start));
+		parts.push(
+			<mark key={span.start}>{text.slice(span.start, span.end)}</mark>,
+		);
+		at = span.end;
+	}
+	parts.push(text.slice(at));
+	return <>{parts}</>;
+}
 
 const time = (ms: number) =>
 	`${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, "0")}`;
@@ -33,8 +49,15 @@ const Question = React.memo(function Question({
 				aria-live="polite"
 				aria-atomic="true"
 			>
-				{card.text}
+				<CriticalText text={card.text} />
 			</p>
+			{criticalSpans(card.text).length > 0 && (
+				<p className="hint" data-testid="critical-review">
+					Highlighted limits, numbers, and negation need checking
+					against what you heard. Recognition confidence is an
+					estimate.
+				</p>
+			)}
 			{card.warnings.map((warning) => (
 				<p className="question-warning" key={warning}>
 					{warning}
@@ -61,6 +84,17 @@ const Question = React.memo(function Question({
 						</span>
 						<br />
 						{segment.text}
+						{(segment.recognition?.alternatives.length ?? 0) >
+							0 && (
+							<span className="recognition-alternatives">
+								Recognizer alternatives (not applied):{" "}
+								{segment.recognition!.alternatives.map(
+									(alternative, index) => (
+										<span key={index}>{alternative}</span>
+									),
+								)}
+							</span>
+						)}
 					</p>
 				))}
 			</details>
@@ -88,6 +122,9 @@ function App() {
 	const [busy, setBusy] = useState(false);
 	const [tonePID, setTonePID] = useState<number>();
 	const [transcribe, setTranscribe] = useState(true);
+	const [recognitionMode, setRecognitionMode] = useState<"accurate" | "fast">(
+		"accurate",
+	);
 	const [support, setSupport] = useState<SpeechSupport>();
 	const [preparing, setPreparing] = useState(false);
 	const transcriptPane = useRef<HTMLDivElement>(null);
@@ -147,6 +184,7 @@ function App() {
 					scope,
 					processIDs: scope === "system" ? [] : selected,
 					transcribe,
+					recognitionMode,
 				}),
 			);
 			if (transcribe)
@@ -384,6 +422,27 @@ function App() {
 						/>{" "}
 						Live English transcript on this Mac
 					</label>
+					<label className="pause-setting recognition-mode">
+						Recognition priority{" "}
+						<select
+							data-testid="recognition-mode"
+							value={recognitionMode}
+							disabled={active || preparing}
+							onChange={(event) =>
+								setRecognitionMode(
+									event.target.value as "accurate" | "fast",
+								)
+							}
+						>
+							<option value="accurate">Accuracy first</option>
+							<option value="fast">Faster captions</option>
+						</select>
+					</label>
+					<p className="hint">
+						Accuracy first uses more speech context and can take
+						longer. Neither mode verifies numbers, negation, or
+						names.
+					</p>
 					<p className="hint" data-testid="speech-support">
 						{preparing
 							? "Preparing the English model. This may download model assets from Apple…"

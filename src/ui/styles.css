@@ -405,3 +405,26 @@ select:focus-visible {
 .question-history .question-text {
 	font-size: 17px;
 }
+
+mark {
+	background: #fff0ba;
+	color: inherit;
+	border-radius: 3px;
+	padding: 0 2px;
+}
+.recognition-mode {
+	margin-top: 14px;
+}
+.recognition-alternatives {
+	display: block;
+	margin-top: 8px;
+	font-size: 12px;
+	color: #6b522b;
+}
+.recognition-alternatives > span {
+	display: block;
+	padding: 4px 8px;
+	border-left: 2px solid #e0c585;
+	margin: 3px 0;
+	white-space: pre-wrap;
+}

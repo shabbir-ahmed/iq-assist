@@ -445,3 +445,34 @@ test("rapid question extraction crosses actual controller protocol and Stop pres
 	await stop;
 	assert.deepEqual(controller.snapshot().questions!.cards, cards);
 });
+
+test("recognition mode is constrained and recognition metadata reaches cards without mutating primary words", async () => {
+	assert.throws(() =>
+		validateSelection({ ...selection, recognitionMode: "cloud" }),
+	);
+	assert.equal(
+		validateSelection({ ...selection, recognitionMode: "accurate" })
+			.recognitionMode,
+		"accurate",
+	);
+	const { helper, controller } = questionSession();
+	helper.send({
+		type: "transcript",
+		text: "Use it most 100 MB.",
+		startMs: 0,
+		endMs: 2000,
+		final: true,
+		recognition: {
+			alternatives: ["Use at most 100 MB."],
+			confidence: [{ startOffset: 4, endOffset: 6, value: 0.4 }],
+		},
+	});
+	helper.send({ ...meter, peak: 0, rms: 0, audioTimeMs: 4000 });
+	// This imperative is intentionally ambiguous to the turn detector; manual capture must still preserve its wording and signals.
+	controller.captureQuestion();
+	const card = controller.snapshot().questions!.cards[0];
+	assert.equal(card.text, "Use it most 100 MB.");
+	assert.equal(card.status, "provisional");
+	assert.ok(card.sourceSegments[0].recognition);
+	await controller.stop();
+});

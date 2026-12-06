@@ -306,3 +306,110 @@ test("manual reconciliation distinguishes questions that share the same opening 
 	]);
 	assert.equal(q.snapshot().cards[1].id, manual.id);
 });
+
+test("fine-grained confidence results retain function words and whole multipart constraints", () => {
+	const q = setup();
+	const pieces = [
+		"Describe an API you",
+		"built.",
+		"Explain your",
+		"role in the",
+		"outcome.",
+		"Use",
+		"it",
+		"most 100 megabytes and do not use",
+		"redis.",
+	];
+	pieces.forEach((text, i) => {
+		q.observeAudio((i + 1) * 500, 0.02);
+		q.observeSegment(source(text, i * 500, (i + 1) * 500));
+	});
+	q.observeAudio(7000, 0);
+	assert.deepEqual(texts(q), [
+		"Describe an API you built. Explain your role in the outcome. Use it most 100 megabytes and do not use redis.",
+	]);
+	const card = q.snapshot().cards[0];
+	assert.equal(card.sourceSlices.length, pieces.length);
+	assert.ok(card.warnings.some((w) => w.includes("misrecognition")));
+});
+
+test("in-sentence question words and pronouns never split a fine-grained finalized clause", () => {
+	for (const pieces of [
+		["Please explain to me", "what that means."],
+		["Why would you think", "I would use that design?"],
+	]) {
+		const q = setup();
+		pieces.forEach((text, i) =>
+			q.observeSegment(source(text, i * 1000, (i + 1) * 1000)),
+		);
+		q.observeAudio(5000, 0);
+		assert.deepEqual(texts(q), [pieces.join(" ")]);
+	}
+});
+
+test("late word finals after captured silence settle as clauses instead of flushing each old word", () => {
+	const q = setup();
+	q.observeAudio(12000, 0);
+	const pieces = [
+		"Describe an API you",
+		"built.",
+		"Explain your",
+		"role in the",
+		"outcome.",
+		"Use",
+		"it",
+		"most 100",
+		"megabytes and",
+		"do not use",
+		"redis.",
+	];
+	pieces.forEach((text, i) =>
+		q.observeSegment(source(text, i * 500, (i + 1) * 500)),
+	);
+	q.observeAudio(12500, 0);
+	assert.deepEqual(texts(q), [pieces.join(" ")]);
+});
+test("an answer-looking interim word cannot close a pending finalized constraint clause", () => {
+	const q = setup();
+	q.observeSegment(source("Describe a cache.", 0, 1000));
+	q.observeAudio(12000, 0);
+	q.observeSegment(source("Use", 1000, 1500));
+	q.observeSegment(source("it", 1500, 2000, false));
+	q.observeSegment(source("it", 1500, 2000, true));
+	q.observeSegment(source("for at most 100 requests.", 2000, 3000));
+	q.observeAudio(12500, 0);
+	assert.deepEqual(texts(q), [
+		"Describe a cache. Use it for at most 100 requests.",
+	]);
+});
+
+test("incomplete finalized request prefixes remain pending even when recognition trails audio by seconds", () => {
+	const q = setup();
+	q.observeAudio(12000, 0);
+	q.observeSegment(source("Describe an API you built.", 0, 2000));
+	q.observeSegment(source("Explain your", 2000, 3000));
+	q.observeAudio(12500, 0);
+	q.observeSegment(source("role in the", 3000, 4000));
+	q.observeAudio(13000, 0);
+	q.observeSegment(source("outcome.", 4000, 5000));
+	q.observeAudio(13500, 0);
+	assert.deepEqual(texts(q), [
+		"Describe an API you built. Explain your role in the outcome.",
+	]);
+});
+test("question punctuation alone does not turn a spelled-name response into an automatic question", () => {
+	const q = setup();
+	q.observeSegment(
+		source(
+			"How is your first name spelt? L-U-C-Y, Lucy? Who chose your name? My mum did.",
+		),
+	);
+	q.observeAudio(10000, 0);
+	assert.deepEqual(texts(q), [
+		"How is your first name spelt?",
+		"Who chose your name?",
+	]);
+	const actual = setup();
+	actual.observeSegment(source("Is Redis durable? Yes."));
+	assert.deepEqual(texts(actual), ["Is Redis durable?"]);
+});

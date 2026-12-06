@@ -1,6 +1,6 @@
 # Completed question turns and stable cards
 
-Version 0.5.1 · 6 December 2026 · Implemented local prototype
+Version 0.6.0 · 6 December 2026 · Implemented local prototype
 
 ## Outcome and scope
 
@@ -16,7 +16,7 @@ This milestone extracts wording; it does not generate answers or compress questi
 2. Accepted interim/final transcript events enter the engine after range/type/size validation. Revised drafts replace overlapping drafts. Final wording remains immutable in the transcript store.
 3. The helper emits `audioTimeMs` on the same converted-PCM timeline as recognition ranges. Meter energy and a callback-stall flag accompany it. Receipt time and wall-clock timers do not finalize cards.
 4. RMS at or above 0.0006 (about −64 dBFS) counts as activity. This is a sampled energy gate, not voice activity detection. Meter cadence is approximately 100 ms; brief events between samples can be missed.
-5. Incoming recognition results are split into sentence-sized clauses before question classification. A finalized, meaningful, complete question followed by a distinct question or likely answer is closed using that linguistic boundary, even without a one-second pause. A likely answer draft can close an earlier finalized question but cannot contribute tentative wording to that card. Incomplete questions, ellipses, and bare requests are held rather than completed with the following answer. A stalled audio flag defers automatic publication; pending completed turns are bounded and cannot publish after Stop.
+5. Fine-grained finalized chunks are assembled across result boundaries until a sentence ending or quiet fallback, then processed as source-linked clauses. This prevents word-sized results such as “Use”, “it”, and “most 100 megabytes” from being mistaken for separate turns. Incoming recognition results are split into sentence-sized clauses before question classification. A finalized, meaningful, complete question followed by a distinct question or likely answer is closed using that linguistic boundary, even without a one-second pause. A likely answer draft can close an earlier finalized question but cannot contribute tentative wording to that card. Incomplete questions, ellipses, and bare requests are held rather than completed with the following answer. A stalled audio flag defers automatic publication; pending completed turns are bounded and cannot publish after Stop.
 6. Without a clear linguistic boundary, automatic capture requires a healthy audio clock and sufficient quiet after both activity and the question source end. Pause defaults to 1,000 ms. The UI offers 800, 1,000, 1,500, and 2,000 ms; IPC validates an integer in the 600–2,500 ms range. Unpunctuated wording waits at least 1,800 ms. No setting promises total end-to-end latency: recognition finalization can take longer.
 7. Interim text stays separate from the finalized question candidate; unresolved question continuations stay explicitly **waiting for stable transcript wording** with manual capture available. Incomplete or ambiguous wording is held without an automatic card. No confidence score or fabricated completion is supplied.
 8. A related continuation within five seconds of source audio time can extend the same card. Leading conjunctions and references are cues; explicit topic-switch wording or a larger gap starts another turn. Distinct questions and intervening responses separate turns independently of audio gaps. Related clauses such as role, cause, and outcome can stay with the original multipart request until settled. This is local English cue matching, not speaker diarization or semantic comprehension.
@@ -27,7 +27,7 @@ This milestone extracts wording; it does not generate answers or compress questi
 
 Each card retains selected character slices (`sourceId`, `startOffset`, `endOffset`) into full, unchanged source segments. A single source segment can contain several questions and answers; expanded source wording therefore may include surrounding conversation. Source timestamps remain the recognizer's segment times. No word-level times are invented; multiple extracted questions can share a broad source range.
 
-Each card has a session-derived ID, monotonically increasing revision, source start/end times, original source segments, capture mode, quality status, and warnings. Updating a candidate does not mutate the visible card. The visible card changes only when a settled revision is committed or a distinct completed/manual card replaces it. Earlier cards are retained in history. Snapshots and manual-return values clone nested source data.
+Each card has a session-derived ID, monotonically increasing revision, source start/end times, original source segments, capture mode, quality status, and warnings. Updating a candidate does not mutate the visible card. The visible card changes only when a settled revision is committed or a distinct completed/manual card replaces it. Earlier cards are retained in history. Snapshots and manual-return values clone nested source data, including confidence ranges and alternatives. Selected critical wording can add native-confidence/alternative review warnings without modifying the card text. See [measured fidelity and limitations](FIDELITY_EVALUATION.md).
 
 A standalone statement after a completed card is held separately for manual capture. Obvious filler/acknowledgments are suppressed. A distinct later question can replace ambiguous uncaptured context rather than include unrelated preceding conversation. The latest card stays visible during this collection.
 
@@ -37,7 +37,7 @@ IPC is restricted to the trusted main frame: `question:capture` and `question:pa
 
 | Item | Bound / behavior |
 | --- | --- |
-| Active candidate | 200 clauses, 16,000 selected characters, 64,000 original source characters, or 180 seconds of source range |
+| Active candidate | 200 source fragments, 16,000 selected characters, 64,000 original source characters, or 180 seconds of source range; an unassembled final clause has the same bounds |
 | Overflow | Stop auto-publication; retain available wording; disclose incomplete content; manual capture or fresh session available |
 | Card history | Latest 50, with oldest removed first |
 | Interim text | 200 source segments / 16,000 characters, independent of finalized candidates |

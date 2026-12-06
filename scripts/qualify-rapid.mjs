@@ -213,7 +213,10 @@ with wave.open(sys.argv[1],'wb') as dest:
 	for (let i = 0; i < patterns.length; i++)
 		assert.match(cards[i].text, patterns[i]);
 	for (const card of cards) {
-		assert.equal(card.status, "ready");
+		assert.ok(
+			card.status === "ready" ||
+				(card.status === "provisional" && card.warnings.length > 0),
+		);
 		assert.ok(card.sourceSegments.every((p) => p.final));
 		assert.doesNotMatch(
 			card.text,

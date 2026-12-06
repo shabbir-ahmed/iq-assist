@@ -1,6 +1,6 @@
 {
 	"name": "interview-question-assistant",
-	"version": "0.5.1",
+	"version": "0.6.0",
 	"private": true,
 	"description": "On-device macOS meeting-audio capture, live transcription and question cards",
 	"main": "build/main.cjs",
@@ -15,7 +15,9 @@
 		"qualify": "node scripts/qualify.mjs",
 		"qualify:transcription": "node scripts/qualify-transcription.mjs",
 		"qualify:questions": "node scripts/qualify-questions.mjs",
-		"qualify:rapid": "node scripts/qualify-rapid.mjs"
+		"qualify:rapid": "node scripts/qualify-rapid.mjs",
+		"evaluate:fidelity": "node scripts/build-fidelity-probe.mjs && node --import tsx scripts/evaluate-fidelity.mjs",
+		"qualify:fidelity": "node --import tsx scripts/qualify-fidelity.mjs"
 	},
 	"engines": {
 		"node": ">=22.12.0"

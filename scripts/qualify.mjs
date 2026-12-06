@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 const root = process.cwd();
 const bundle = path.join(
 	root,
-	"dist/v0.5.1/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app",
+	"dist/v0.6.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app",
 );
 const executable = path.join(
 	bundle,
