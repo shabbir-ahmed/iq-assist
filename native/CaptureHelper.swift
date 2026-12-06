@@ -471,8 +471,8 @@ func playTone(seconds: Double, silent: Bool = false) throws {
     RunLoop.main.run()
 }
 
-// Qualification playback uses a generated speech fixture, never a microphone.
-func playFixture(path: String) throws {
+// Explicit qualification playback; accepts local synthetic or licensed human fixtures.
+func playFixture(path: String, benchmark: Bool = false) throws {
     let file = try AVAudioFile(forReading: URL(fileURLWithPath: path))
     let engine = AVAudioEngine()
     let player = AVAudioPlayerNode()
@@ -492,11 +492,38 @@ func playFixture(path: String) throws {
     pilot.play()
     emit(["type": "fixture_ready", "pid": getpid()])
     DispatchQueue.global().async {
-        if readLine() == "play" {
-            DispatchQueue.main.async {
-                pilot.stop(); player.play()
-                DispatchQueue.main.asyncAfter(deadline: .now() + Double(file.length) / file.processingFormat.sampleRate + 10) {
-                    engine.stop(); exit(0)
+        while let command = readLine() {
+            if benchmark && command.hasPrefix("clock ") {
+                let token = String(command.dropFirst(6).prefix(64))
+                emit(["type": "benchmark_clock", "id": token,
+                      "monotonicNs": String(DispatchTime.now().uptimeNanoseconds)])
+            } else if command == "play" {
+                DispatchQueue.main.async {
+                    pilot.stop()
+                    if benchmark {
+                        // The anchor is the player's rendered sample zero, not stdin receipt.
+                        let scheduled = mach_absolute_time() + AVAudioTime.hostTime(forSeconds: 0.3)
+                        player.play(at: AVAudioTime(hostTime: scheduled))
+                        for index in 0..<5 {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5 + Double(index) * 0.1) {
+                                guard let render = player.lastRenderTime, render.isHostTimeValid,
+                                      let position = player.playerTime(forNodeTime: render), position.isSampleTimeValid,
+                                      position.sampleTime >= 0 else { return }
+                                let elapsedTicks = AVAudioTime.hostTime(forSeconds: Double(position.sampleTime) / position.sampleRate)
+                                guard render.hostTime >= elapsedTicks else { return }
+                                let origin = render.hostTime - elapsedTicks
+                                emit(["type": "benchmark_anchor", "index": index,
+                                      "originNs": String(UInt64(AVAudioTime.seconds(forHostTime: origin) * 1_000_000_000)),
+                                      "scheduledNs": String(UInt64(AVAudioTime.seconds(forHostTime: scheduled) * 1_000_000_000)),
+                                      "outputPresentationLatencyMs": engine.outputNode.presentationLatency * 1000,
+                                      "sampleRate": position.sampleRate,
+                                      "nativeNowNs": String(DispatchTime.now().uptimeNanoseconds)])
+                            }
+                        }
+                    } else { player.play() }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + Double(file.length) / file.processingFormat.sampleRate + 10) {
+                        engine.stop(); exit(0)
+                    }
                 }
             }
         }
@@ -508,7 +535,11 @@ if #available(macOS 14.2, *) {
     signal(SIGPIPE, SIG_IGN)
     let args = CommandLine.arguments
     do {
-        if args.contains("--list") {
+        if let activation = args.first(where: { $0.hasPrefix("--benchmark-activate=") }),
+           let pid = Int32(activation.dropFirst(21)), pid > 0 {
+            let activated = NSRunningApplication(processIdentifier: pid)?.activate(options: []) ?? false
+            emit(["type": "benchmark_activation", "activated": activated])
+        } else if args.contains("--list") {
             emit(["type": "sources", "sources": try sources().map(\.json), "output": try defaultOutput()])
         } else if args.contains("--inventory") {
             emit(inventory())
@@ -523,6 +554,8 @@ if #available(macOS 14.2, *) {
             let requestedDuration = args.first(where: { $0.hasPrefix("--duration=") }).flatMap { Double($0.dropFirst(11)) } ?? 30
             guard requestedDuration >= 1, requestedDuration <= 180 else { throw AudioFailure(stage: "invalid_duration", status: -1) }
             try playTone(seconds: requestedDuration, silent: args.contains("--tone-silent"))
+        } else if let index = args.firstIndex(of: "--benchmark-fixture"), args.indices.contains(index + 1) {
+            try playFixture(path: args[index + 1], benchmark: true)
         } else if let index = args.firstIndex(of: "--play-fixture"), args.indices.contains(index + 1) {
             try playFixture(path: args[index + 1])
         } else if args.contains("--capture") {

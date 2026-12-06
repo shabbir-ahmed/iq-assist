@@ -113,6 +113,7 @@ export async function openDesktop(bundle, runtimeDirectory) {
 		"UI not ready",
 	);
 	return {
+		pid: app.pid,
 		call,
 		evaluate,
 		async close() {

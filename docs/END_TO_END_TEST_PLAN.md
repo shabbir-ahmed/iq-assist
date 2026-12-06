@@ -220,3 +220,11 @@ A release requires:
 Blocker/critical means data exposure, capture continuing without user control, cross-session leakage, unusable core flow, or widespread critical question distortion. Other high-severity failures include repeatable loss of important question parts or broken supported-client behavior. Minor visual issues can be scheduled only if core readability and accessibility still pass.
 
 Execution status: full-product E2E cases are not yet fully qualified. The local capture implementation now has passing controller/native checks and a passing synthetic packaged-app run. These cover portions of startup, source isolation, Stop, and source-exit behavior; they do not establish transcription, summaries, live-client compatibility, or the complete requirements matrix. See [capture qualification results](CAPTURE_QUALIFICATION.md) for the exact executed scope and remaining gates.
+
+## 9. Human speech benchmark pilot (0.7)
+
+The [realistic speech benchmark](REALISTIC_SPEECH_BENCHMARK.md) adds licensed human meeting excerpts, selected-process playback, reference-word scoring, calibrated monotonic clocks, DOM-ready timing, and separately observed visible render opportunities. It extends corpus-based evidence for fidelity and latency; it does not replace the live-client/device matrix or independently hand-timed paint qualification specified above.
+
+Run `npm run benchmark:prepare`, `npm run package`, and `npm run benchmark:speech`. Preserve the manifest, source/audio/artifact/tooling hashes, every trial row, clock anchors, missing reasons and both mode/condition slices. The eight independent turns, including three questions, cannot pass the release sample-size gate. Automated matching and forced-aligned boundaries still require human review before release use. Source attribution and transformation notices must accompany redistributed excerpts.
+
+Unit checks cover clock conversion, missing-result denominators, late/wrong card revisions, hidden/clipped targets, and source/reference validation. Python checks cover deterministic SNR, clipping prevention and rate transformation. Packaged checks must exercise actual audio capture with no text injection and verify clean Stop on each trial. A correct transcript with no card is an extraction failure, not a passed end-to-end question result.

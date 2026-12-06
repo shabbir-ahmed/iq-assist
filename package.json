@@ -1,6 +1,6 @@
 {
 	"name": "interview-question-assistant",
-	"version": "0.6.0",
+	"version": "0.7.0",
 	"private": true,
 	"description": "On-device macOS meeting-audio capture, live transcription and question cards",
 	"main": "build/main.cjs",
@@ -9,7 +9,7 @@
 		"start": "npm run build && node scripts/install-electron.mjs && electron .",
 		"package": "npm run build && node scripts/package.mjs",
 		"typecheck": "tsc --noEmit",
-		"test": "node --import tsx --test tests/*.test.ts",
+		"test": "node --import tsx --test tests/*.test.ts tests/*.test.mjs",
 		"test:native": "node scripts/test-native.mjs",
 		"check": "npm run typecheck && npm test && npm run test:native",
 		"qualify": "node scripts/qualify.mjs",
@@ -17,7 +17,11 @@
 		"qualify:questions": "node scripts/qualify-questions.mjs",
 		"qualify:rapid": "node scripts/qualify-rapid.mjs",
 		"evaluate:fidelity": "node scripts/build-fidelity-probe.mjs && node --import tsx scripts/evaluate-fidelity.mjs",
-		"qualify:fidelity": "node --import tsx scripts/qualify-fidelity.mjs"
+		"qualify:fidelity": "node --import tsx scripts/qualify-fidelity.mjs",
+		"benchmark:prepare": "python3 scripts/prepare-speech-benchmark.py",
+		"benchmark:speech": "node --import tsx scripts/benchmark-speech.mjs",
+		"test:benchmark-audio": "python3 -m unittest discover -s tests -p \"benchmark_audio_test.py\"",
+		"benchmark:rescore": "node --import tsx scripts/rescore-speech-benchmark.mjs"
 	},
 	"engines": {
 		"node": ">=22.12.0"
