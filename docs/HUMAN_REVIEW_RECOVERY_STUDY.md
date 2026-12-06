@@ -1,10 +1,10 @@
 # Human review-recovery evaluation
 
-App v0.11.0 · 7 December 2026 · **awaiting suitable fresh recordings**
+App v0.11.0 · 7 December 2026 · **policy-eligible study awaiting suitable recordings; supplemental boundary pilot recorded**
 
 ## Current result
 
-A valid fresh matched-set evaluation has not run. Reference screening found no new clause-form candidates for the current narrow review vocabulary in the inventories checked. This is a data-coverage gap, **not a measured 0% recovery rate**, and not proof that eligible speech does not exist elsewhere or across different transcript boundaries. Production extraction and recognition remain unchanged.
+A valid fresh policy-eligible, matched-context recovery evaluation has not run. Reference screening found no new clause-form candidates for the current narrow review vocabulary in the inventories checked. This is a data-coverage gap, **not a measured 0% recovery rate**, and not proof that eligible speech does not exist elsewhere or across different transcript boundaries. Production extraction and recognition remain unchanged.
 
 | Inventory screened | Scope examined | Lexical mentions | Fresh reference-form candidates |
 |---|---:|---:|---:|
@@ -18,6 +18,12 @@ AMI meetings ES2002a, ES2003a, ES2004a and ES2006a were excluded from the fresh 
 The near-matches are mostly full assertions, longer questions, quoted language or embedded noun phrases. They do not supply the requested fresh prompt/unfinished-statement pairs. No near-match was relabeled as an eligible prompt, no old case was called unseen, and no audio was synthesized or spliced to create a positive.
 
 The [UCSB publisher](https://linguistics.ucsb.edu/research/santa-barbara-corpus-spoken-american-english) describes the Santa Barbara corpus as naturally occurring interaction and lists CC BY-ND 3.0 US terms. The [DailyTalk authors](https://github.com/keonlee9420/DailyTalk) describe recorded, modified dialogues with CC BY-SA 4.0 terms. Only aggregate screening metadata is redistributed here for those sources; their transcripts/audio are not copied into application fixtures. This screen downloaded small transcript inventories, not their audio. AMI retains its separate [source terms and attribution](BENCHMARK_DATA_SOURCES.md).
+
+## Supplemental fresh boundary pilot
+
+The later [CORAAL boundary pilot](FRESH_REVIEW_BOUNDARY_PILOT.md) collected four fresh human windows and attempted both local modes. Seven of eight primary playbacks completed; a preflight failure remains in that denominator, with a separate successful retry. Both experience prompts were included inside larger automatic cards; neither location prompt produced a target card. No target review hint or manual recovery appeared, and the strongly attributed statement controls had no observed target contamination.
+
+These lexical pairs differ in syntax, speaker and context. They do **not** replace the supported short-slot/identical-word study described here, and the failed primary control is not a verified negative. See the pilot for counts, independent source audit, separate retry and timing/selection limits. The original recording kit remains required for eligible review and withdrawal coverage.
 
 ## Prepared measurement protocol
 
