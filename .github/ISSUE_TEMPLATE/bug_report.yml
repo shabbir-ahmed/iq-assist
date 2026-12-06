@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a reproducible capture, transcription, question-card or benchmark problem.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read PROJECT_STATUS.md for known prototype limitations. Use synthetic or licensed public examples; remove private recordings, transcripts, participant names and credentials. Describe the issue without uploading the original meeting when possible.
+  - type: input
+    id: version
+    attributes:
+      label: App version or commit
+      placeholder: "0.7.0 / commit hash"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: macOS version and Mac chip
+      placeholder: "macOS 26.3, Apple silicon model"
+    validations:
+      required: true
+  - type: dropdown
+    id: recognition
+    attributes:
+      label: Recognition mode
+      options:
+        - Accuracy first
+        - Faster captions
+        - Capture only
+        - Not applicable
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Capture scope, meeting client and output route
+      description: Describe selected-process or system scope and speakers/headphones/Bluetooth, without participant information.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include a small sanitized example or public fixture ID when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected and actual behavior
+      description: For a question miss, distinguish recognized wording from the displayed card. Note whether Stop completed.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sanitized evidence and checks run
+      description: Report missing-result counts and error stages where available. Remove personal paths and private meeting text before sharing logs or screenshots.

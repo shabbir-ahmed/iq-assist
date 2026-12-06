@@ -1,0 +1,29 @@
+name: Feature request
+description: Propose an improvement with a concrete user need and success criteria.
+title: "[Feature]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check PROJECT_STATUS.md and the product requirements first. Current priorities are faithful local transcription, reliable question extraction and explicit capture controls. Avoid private meeting examples.
+  - type: textarea
+    id: problem
+    attributes:
+      label: User problem
+      description: Explain the situation and what the user cannot do today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Include the expected interaction and a small sanitized example if useful.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Success criteria and alternatives
+      description: How should this be verified? Explain effects on local processing, capture scope, wording fidelity or cost when relevant.
+    validations:
+      required: true
