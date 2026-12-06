@@ -8,6 +8,9 @@ export interface FidelityCase {
 }
 export function checkText(text: string): string {
 	return text
+		// Evaluation-only equivalence: currency symbols carry a unit, not just a number.
+		.replace(/€\s*(\d+(?:[.,]\d+)?)/g, "$1 euros")
+		.replace(/(\d+(?:[.,]\d+)?)\s*€/g, "$1 euros")
 		.replace(/\bMB\b/g, "megabytes")
 		.replace(/\bMb\b/g, "megabits")
 		.replace(/\bGB\b/g, "gigabytes")

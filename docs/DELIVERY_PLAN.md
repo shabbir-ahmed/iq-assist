@@ -1,8 +1,10 @@
 # Delivery Plan and Engineering Gates
 
-Version 0.6.0 · 6 December 2026 · Proposed
+Version 0.7.0 · 6 December 2026 · Proposed
 
 The 0.6.0 recognition configuration and review UI are evaluated separately in [fidelity evidence](FIDELITY_EVALUATION.md). The small synthetic corpus improved but still fails 11 of 50 strict critical checks. This does not close the full fidelity, latency, accessibility, client/device, or release gates.
+
+The 0.7.0 [human speech benchmark](REALISTIC_SPEECH_BENCHMARK.md) implements the next evaluation step: a licensed AMI pilot, strict fidelity scoring and calibrated local streaming latency with missing results retained. It provides measurement infrastructure rather than a release-quality claim.
 
 ## 1. Delivery principles
 

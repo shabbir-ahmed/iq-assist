@@ -1,0 +1,1046 @@
+{
+  "version": 1,
+  "id": "ami-es2002a-pilot-v1",
+  "license": "CC-BY-4.0",
+  "attribution": "AMI Consortium / University of Edinburgh; Carletta et al., The AMI Meeting Corpus: A Pre-announcement (2005).",
+  "sourceURL": "https://groups.inf.ed.ac.uk/ami/download/",
+  "consentURL": "https://groups.inf.ed.ac.uk/ami/corpus/ethicsandconsent.shtml",
+  "timingProvenance": "Manual orthographic transcript, forced-aligned word times; boundaries not independently human-audited.",
+  "annotationURL": "https://groups.inf.ed.ac.uk/ami/AMICorpusAnnotations/ami_public_manual_1.6.2.zip",
+  "annotationSHA256": "b56e5babb2496b8795deeeda7e71178d7fbc9963f94276cf2a3f4b56ebbc9f9d",
+  "sources": [
+    {
+      "id": "headset",
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2002a/audio/ES2002a.Mix-Headset.wav",
+      "sha256": "9c76866990fcc8b84006dc32d273ad99df439090b748ebe72103bb78c3216ee7"
+    },
+    {
+      "id": "room",
+      "url": "https://groups.inf.ed.ac.uk/ami/AMICorpusMirror/amicorpus/ES2002a/audio/ES2002a.Array1-01.wav",
+      "sha256": "38887e3bf7b597fe348f3818e9fc9844d7a1e15382aab52e5316dc3228fb6c1d"
+    }
+  ],
+  "speakers": {
+    "A": {
+      "id": "ES2002a.A",
+      "region": "Singapore, Canada",
+      "nativeLanguage": "English"
+    },
+    "B": {
+      "id": "ES2002a.B",
+      "region": "Northen Ireland (source spelling)",
+      "nativeLanguage": "English"
+    },
+    "C": {
+      "id": "ES2002a.C",
+      "region": "Scotland",
+      "nativeLanguage": "English"
+    },
+    "D": {
+      "id": "ES2002a.D",
+      "region": "Canada",
+      "nativeLanguage": "English"
+    }
+  },
+  "conditions": [
+    {
+      "id": "original",
+      "source": "headset",
+      "speed": 1
+    },
+    {
+      "id": "room",
+      "source": "room",
+      "speed": 1
+    },
+    {
+      "id": "noise15",
+      "source": "headset",
+      "speed": 1,
+      "noiseSnrDb": 15,
+      "seed": 371
+    }
+  ],
+  "cases": [
+    {
+      "id": "ami-a-16",
+      "speaker": "A",
+      "split": "development",
+      "kind": "negative",
+      "actId": "ES2002a.A.dialog-act.dharshi.16",
+      "sourceStartMs": 321530.0,
+      "sourceEndMs": 324110.0,
+      "expectedText": "I don't know it's just the first animal I can think off the top of my head",
+      "words": [
+        {
+          "id": "ES2002a.A.words75",
+          "text": "I",
+          "startMs": 321530.0,
+          "endMs": 321650.0
+        },
+        {
+          "id": "ES2002a.A.words76",
+          "text": "don't",
+          "startMs": 321650.0,
+          "endMs": 321820.0
+        },
+        {
+          "id": "ES2002a.A.words77",
+          "text": "know",
+          "startMs": 321820.0,
+          "endMs": 321880.0
+        },
+        {
+          "id": "ES2002a.A.words79",
+          "text": "it's",
+          "startMs": 321880.0,
+          "endMs": 321990.0
+        },
+        {
+          "id": "ES2002a.A.words80",
+          "text": "just",
+          "startMs": 321990.0,
+          "endMs": 322170.0
+        },
+        {
+          "id": "ES2002a.A.words81",
+          "text": "the",
+          "startMs": 322170.0,
+          "endMs": 322230.0
+        },
+        {
+          "id": "ES2002a.A.words82",
+          "text": "first",
+          "startMs": 322230.0,
+          "endMs": 322460.0
+        },
+        {
+          "id": "ES2002a.A.words83",
+          "text": "animal",
+          "startMs": 322460.0,
+          "endMs": 322680.0
+        },
+        {
+          "id": "ES2002a.A.words84",
+          "text": "I",
+          "startMs": 322680.0,
+          "endMs": 322720.0
+        },
+        {
+          "id": "ES2002a.A.words85",
+          "text": "can",
+          "startMs": 322720.0,
+          "endMs": 322860.0
+        },
+        {
+          "id": "ES2002a.A.words86",
+          "text": "think",
+          "startMs": 322860.0,
+          "endMs": 323010.0
+        },
+        {
+          "id": "ES2002a.A.words87",
+          "text": "off",
+          "startMs": 323010.0,
+          "endMs": 323180.0
+        },
+        {
+          "id": "ES2002a.A.words88",
+          "text": "the",
+          "startMs": 323180.0,
+          "endMs": 323260.0
+        },
+        {
+          "id": "ES2002a.A.words89",
+          "text": "top",
+          "startMs": 323260.0,
+          "endMs": 323450.0
+        },
+        {
+          "id": "ES2002a.A.words90",
+          "text": "of",
+          "startMs": 323450.0,
+          "endMs": 323570.0
+        },
+        {
+          "id": "ES2002a.A.words91",
+          "text": "my",
+          "startMs": 323570.0,
+          "endMs": 323730.0
+        },
+        {
+          "id": "ES2002a.A.words92",
+          "text": "head",
+          "startMs": 323730.0,
+          "endMs": 324110.0
+        }
+      ],
+      "overlapWords": [],
+      "boundaryReviewed": false,
+      "checks": [
+        {
+          "id": "no-knowledge",
+          "category": "negation",
+          "pattern": "\\bdo not know\\b"
+        }
+      ],
+      "forbidden": [
+        "\\b(?:always|do) know\\b"
+      ],
+      "latencyAnchorPattern": "\\btop of my head\\b",
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited",
+      "preRollMs": 300
+    },
+    {
+      "id": "ami-a-32",
+      "speaker": "A",
+      "split": "development",
+      "kind": "statement",
+      "actId": "ES2002a.A.dialog-act.dharshi.32",
+      "sourceStartMs": 574910.0,
+      "sourceEndMs": 580210.0,
+      "expectedText": "'cause you have more complicated characters like European languages then you need more buttons",
+      "words": [
+        {
+          "id": "ES2002a.A.words188",
+          "text": "'cause",
+          "startMs": 574910.0,
+          "endMs": 575920.0
+        },
+        {
+          "id": "ES2002a.A.words189",
+          "text": "you",
+          "startMs": 575920.0,
+          "endMs": 576030.0
+        },
+        {
+          "id": "ES2002a.A.words190",
+          "text": "have",
+          "startMs": 576030.0,
+          "endMs": 577140.0
+        },
+        {
+          "id": "ES2002a.A.words191",
+          "text": "more",
+          "startMs": 577140.0,
+          "endMs": 577320.0
+        },
+        {
+          "id": "ES2002a.A.words192",
+          "text": "complicated",
+          "startMs": 577320.0,
+          "endMs": 577830.0
+        },
+        {
+          "id": "ES2002a.A.words193",
+          "text": "characters",
+          "startMs": 577830.0,
+          "endMs": 578250.0
+        },
+        {
+          "id": "ES2002a.A.words194",
+          "text": "like",
+          "startMs": 578250.0,
+          "endMs": 578380.0
+        },
+        {
+          "id": "ES2002a.A.words195",
+          "text": "European",
+          "startMs": 578380.0,
+          "endMs": 578740.0
+        },
+        {
+          "id": "ES2002a.A.words196",
+          "text": "languages",
+          "startMs": 578740.0,
+          "endMs": 579250.0
+        },
+        {
+          "id": "ES2002a.A.words198",
+          "text": "then",
+          "startMs": 579250.0,
+          "endMs": 579410.0
+        },
+        {
+          "id": "ES2002a.A.words199",
+          "text": "you",
+          "startMs": 579410.0,
+          "endMs": 579520.0
+        },
+        {
+          "id": "ES2002a.A.words200",
+          "text": "need",
+          "startMs": 579520.0,
+          "endMs": 579680.0
+        },
+        {
+          "id": "ES2002a.A.words201",
+          "text": "more",
+          "startMs": 579680.0,
+          "endMs": 579790.0
+        },
+        {
+          "id": "ES2002a.A.words202",
+          "text": "buttons",
+          "startMs": 579790.0,
+          "endMs": 580210.0
+        }
+      ],
+      "overlapWords": [],
+      "boundaryReviewed": false,
+      "checks": [
+        {
+          "id": "languages",
+          "category": "domain-terms",
+          "pattern": "\\beuropean languages\\b"
+        },
+        {
+          "id": "more-buttons",
+          "category": "comparators",
+          "pattern": "\\bmore buttons\\b"
+        }
+      ],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bneed more buttons\\b",
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited",
+      "preRollMs": 300
+    },
+    {
+      "id": "ami-b-89",
+      "speaker": "B",
+      "split": "held-out",
+      "kind": "constraint",
+      "actId": "ES2002a.B.dialog-act.dharshi.89",
+      "sourceStartMs": 470010.0,
+      "sourceEndMs": 476530.0,
+      "expectedText": "Um so according to the brief um we're gonna be selling this remote control for twenty five Euro",
+      "words": [
+        {
+          "id": "ES2002a.B.words636",
+          "text": "Um",
+          "startMs": 470010.0,
+          "endMs": 470660.0
+        },
+        {
+          "id": "ES2002a.B.words637",
+          "text": "so",
+          "startMs": 472410.0,
+          "endMs": 472610.0
+        },
+        {
+          "id": "ES2002a.B.words638",
+          "text": "according",
+          "startMs": 472610.0,
+          "endMs": 472930.0
+        },
+        {
+          "id": "ES2002a.B.words639",
+          "text": "to",
+          "startMs": 472930.0,
+          "endMs": 473040.0
+        },
+        {
+          "id": "ES2002a.B.words640",
+          "text": "the",
+          "startMs": 473040.0,
+          "endMs": 473150.0
+        },
+        {
+          "id": "ES2002a.B.words641",
+          "text": "brief",
+          "startMs": 473150.0,
+          "endMs": 473680.0
+        },
+        {
+          "id": "ES2002a.B.words642",
+          "text": "um",
+          "startMs": 473680.0,
+          "endMs": 474110.0
+        },
+        {
+          "id": "ES2002a.B.words643",
+          "text": "we're",
+          "startMs": 474110.0,
+          "endMs": 474220.0
+        },
+        {
+          "id": "ES2002a.B.words644",
+          "text": "gonna",
+          "startMs": 474220.0,
+          "endMs": 474390.0
+        },
+        {
+          "id": "ES2002a.B.words645",
+          "text": "be",
+          "startMs": 474390.0,
+          "endMs": 474490.0
+        },
+        {
+          "id": "ES2002a.B.words646",
+          "text": "selling",
+          "startMs": 474490.0,
+          "endMs": 474860.0
+        },
+        {
+          "id": "ES2002a.B.words647",
+          "text": "this",
+          "startMs": 474860.0,
+          "endMs": 475060.0
+        },
+        {
+          "id": "ES2002a.B.words648",
+          "text": "remote",
+          "startMs": 475060.0,
+          "endMs": 475260.0
+        },
+        {
+          "id": "ES2002a.B.words649",
+          "text": "control",
+          "startMs": 475260.0,
+          "endMs": 475590.0
+        },
+        {
+          "id": "ES2002a.B.words650",
+          "text": "for",
+          "startMs": 475590.0,
+          "endMs": 475720.0
+        },
+        {
+          "id": "ES2002a.B.words651",
+          "text": "twenty",
+          "startMs": 475720.0,
+          "endMs": 475970.0
+        },
+        {
+          "id": "ES2002a.B.words652",
+          "text": "five",
+          "startMs": 475970.0,
+          "endMs": 476230.0
+        },
+        {
+          "id": "ES2002a.B.words653",
+          "text": "Euro",
+          "startMs": 476230.0,
+          "endMs": 476530.0
+        }
+      ],
+      "overlapWords": [],
+      "boundaryReviewed": false,
+      "checks": [
+        {
+          "id": "price",
+          "category": "numbers-units",
+          "pattern": "\\b(?:25|twenty five) euros?\\b"
+        }
+      ],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\b(?:25|twenty five) euros?\\b",
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited",
+      "preRollMs": 300
+    },
+    {
+      "id": "ami-b-100",
+      "speaker": "B",
+      "split": "held-out",
+      "kind": "question",
+      "actId": "ES2002a.B.dialog-act.dharshi.100",
+      "sourceStartMs": 532460.0,
+      "sourceEndMs": 538190.0,
+      "expectedText": "I mean do you think the fact that it's going to be sold internationally will have a bearing on how we design it at all",
+      "words": [
+        {
+          "id": "ES2002a.B.words755",
+          "text": "I",
+          "startMs": 532460.0,
+          "endMs": 532510.0
+        },
+        {
+          "id": "ES2002a.B.words756",
+          "text": "mean",
+          "startMs": 532510.0,
+          "endMs": 532860.0
+        },
+        {
+          "id": "ES2002a.B.words757",
+          "text": "do",
+          "startMs": 532860.0,
+          "endMs": 532930.0
+        },
+        {
+          "id": "ES2002a.B.words758",
+          "text": "you",
+          "startMs": 532930.0,
+          "endMs": 532990.0
+        },
+        {
+          "id": "ES2002a.B.words759",
+          "text": "think",
+          "startMs": 532990.0,
+          "endMs": 533300.0
+        },
+        {
+          "id": "ES2002a.B.words760",
+          "text": "the",
+          "startMs": 533300.0,
+          "endMs": 533410.0
+        },
+        {
+          "id": "ES2002a.B.words761",
+          "text": "fact",
+          "startMs": 533410.0,
+          "endMs": 533640.0
+        },
+        {
+          "id": "ES2002a.B.words762",
+          "text": "that",
+          "startMs": 533640.0,
+          "endMs": 533790.0
+        },
+        {
+          "id": "ES2002a.B.words763",
+          "text": "it's",
+          "startMs": 533790.0,
+          "endMs": 533930.0
+        },
+        {
+          "id": "ES2002a.B.words764",
+          "text": "going",
+          "startMs": 533930.0,
+          "endMs": 534110.0
+        },
+        {
+          "id": "ES2002a.B.words765",
+          "text": "to",
+          "startMs": 534110.0,
+          "endMs": 534170.0
+        },
+        {
+          "id": "ES2002a.B.words766",
+          "text": "be",
+          "startMs": 534170.0,
+          "endMs": 534280.0
+        },
+        {
+          "id": "ES2002a.B.words767",
+          "text": "sold",
+          "startMs": 534280.0,
+          "endMs": 534580.0
+        },
+        {
+          "id": "ES2002a.B.words768",
+          "text": "internationally",
+          "startMs": 534580.0,
+          "endMs": 535280.0
+        },
+        {
+          "id": "ES2002a.B.words769",
+          "text": "will",
+          "startMs": 535280.0,
+          "endMs": 535370.0
+        },
+        {
+          "id": "ES2002a.B.words770",
+          "text": "have",
+          "startMs": 535370.0,
+          "endMs": 535480.0
+        },
+        {
+          "id": "ES2002a.B.words771",
+          "text": "a",
+          "startMs": 535480.0,
+          "endMs": 535540.0
+        },
+        {
+          "id": "ES2002a.B.words772",
+          "text": "bearing",
+          "startMs": 535540.0,
+          "endMs": 535970.0
+        },
+        {
+          "id": "ES2002a.B.words773",
+          "text": "on",
+          "startMs": 535970.0,
+          "endMs": 536860.0
+        },
+        {
+          "id": "ES2002a.B.words774",
+          "text": "how",
+          "startMs": 536860.0,
+          "endMs": 537050.0
+        },
+        {
+          "id": "ES2002a.B.words775",
+          "text": "we",
+          "startMs": 537050.0,
+          "endMs": 537220.0
+        },
+        {
+          "id": "ES2002a.B.words776",
+          "text": "design",
+          "startMs": 537220.0,
+          "endMs": 537600.0
+        },
+        {
+          "id": "ES2002a.B.words777",
+          "text": "it",
+          "startMs": 537600.0,
+          "endMs": 537710.0
+        },
+        {
+          "id": "ES2002a.B.words778",
+          "text": "at",
+          "startMs": 537710.0,
+          "endMs": 537890.0
+        },
+        {
+          "id": "ES2002a.B.words779",
+          "text": "all",
+          "startMs": 537890.0,
+          "endMs": 538190.0
+        }
+      ],
+      "overlapWords": [],
+      "boundaryReviewed": false,
+      "checks": [
+        {
+          "id": "international-sales",
+          "category": "domain-terms",
+          "pattern": "\\bsold internationally\\b"
+        }
+      ],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bhow we design it at all\\b",
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited",
+      "preRollMs": 300
+    },
+    {
+      "id": "ami-c-4",
+      "speaker": "C",
+      "split": "development",
+      "kind": "statement",
+      "actId": "ES2002a.C.dialog-act.dharshi.4",
+      "sourceStartMs": 255070.0,
+      "sourceEndMs": 257260.0,
+      "expectedText": "Well my favourite animal would be a monkey",
+      "words": [
+        {
+          "id": "ES2002a.C.words11",
+          "text": "Well",
+          "startMs": 255070.0,
+          "endMs": 255310.0
+        },
+        {
+          "id": "ES2002a.C.words13",
+          "text": "my",
+          "startMs": 255310.0,
+          "endMs": 255440.0
+        },
+        {
+          "id": "ES2002a.C.words14",
+          "text": "favourite",
+          "startMs": 255440.0,
+          "endMs": 255660.0
+        },
+        {
+          "id": "ES2002a.C.words15",
+          "text": "animal",
+          "startMs": 255660.0,
+          "endMs": 255830.0
+        },
+        {
+          "id": "ES2002a.C.words16",
+          "text": "would",
+          "startMs": 255830.0,
+          "endMs": 255970.0
+        },
+        {
+          "id": "ES2002a.C.words17",
+          "text": "be",
+          "startMs": 255970.0,
+          "endMs": 256100.0
+        },
+        {
+          "id": "ES2002a.C.words18",
+          "text": "a",
+          "startMs": 256100.0,
+          "endMs": 256150.0
+        },
+        {
+          "id": "ES2002a.C.words19",
+          "text": "monkey",
+          "startMs": 256150.0,
+          "endMs": 257260.0
+        }
+      ],
+      "overlapWords": [],
+      "boundaryReviewed": false,
+      "checks": [],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bwould be a monkey\\b",
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited",
+      "preRollMs": 300
+    },
+    {
+      "id": "ami-c-8",
+      "speaker": "C",
+      "split": "development",
+      "kind": "statement",
+      "actId": "ES2002a.C.dialog-act.dharshi.8",
+      "sourceStartMs": 270010.0,
+      "sourceEndMs": 273990.0,
+      "expectedText": "and uh when planet of the apes becomes real I'm gonna be up there with them",
+      "words": [
+        {
+          "id": "ES2002a.C.words29",
+          "text": "and",
+          "startMs": 270010.0,
+          "endMs": 270320.0
+        },
+        {
+          "id": "ES2002a.C.words30",
+          "text": "uh",
+          "startMs": 270320.0,
+          "endMs": 270530.0
+        },
+        {
+          "id": "ES2002a.C.words31",
+          "text": "when",
+          "startMs": 270530.0,
+          "endMs": 270670.0
+        },
+        {
+          "id": "ES2002a.C.words32",
+          "text": "planet",
+          "startMs": 270670.0,
+          "endMs": 270910.0
+        },
+        {
+          "id": "ES2002a.C.words33",
+          "text": "of",
+          "startMs": 270910.0,
+          "endMs": 270970.0
+        },
+        {
+          "id": "ES2002a.C.words34",
+          "text": "the",
+          "startMs": 270970.0,
+          "endMs": 271030.0
+        },
+        {
+          "id": "ES2002a.C.words35",
+          "text": "apes",
+          "startMs": 271030.0,
+          "endMs": 271200.0
+        },
+        {
+          "id": "ES2002a.C.words36",
+          "text": "becomes",
+          "startMs": 271200.0,
+          "endMs": 271480.0
+        },
+        {
+          "id": "ES2002a.C.words37",
+          "text": "real",
+          "startMs": 271480.0,
+          "endMs": 272570.0
+        },
+        {
+          "id": "ES2002a.C.words40",
+          "text": "I'm",
+          "startMs": 272570.0,
+          "endMs": 272720.0
+        },
+        {
+          "id": "ES2002a.C.words41",
+          "text": "gonna",
+          "startMs": 272720.0,
+          "endMs": 272880.0
+        },
+        {
+          "id": "ES2002a.C.words42",
+          "text": "be",
+          "startMs": 272880.0,
+          "endMs": 272940.0
+        },
+        {
+          "id": "ES2002a.C.words43",
+          "text": "up",
+          "startMs": 272940.0,
+          "endMs": 273040.0
+        },
+        {
+          "id": "ES2002a.C.words44",
+          "text": "there",
+          "startMs": 273040.0,
+          "endMs": 273130.0
+        },
+        {
+          "id": "ES2002a.C.words45",
+          "text": "with",
+          "startMs": 273130.0,
+          "endMs": 273290.0
+        },
+        {
+          "id": "ES2002a.C.words46",
+          "text": "them",
+          "startMs": 273290.0,
+          "endMs": 273990.0
+        }
+      ],
+      "overlapWords": [],
+      "boundaryReviewed": false,
+      "checks": [
+        {
+          "id": "film-title",
+          "category": "named-terms",
+          "pattern": "\\bplanet of the apes\\b"
+        }
+      ],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bup there with them\\b",
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited",
+      "preRollMs": 300
+    },
+    {
+      "id": "ami-d-56",
+      "speaker": "D",
+      "split": "held-out",
+      "kind": "question",
+      "actId": "ES2002a.D.dialog-act.dharshi.56",
+      "sourceStartMs": 509260.0,
+      "sourceEndMs": 513060.0,
+      "expectedText": "but selling price is is that wholesale or retail",
+      "words": [
+        {
+          "id": "ES2002a.D.words267",
+          "text": "but",
+          "startMs": 509260.0,
+          "endMs": 509520.0
+        },
+        {
+          "id": "ES2002a.D.words268",
+          "text": "selling",
+          "startMs": 509520.0,
+          "endMs": 509900.0
+        },
+        {
+          "id": "ES2002a.D.words269",
+          "text": "price",
+          "startMs": 509900.0,
+          "endMs": 510310.0
+        },
+        {
+          "id": "ES2002a.D.words270",
+          "text": "is",
+          "startMs": 510310.0,
+          "endMs": 510840.0
+        },
+        {
+          "id": "ES2002a.D.words272",
+          "text": "is",
+          "startMs": 510840.0,
+          "endMs": 510950.0
+        },
+        {
+          "id": "ES2002a.D.words273",
+          "text": "that",
+          "startMs": 510950.0,
+          "endMs": 511100.0
+        },
+        {
+          "id": "ES2002a.D.words274",
+          "text": "wholesale",
+          "startMs": 511100.0,
+          "endMs": 511650.0
+        },
+        {
+          "id": "ES2002a.D.words275",
+          "text": "or",
+          "startMs": 511650.0,
+          "endMs": 511710.0
+        },
+        {
+          "id": "ES2002a.D.words276",
+          "text": "retail",
+          "startMs": 511710.0,
+          "endMs": 513060.0
+        }
+      ],
+      "overlapWords": [],
+      "boundaryReviewed": false,
+      "checks": [
+        {
+          "id": "sales-level",
+          "category": "domain-terms",
+          "pattern": "\\bwholesale or retail\\b"
+        }
+      ],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bwholesale or retail\\b",
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited",
+      "preRollMs": 300
+    },
+    {
+      "id": "ami-d-181",
+      "speaker": "D",
+      "split": "held-out",
+      "kind": "question",
+      "actId": "ES2002a.D.dialog-act.dharshi.181",
+      "sourceStartMs": 1060990.0,
+      "sourceEndMs": 1067540.0,
+      "expectedText": "are we at ma right now on the assumption that our television remote control may have features which go beyond the television",
+      "words": [
+        {
+          "id": "ES2002a.D.words1155",
+          "text": "are",
+          "startMs": 1060990.0,
+          "endMs": 1061100.0
+        },
+        {
+          "id": "ES2002a.D.words1156",
+          "text": "we",
+          "startMs": 1061100.0,
+          "endMs": 1061280.0
+        },
+        {
+          "id": "ES2002a.D.words1157",
+          "text": "at",
+          "startMs": 1061280.0,
+          "endMs": 1061400.0
+        },
+        {
+          "id": "ES2002a.D.words1158",
+          "text": "ma",
+          "startMs": 1061400.0,
+          "endMs": 1061590.0
+        },
+        {
+          "id": "ES2002a.D.words1159",
+          "text": "right",
+          "startMs": 1061590.0,
+          "endMs": 1061760.0
+        },
+        {
+          "id": "ES2002a.D.words1160",
+          "text": "now",
+          "startMs": 1061760.0,
+          "endMs": 1061870.0
+        },
+        {
+          "id": "ES2002a.D.words1161",
+          "text": "on",
+          "startMs": 1061870.0,
+          "endMs": 1061980.0
+        },
+        {
+          "id": "ES2002a.D.words1162",
+          "text": "the",
+          "startMs": 1061980.0,
+          "endMs": 1062060.0
+        },
+        {
+          "id": "ES2002a.D.words1163",
+          "text": "assumption",
+          "startMs": 1062060.0,
+          "endMs": 1062570.0
+        },
+        {
+          "id": "ES2002a.D.words1164",
+          "text": "that",
+          "startMs": 1062570.0,
+          "endMs": 1062730.0
+        },
+        {
+          "id": "ES2002a.D.words1165",
+          "text": "our",
+          "startMs": 1062730.0,
+          "endMs": 1062810.0
+        },
+        {
+          "id": "ES2002a.D.words1166",
+          "text": "television",
+          "startMs": 1062810.0,
+          "endMs": 1063320.0
+        },
+        {
+          "id": "ES2002a.D.words1167",
+          "text": "remote",
+          "startMs": 1063320.0,
+          "endMs": 1063660.0
+        },
+        {
+          "id": "ES2002a.D.words1168",
+          "text": "control",
+          "startMs": 1063660.0,
+          "endMs": 1064420.0
+        },
+        {
+          "id": "ES2002a.D.words1169",
+          "text": "may",
+          "startMs": 1064420.0,
+          "endMs": 1064750.0
+        },
+        {
+          "id": "ES2002a.D.words1170",
+          "text": "have",
+          "startMs": 1064750.0,
+          "endMs": 1065070.0
+        },
+        {
+          "id": "ES2002a.D.words1171",
+          "text": "features",
+          "startMs": 1065070.0,
+          "endMs": 1065540.0
+        },
+        {
+          "id": "ES2002a.D.words1172",
+          "text": "which",
+          "startMs": 1065540.0,
+          "endMs": 1065740.0
+        },
+        {
+          "id": "ES2002a.D.words1173",
+          "text": "go",
+          "startMs": 1065740.0,
+          "endMs": 1065910.0
+        },
+        {
+          "id": "ES2002a.D.words1174",
+          "text": "beyond",
+          "startMs": 1065910.0,
+          "endMs": 1066210.0
+        },
+        {
+          "id": "ES2002a.D.words1175",
+          "text": "the",
+          "startMs": 1066210.0,
+          "endMs": 1066270.0
+        },
+        {
+          "id": "ES2002a.D.words1176",
+          "text": "television",
+          "startMs": 1066270.0,
+          "endMs": 1067540.0
+        }
+      ],
+      "overlapWords": [],
+      "boundaryReviewed": false,
+      "checks": [
+        {
+          "id": "tentative-features",
+          "category": "modality",
+          "pattern": "\\bmay have features\\b"
+        },
+        {
+          "id": "beyond-tv",
+          "category": "domain-terms",
+          "pattern": "\\bbeyond the television\\b"
+        }
+      ],
+      "forbidden": [],
+      "latencyAnchorPattern": "\\bbeyond the television\\b",
+      "referenceTimingQuality": "corpus-forced-alignment-not-audited",
+      "preRollMs": 300
+    }
+  ]
+}

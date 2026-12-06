@@ -4,7 +4,7 @@ On-device macOS meeting transcription and stable question cards
 
 | Field | Value |
 | --- | --- |
-| Implementation milestone | 0.6.0 — evaluated recognition fidelity and critical-word review |
+| Implementation milestone | 0.7.0 — human speech fidelity and latency benchmark |
 | Prepared | 6 December 2026 |
 | Status | Capture, local English transcription, and heuristic question cards implemented; qualification scope reported separately |
 | Product name | Interview Question Assistant, working name |
@@ -40,14 +40,14 @@ For a local packaged app:
 
 ```sh
 npm run package
-open "dist/v0.6.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.7.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development. It is not a Developer ID signed/notarized release. Do not bypass Gatekeeper or change privacy settings to make a release appear qualified. Configure `IQA_SIGN_IDENTITY` for Developer ID signing; notarization and clean-machine distribution tests remain separate release steps.
 
 ## Use it
 
-1. Open the version 0.6.0 app. If the English model is not ready, click **Prepare free English model**. Apple manages the model assets; the first setup may require an Internet download.
+1. Open the version 0.7.0 app. If the English model is not ready, click **Prepare free English model**. Apple manages the model assets; the first setup may require an Internet download.
 2. Open your meeting, play remote audio, and refresh sources. Select the meeting's audio-producing processes or explicitly select the broader system-audio scope.
 3. Leave **Live English transcript on this Mac** enabled and press **Start listening**. Allow system-audio access if macOS asks.
 4. Choose **Accuracy first** or **Faster captions** before Start. Accuracy first can take longer. Read **What they asked** after a pause. A clear question/answer boundary can settle the preceding finalized question without waiting for silence. Otherwise the default is one second of quiet plus finalized recognition. Change the pause to suit the speaker. The previous card stays visible while new wording is collected.
@@ -94,7 +94,7 @@ The installed companion uses Electron/React/TypeScript for its interface and a S
 
 One OS means one supported operating system for the first release, not one meeting platform. The macOS release must be verified against Zoom desktop for Mac, Teams desktop for Mac, and Google Meet in Chrome for Mac. Additional clients are supported only after testing.
 
-macOS is confirmed. Version 0.6.0 uses free on-device English transcription on macOS 26+ and tests Apple Silicon/macOS 26.3. Capture-only mode retains the macOS 14.2 API floor. Additional OS versions, languages, hardware, latency, and corpus-accuracy targets require qualification.
+macOS is confirmed. Version 0.7.0 uses free on-device English transcription on macOS 26+ and tests Apple Silicon/macOS 26.3. Capture-only mode retains the macOS 14.2 API floor. Additional OS versions, languages, hardware, latency, and corpus-accuracy targets require qualification.
 
 The macOS plan includes system-audio permission handling, a signed and notarized app bundle with a bundled Swift helper, and tests for permission changes, Gatekeeper, output routing, and sleep/wake behavior. Windows support is outside the first release.
 
@@ -107,3 +107,7 @@ The first release supports question comprehension, original wording, recent ques
 The product is release-ready only when the packaged application passes the functional, fidelity, latency, recovery, privacy, and meeting compatibility gates in the test plan. Documentation completeness does not imply that those tests have passed.
 
 Requirements and test IDs remain stable as documents evolve. Changes to scope or thresholds require the product owner and technical lead to update the affected requirements, tests, and decisions together.
+
+## Human speech benchmark
+
+Version 0.7 adds a local, attributed AMI human-speech pilot and end-to-end fidelity/latency harness. See [realistic speech benchmark](docs/REALISTIC_SPEECH_BENCHMARK.md) for preparation, execution, timing contracts, coverage gaps and qualification requirements. Run `npm run benchmark:prepare`, `npm run package`, then `npm run benchmark:speech`. The 48-trial pilot completed; see [measured pilot findings](docs/BENCHMARK_PILOT_RESULTS.md). It does not qualify release accuracy or tail latency.
