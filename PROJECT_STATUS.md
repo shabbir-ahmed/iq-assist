@@ -4,7 +4,9 @@ Recorded 7 December 2026. This file is the repository handoff for maintainers an
 
 ## Current milestone
 
-Version **0.9.0** fixes the original benchmark misses in discourse-prefixed questions and short nominal-topic restarts. Classification accepts “I mean, do you think…” and “But selling price is, is that…” without removing or rewriting those words in cards. Prefixed answers/reported questions and narrative temporal clauses are rejected, while constraints and source links are preserved. See [natural extraction evidence](docs/NATURAL_QUESTION_EXTRACTION.md).
+Version **0.10.0** adds conservative context-aware follow-up cards. A recent finalized automatic direct question can support explicitly question-marked prompts such as “Your role?” or “You built the API?”. Contextual cards are separate, source-linked and always provisional with an intent-uncertainty warning. Context expires after 15 seconds; manual/inferred cards do not establish or chain it. Topic changes, new pending requests and Reset invalidate stale context. Unfinished group introductions and prompts without explicit question punctuation remain manual. See [policy and validation](docs/CONTEXTUAL_PROMPTS.md).
+
+Version **0.9.0** fixed the original benchmark misses in discourse-prefixed questions and short nominal-topic restarts. Classification accepts “I mean, do you think…” and “But selling price is, is that…” without removing or rewriting those words in cards. Prefixed answers/reported questions and narrative temporal clauses are rejected, while constraints and source links are preserved. See [natural extraction evidence](docs/NATURAL_QUESTION_EXTRACTION.md).
 
 The prior **0.8.0** milestone separated Live session, Audio setup and Diagnostics, added the searchable draft process picker and kept Start/Stop visible. Those controls and the free local recognition configuration are unchanged by v0.9.
 
@@ -13,6 +15,15 @@ The prior **0.7.0** human-speech benchmark baseline is commit `37af5018a3d09771b
 The app implements explicit Start/Stop, selected-process or system-output capture, local English streaming transcription with interim/final text, original-wording question cards, manual capture, source-linked context and critical-word review. The default remains **Accuracy first**. Semantic summarization, answer generation and speaker diarization are not implemented.
 
 The implementation uses Electron/React/TypeScript, a Swift/CoreAudio helper and a bounded C PCM ring. It uses Apple's free on-device speech model; no paid transcription provider or API key is required. Live transcription targets macOS 26+ on Apple silicon; the reference environment is macOS 26.3 arm64. Capture-only has a macOS 14.2 API floor, not a fully tested support matrix.
+
+## Recorded v0.10 context evidence
+
+- Typechecking and **161 unit tests** passed, including 32 labeled synthetic policy cases and lifecycle/source-integrity regressions.
+- Packaged speech checks before final lifecycle review exercised both new paths through actual selected-process capture and Apple local ASR: “Your role?” and “You used a cue, right?” became separate provisional cards with warnings. The ASR “queue” → “cue” substitution was preserved. The unfinished group introduction stayed manual; clean Stop took approximately 14 ms in that synthetic run. All four packaged context checks passed again on the final lifecycle-reviewed artifact; reports are linked in the policy document.
+- Fresh annotation-selected ES2004a text: **1/2 question targets had card-source coverage; 1/8 statement controls also had card-source coverage**, identical to v0.9. No contextual rule fired. These are target-source-slice inclusion counts, not strict wording matches or live-ASR results. Only two question acts met the frozen eligibility rules; all ten selected targets remain in the report.
+- The human selection froze both classifier files before evaluation. Subsequent review fixed stale-anchor invalidation; final-source reanalysis is explicitly **post-freeze regression** evidence, with identical counts. Neither references nor selection hashes were rebound. No broader accuracy improvement is demonstrated.
+- Final packaged context, rapid-conversation and multipart/manual-capture qualifications passed; all three reports match the final artifact hashes. Native meter/ring/concurrency/source-discovery and invalid-Start cleanup checks passed. See the [policy evidence](docs/CONTEXTUAL_PROMPTS.md) for report paths and reproduction.
+- Earlier saved-ASR regressions remain **17/18 matching questions, 0 false cards on 30 controls**. Isolated ES2003a confirmation prompts still have **0/4 matches, 0 false cards on 8 controls**, because the missing context is not fabricated.
 
 ## Recorded v0.9 extraction evidence
 
@@ -46,11 +57,11 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Define and validate safe handling of declarative and elliptical question prompts using context.** The independent examples “Your role is?” and “And lastly we have” show that source question intent can be broader than a complete grammatical question. Preserve manual fallback and avoid promoting unfinished statements into automatic cards. Establish the desired behavior and context labels before broadening the grammar.
+**Validate the context policy on realistic human exchanges through live local ASR.** Build independently selected, context-preserving public/consented recordings with question/statement labels and reviewed boundaries before recognition. Measure false inferred prompts, explicit-question punctuation availability, target source-slice integrity and missed prompts. Retain manual fallback and uncertainty; do not relax the punctuation requirement from a few observed misses.
 
-Use fresh independently selected contextual human examples for any new held-out comparison. Original ES2002a misses are now extraction regressions; if ES2003a failures guide the next fix, those also become regressions. Do not relabel them as unseen evaluation data.
+The ES2004a annotated-text check exposes an existing statement-contamination path in both v0.9 and v0.10: an unpunctuated “discuss…” clause can absorb later statements. If addressed next, make those reviewed cases regressions and obtain fresh independent controls. Annotated dialogue-act chunks are not actual ASR events or a live meeting qualification.
 
-Recognition omissions (“as well”) and critical named-term errors (“Planet of the Apes,” “buttons” → “balance”) remain separate fidelity work. Keep recognized words unchanged; do not guess replacements or feed benchmark references into production inference.
+Original ES2002a/ES2003a misses, authored context fixtures and inspected ES2004a outcomes are now reviewed evidence. Do not relabel them as unseen evaluation data. Recognition omissions (“as well”) and named-term errors remain separate fidelity work; keep recognized words unchanged.
 
 ## Working constraints
 

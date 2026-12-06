@@ -1,6 +1,6 @@
 {
 	"name": "interview-question-assistant",
-	"version": "0.9.0",
+	"version": "0.10.0",
 	"private": true,
 	"description": "Free, on-device macOS meeting transcription and stable interview question cards.",
 	"main": "build/main.cjs",
@@ -23,7 +23,9 @@
 		"test:benchmark-audio": "python3 -m unittest discover -s tests -p \"benchmark_audio_test.py\"",
 		"benchmark:rescore": "node --import tsx scripts/rescore-speech-benchmark.mjs",
 		"qualify:navigation": "node scripts/qualify-navigation.mjs",
-		"evaluate:extraction": "node --import tsx scripts/replay-question-extraction.mjs"
+		"evaluate:extraction": "node --import tsx scripts/replay-question-extraction.mjs",
+		"qualify:context": "node scripts/qualify-context.mjs",
+		"evaluate:context": "node --import tsx scripts/evaluate-context-prompts.mjs"
 	},
 	"engines": {
 		"node": ">=22.12.0"

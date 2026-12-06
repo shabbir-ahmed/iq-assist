@@ -1,13 +1,13 @@
 # Contributing
 
-Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The highest-priority task is fixing natural question-extraction misses while preserving original wording and avoiding false cards from answers or statements.
+Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The current priority is validating context-aware prompts on human exchanges while preserving original wording, uncertainty and manual fallback. See [the context policy](docs/CONTEXTUAL_PROMPTS.md).
 
 ## Development workflow
 
 Fork the repository if you do not have write access, clone your fork, and create a focused branch:
 
 ```sh
-git switch -c fix/natural-question-extraction
+git switch -c feature/context-aware-prompts
 nvm use
 npm ci
 npm run build
@@ -24,7 +24,7 @@ Keep changes scoped to a concrete problem. Include a short reproduction, expecte
 | Documentation/metadata only | Check local links, shell examples, metadata consistency and claims against recorded evidence |
 | TypeScript or pure turn logic | `npm run typecheck` and `npm test` |
 | Native capture/helper behavior | `npm run build`, `npm run test:native`, package and relevant real capture qualification |
-| Question turns or conversation boundaries | Unit checks, `npm run package`, `npm run qualify:questions`, `npm run qualify:rapid` |
+| Question turns or conversation boundaries | Unit checks, `npm run package`, `npm run qualify:questions`, `npm run qualify:rapid`, `npm run qualify:context` |
 | Recognition or critical-word review | Unit checks, package, `npm run qualify:fidelity`, relevant `npm run evaluate:fidelity` / human benchmark comparison |
 | Benchmark preparation/scoring/timing | Unit checks, `npm run test:benchmark-audio`, source/hash verification and a packaged benchmark smoke run |
 | Broad capture/transcription changes | Relevant commands above plus `npm run qualify` / `npm run qualify:transcription`; assess the affected client/device cases |

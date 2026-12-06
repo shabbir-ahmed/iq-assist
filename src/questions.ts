@@ -1,7 +1,13 @@
+import { contextPromptKind, PROMPT_CONTEXT_MS, CONTEXT_WARNING, type ContextPromptKind } from "./prompt-context";
 import { reviewRecognition } from "./recognition";
 import { cloneSegment, type TranscriptSegment } from "./transcript";
 
+interface PromptContext {
+	anchorCardId: string;
+	kind: ContextPromptKind;
+}
 export interface QuestionCard {
+	promptContext?: PromptContext;
 	id: string;
 	revision: number;
 	text: string;
@@ -34,6 +40,8 @@ export interface QuestionSnapshot {
 	updatingCurrent: boolean;
 }
 interface Candidate {
+	manualOrigin?: boolean;
+	promptContext?: PromptContext;
 	parts: Fragment[];
 	cardId?: string;
 	dirty: boolean;
@@ -226,6 +234,7 @@ export function clauses(source: TranscriptSegment): Fragment[] {
 function cloneCard(card: QuestionCard): QuestionCard {
 	return {
 		...card,
+		promptContext: card.promptContext ? { ...card.promptContext } : undefined,
 		warnings: [...card.warnings],
 		sourceSlices: card.sourceSlices.map((slice) => ({ ...slice })),
 		sourceSegments: card.sourceSegments.map(cloneSegment),
@@ -239,6 +248,7 @@ export class QuestionTurns {
 	private sequence = 0;
 	private cards: QuestionCard[] = [];
 	private candidate?: Candidate;
+	private promptAnchor?: QuestionCard;
 	private closedThroughMs = -1;
 	private drafts: TranscriptSegment[] = [];
 	private pendingClause: Fragment[] = [];
@@ -262,6 +272,7 @@ export class QuestionTurns {
 		this.sequence = 0;
 		this.cards = [];
 		this.candidate = undefined;
+		this.promptAnchor = undefined;
 		this.closedThroughMs = -1;
 		this.drafts = [];
 		this.pendingClause = [];
@@ -446,15 +457,18 @@ export class QuestionTurns {
 		parts: Fragment[] = [fragment],
 	): void {
 		const current = this.candidate;
+		if (SWITCH.test(fragment.text.trim())) this.promptAnchor = undefined;
+		const promptContext = this.contextFor(fragment);
+		if (promptContext) this.promptAnchor = undefined;
 		if (!meaningful(fragment.text)) {
 			if (current && this.questionComplete(current)) this.closeQuestion();
 			return;
 		}
-		const asks = questionLike(fragment.text);
+		const asks = !!promptContext || questionLike(fragment.text);
 		if (current?.parts.length) {
-			const currentAsks = questionLike(this.text(current));
+			const currentAsks = !!current.promptContext || questionLike(this.text(current));
 			const related =
-				currentAsks && this.isContinuation(fragment, current);
+				currentAsks && !promptContext && this.isContinuation(fragment, current);
 			if (asks && !related) {
 				if (currentAsks && complete(this.text(current)))
 					this.closeQuestion();
@@ -484,8 +498,12 @@ export class QuestionTurns {
 				this.beginNext(this.end(current));
 			}
 		}
+		// Closing the previous question above may have armed it. A topic switch,
+		// a new direct request or a consumed contextual prompt must disarm it again.
+		if (promptContext || SWITCH.test(fragment.text.trim()) || questionLike(fragment.text))
+			this.promptAnchor = undefined;
 		if (!this.candidate)
-			this.candidate = { parts: [], dirty: true, overflow: false };
+			this.candidate = { parts: [], dirty: true, overflow: false, promptContext };
 		const candidate = this.candidate;
 		if (candidate.overflow) return;
 		const revised = [...candidate.parts, ...parts];
@@ -509,11 +527,24 @@ export class QuestionTurns {
 		candidate.parts = revised;
 		candidate.dirty = true;
 	}
+	private contextFor(fragment: Fragment): PromptContext | undefined {
+		const anchor = this.promptAnchor;
+		if (!anchor || SWITCH.test(fragment.text.trim())) return undefined;
+		const kind = contextPromptKind(intentText(fragment.text));
+		if (!kind) return undefined;
+		const last = anchor.sourceSlices.at(-1);
+		const sameSource = last?.sourceId === fragment.source.id;
+		const ordered = sameSource
+			? last!.endOffset <= fragment.offset &&
+				fragment.source.endMs - fragment.source.startMs <= PROMPT_CONTEXT_MS
+			: fragment.startMs >= anchor.endMs && fragment.startMs - anchor.endMs <= PROMPT_CONTEXT_MS;
+		return ordered ? { anchorCardId: anchor.id, kind } : undefined;
+	}
 	private questionComplete(candidate: Candidate): boolean {
 		return (
 			candidate.parts.length > 0 &&
 			candidate.parts.every((p) => p.final) &&
-			questionLike(this.text(candidate)) &&
+			(!!candidate.promptContext || questionLike(this.text(candidate))) &&
 			complete(this.text(candidate)) &&
 			!candidate.overflow
 		);
@@ -678,6 +709,7 @@ export class QuestionTurns {
 		return this.endParts(candidate.parts);
 	}
 	private isContinuation(part: Fragment, current: Candidate): boolean {
+		if (current.promptContext) return false;
 		const raw = part.text.trim();
         const text = intentText(raw);
 		if (part.startMs - this.end(current) > 5000 || SWITCH.test(raw))
@@ -783,7 +815,7 @@ export class QuestionTurns {
 				"A pause was detected; waiting for stable transcript wording. You can capture the tentative text now.";
 			return;
 		}
-		if (!questionLike(text)) {
+		if (!candidate.promptContext && !questionLike(text)) {
 			this.phase = "incomplete";
 			this.message =
 				"No clear question detected. Manual capture can be used for ambiguous wording.";
@@ -813,7 +845,9 @@ export class QuestionTurns {
 		if (!candidate || !meaningful(this.text(candidate))) return undefined;
 		if (!candidate.dirty && candidate.cardId)
 			return this.cards.find((card) => card.id === candidate.cardId);
+		if (capturedBy === "manual") candidate.manualOrigin = true;
 		const warnings: string[] = [];
+		if (candidate.promptContext) warnings.push(CONTEXT_WARNING);
 		if (candidate.parts.some((part) => !part.final))
 			warnings.push("Contains tentative transcript wording.");
 		if (!complete(this.text(candidate)))
@@ -822,13 +856,14 @@ export class QuestionTurns {
 			warnings.push(
 				"Turn exceeded the buffer; available wording is incomplete.",
 			);
-		if (!questionLike(this.text(candidate)))
+		if (!candidate.promptContext && !questionLike(this.text(candidate)))
 			warnings.push("Captured manually; question intent is uncertain.");
 		if (this.stalled) warnings.push("Audio timing was interrupted.");
 		const existing = candidate.cardId
 			? this.cards.find((card) => card.id === candidate.cardId)
 			: undefined;
 		const card: QuestionCard = {
+			promptContext: candidate.promptContext ? { ...candidate.promptContext } : undefined,
 			id: candidate.cardId ?? `${this.generation}:${++this.sequence}`,
 			revision: existing ? existing.revision + 1 : 1,
 			text: this.text(candidate),
@@ -867,6 +902,9 @@ export class QuestionTurns {
 					(b.sourceSlices[0]?.startOffset ?? 0),
 		);
 		if (this.cards.length > 50) this.cards.shift();
+		// Only a direct automatic finalized question arms context; manual/contextual cards do not chain.
+		this.promptAnchor = capturedBy === "automatic" && !candidate.manualOrigin && !candidate.promptContext &&
+			this.questionComplete(candidate) ? cloneCard(card) : undefined;
 		candidate.cardId = card.id;
 		candidate.dirty = false;
 		this.phase = "ready";
