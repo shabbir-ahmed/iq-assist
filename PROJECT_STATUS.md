@@ -2,6 +2,12 @@
 
 Recorded 7 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
 
+## Current evaluation status
+
+**Fresh human review recovery is awaiting suitable recordings.** The reference screen found zero fresh matching clause forms among 117,915 AMI acts (excluding previously used meetings), 70,083 Santa Barbara timed units and 23,759 DailyTalk utterances. This is a scoped data-coverage result, not a recovery rate or proof of absence. No fresh matched prompt/unfinished-statement evaluation has run.
+
+The [study protocol and recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) now define independent labels, paired controls, continuous completions, fixed post-reply actions and separate transient-hint/manual/automatic metrics. The evaluation-only runner records review transitions and verifies exact source binding. Typechecking and **221 tests** passed. One already-reviewed live-ASR instrumentation smoke completed with an automatic card, no review and clean/frozen Stop; it did not exercise live manual recovery. Production/native files and the existing `src/speech-benchmark.ts` edit remain unchanged. App version remains 0.11.0.
+
 ## Current milestone
 
 Version **0.11.0** adds source-bound review recovery for short follow-ups with missing question punctuation. An eligible recent direct anchor can surface a separate **Possible follow-up** panel; explicit **Capture this wording / ⌥⌘Enter** retrieves the saved source after a reply and creates a manual provisional card. Ambiguous unfinished statements can also create hints, so these hints do not automatically become question cards. Dismissal, expiry, new questions, Stop and stale-ID guards bound the feature. See [policy and qualification](docs/PUNCTUATION_RESILIENT_FOLLOWUPS.md).
@@ -78,7 +84,9 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Evaluate recovery hints on new human follow-ups and matched unfinished statements.** Measure which hints help recover the intended source after replies, how often statement fragments produce false hints, whether users capture the correct saved phrase, and how late completions should withdraw a hint. Include punctuation variation, identical-word ambiguity and capture/dismiss timing. Preserve explicit user confirmation, provisional status and original wording until evidence supports a different policy.
+**Collect eligible fresh human prompt/unfinished-statement pairs, then execute the prepared review study.** Obtain a public or consented recording with references, or record the six controlled pairs in the [recording plan](docs/templates/human-review-recording-plan.json). Keep scripted collection distinct from spontaneous exchanges. Verify actual wording, intent, context, completions and action times; freeze them before ASR. Run both local modes and report target recovery, transient false hints, action availability, wrong-source capture, uncertainty and late-completion withdrawal separately. Human acceptance/usefulness requires a participant study beyond blind scripted capture. Preserve explicit confirmation, provisional status and original wording.
+
+The study is **not complete**: the inspected inventories did not supply suitable new matched data. Do not substitute reviewed cases, synthetic speech or lexical near-matches for fresh human evidence.
 
 The known ES2003a miss, the 20 earlier ASR recordings and authored matched cases are regressions. They do not establish generalization. Automatic inference for “Any questions?” and “You're from?” remains outside the narrow automatic rules; review eligibility still requires an existing direct anchor. Physical visibility and word-end latency need controlled foreground testing and independently audited audible boundaries.
 
