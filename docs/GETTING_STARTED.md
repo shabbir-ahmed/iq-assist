@@ -1,6 +1,6 @@
 # Getting started on macOS
 
-This guide covers the v0.7 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
+This guide covers the v0.8 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
 
 ## 1. Prepare a development Mac
 
@@ -47,24 +47,26 @@ The app does not fall back to cloud recognition when the model is unavailable. C
 
 Use a controlled sample before an important meeting. Obtain participants' permission and follow the meeting's assistance rules.
 
-1. Open the meeting app and play remote audio. Open the assistant, click **Refresh sources**, and select the audio-producing processes for the app. Browsers can have helper processes and share audio across tabs.
-2. Alternatively choose **All system audio** explicitly, understanding that other apps and notifications can be included. Capture does not silently switch to this broader scope when a selected source stops.
-3. Enable **Live English transcript on this Mac** and choose **Accuracy first** or **Faster captions** before Start. Accuracy first is the current default and can finalize text later.
-4. Press **Start listening**. Use **Open privacy settings** if needed and grant system-audio access to the app as attributed by macOS. If macOS requests a restart after permission changes, restart the app and press Start again.
+1. Open the meeting app and play remote audio. Open **Audio setup** in the assistant and click **Selected audio processes**. In the modal, refresh/search, select the audio-producing processes and click **Apply processes**. Cancel or Escape discards draft changes without starting capture. Browsers can have helper processes and share audio across tabs.
+2. Alternatively choose **All system audio** in **Audio setup** explicitly, understanding that other apps and notifications can be included. Capture does not silently switch to this broader scope when a selected source stops.
+3. In **Audio setup**, enable **Live English transcript on this Mac** and choose **Accuracy first** or **Faster captions** before Start. Accuracy first is the current default and can finalize text later.
+4. Press **Start listening** in the persistent control bar. The app opens **Live session**. Use **Open privacy settings** if needed and grant system-audio access to the app as attributed by macOS. If macOS requests a restart after permission changes, restart the app and press Start again.
 5. Confirm that the signal meter responds to playback. A quiet meter can mean silence, the wrong process, a different meeting-output route or a permission issue; silence alone does not prove permission denial.
 6. Watch tentative text become finalized. Read **What they asked** after a likely completed turn. The default pause is one second; pauses and question intent are estimates, and recognition finalization can add delay.
 7. If a question is missed, use **Capture now** or **⌘Enter** while the app has focus. Review **Check wording**, highlighted critical content and **Original transcript**. Tentative wording may remain unfinished when stopped.
-8. Press **Stop listening**. Existing text remains in memory. Clear transcript and cards after Stop when needed; a new Start begins a fresh transcript/history. Closing the app ends the session.
+8. Press **Stop listening** from any view using the persistent control bar. Existing text remains in memory. Clear transcript and cards after Stop when needed; a new Start begins a fresh transcript/history. Closing the app ends the session.
 
 Selected-process capture is not speaker identification. Remote participants are not reliably distinguished, and semantic summaries or generated answers are not implemented. The app does not open a microphone stream for meeting-output capture. Browser tabs, shared output paths, music and background sounds can affect the transcript and turn grouping.
 
 Zoom, Google Meet and Microsoft Teams are intended capture targets; the full live-client/audio-device matrix still needs qualification. Verify your own client and route rather than assuming every combination is supported.
 
+For an optional signal check, open **Diagnostics** and use the generated test tone. Its playback notice remains visible when changing views, with an explicit Stop test tone control. Audio-source and recognition changes require stopping capture first. The picker uses draft choices: Apply commits them, while Cancel/Escape preserves the applied selection.
+
 ## 5. Package locally
 
 ```sh
 npm run package
-open "dist/v0.7.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.8.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development, not a qualified public installer. Developer ID signing uses the existing `IQA_SIGN_IDENTITY` build option; notarization and clean-machine distribution checks are separate release work. Do not disable Gatekeeper or reset macOS privacy databases to make a local build appear qualified.

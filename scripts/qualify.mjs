@@ -1,3 +1,4 @@
+import {chooseProcess} from "./desktop-test.mjs";
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -10,7 +11,7 @@ import { readFileSync } from "node:fs";
 const root = process.cwd();
 const bundle = path.join(
 	root,
-	"dist/v0.7.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app",
+	"dist/v0.8.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app",
 );
 const executable = path.join(
 	bundle,
@@ -210,9 +211,11 @@ try {
 		10000,
 		"UI did not load",
 	);
+	await evaluate('document.querySelector("[data-testid=nav-audio]").click()');
 	await evaluate(
 		'if (document.querySelector("[data-testid=enable-transcription]")?.checked) document.querySelector("[data-testid=enable-transcription]").click()',
 	);
+	await evaluate('document.querySelector("[data-testid=nav-session]").click()');
 	const initialInventory = await inventory();
 	assert.equal((await state()).phase, "idle");
 	assert.equal(await evaluate("typeof window.require"), "undefined");
@@ -224,20 +227,7 @@ try {
 	);
 
 	const audible = await tone();
-	await evaluate(
-		'Array.from(document.querySelectorAll("button")).find(b => b.textContent === "Refresh sources").click()',
-	);
-	await deadline(
-		() =>
-			evaluate(
-				`Boolean(document.querySelector('[data-source-id="${audible.source.id}"]'))`,
-			),
-		5000,
-		"Tone source not listed",
-	);
-	await evaluate(
-		`document.querySelector('[data-source-id="${audible.source.id}"] input').click()`,
-	);
+	await chooseProcess({evaluate}, audible.source);
 	await deadline(
 		() =>
 			evaluate('!document.querySelector("[data-testid=start]").disabled'),

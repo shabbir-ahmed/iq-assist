@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { openDesktop, waitFor } from "./desktop-test.mjs";
+import { openDesktop, waitFor, chooseProcess, setRecognitionMode } from "./desktop-test.mjs";
 const require = createRequire(import.meta.url);
 const { scoreFidelity } = require("../src/fidelity-score.ts");
 const root = process.cwd(),
@@ -113,24 +113,8 @@ try {
 			10000,
 			"Fixture source unavailable",
 		);
-		// Exercise both priority choices through the actual packaged form.
-		await evaluate(
-			`document.querySelector('[data-testid=recognition-mode]').value=${JSON.stringify(mode)};document.querySelector('[data-testid=recognition-mode]').dispatchEvent(new Event('change',{bubbles:true}))`,
-		);
-		await evaluate(
-			'Array.from(document.querySelectorAll("button")).find(b=>b.textContent==="Refresh sources").click()',
-		);
-		await waitFor(
-			() =>
-				evaluate(
-					`Boolean(document.querySelector('[data-source-id="${source.id}"] input'))`,
-				),
-			5000,
-			"Fixture source not rendered",
-		);
-		await evaluate(
-			`(()=>{for (const input of document.querySelectorAll('[data-source-id] input:checked')) { if(input.closest('[data-source-id]').getAttribute('data-source-id') !== '${source.id}') input.click(); } const input=document.querySelector('[data-source-id="${source.id}"] input'); if(!input.checked) input.click();})()`,
-		);
+		await setRecognitionMode({evaluate}, mode);
+		await chooseProcess({evaluate}, source);
 		await waitFor(
 			() =>
 				evaluate(
@@ -248,7 +232,7 @@ try {
 			);
 		}
 		await evaluate(
-			'document.querySelector("[data-testid=question-stop]").click()',
+			'document.querySelector("[data-testid=stop]").click()',
 		);
 		const stopped = await waitFor(
 			async () => {

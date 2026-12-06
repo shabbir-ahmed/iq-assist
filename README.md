@@ -21,7 +21,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.7.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.8.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 ## Requirements and installation
 
@@ -47,13 +47,15 @@ If you do not use nvm, select a compatible Node.js version before running npm. `
 
 ## Use the app
 
-1. Open the meeting and play remote audio. Click **Refresh sources** and select the audio-producing processes. A browser process can include other tabs.
-2. Enable **Live English transcript on this Mac**. Prepare the free English model if prompted, then choose the recognition mode **before** Start.
-3. Press **Start listening** and grant system-audio permission if macOS requests it. Verify that the audio meter responds.
+1. Open **Audio setup**. Click **Selected audio processes** to open the picker, refresh/search, select the audio-producing processes, and click **Apply processes**. A browser process can include other tabs. Applying does not start capture.
+2. In **Audio setup**, enable **Live English transcript on this Mac**. Prepare the free English model if prompted, then choose the recognition mode **before** Start.
+3. Press **Start listening** in the persistent control bar to open **Live session**, and grant system-audio permission if macOS requests it. Verify that the audio meter responds.
 4. Read **What they asked** after a likely completed turn. Check uncertain wording against **Original transcript**. Use **Capture now** if detection misses a question.
-5. Press **Stop listening**. Text stays in memory until cleared, replaced by a new session or the app exits. Clear transcript and cards after Stop if needed.
+5. Press **Stop listening** in the control bar from any view. Text stays in memory until cleared, replaced by a new session or the app exits. Clear transcript and cards after Stop if needed.
 
 The design targets meeting-output audio from Zoom, Google Meet, Microsoft Teams and similar apps. Capture is based on audio processes, not meeting-provider integrations. **The full live-client/device matrix remains unqualified**, so these targets are not a universal compatibility claim.
+
+The sidebar separates **Live session**, **Audio setup** and **Diagnostics**. The test tone lives in Diagnostics; its playback notice and Stop test tone control remain visible across views. Source and recognition settings are locked until listening stops. See [navigation and source picker](docs/NAVIGATION_AND_SOURCE_PICKER.md).
 
 ## Local processing and privacy
 
@@ -81,6 +83,7 @@ npm run build
 npm run check
 npm run test:benchmark-audio
 npm run package
+npm run qualify:navigation
 npm run benchmark:prepare
 npm run benchmark:speech
 ```
