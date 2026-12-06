@@ -99,3 +99,7 @@ The evaluation source-freeze guard and selector overwrite guard were also checke
 ## Human-ASR follow-up validation
 
 The [continuous human exchange evaluation](CONTEXT_ASR_VALIDATION.md) subsequently completed 20 trials on this unchanged policy. The reviewed role prompt exercised the contextual path in both full-run modes, while an earlier smoke attempt lacked ASR question punctuation and remained manual (2/3 recordings overall). The fresh set matched 2/8 source-question trials, with no target contamination in eight controls, but supplied no unseen policy-eligible contextual successes. Production code was not tuned from these results; broad accuracy and visible latency remain unqualified.
+
+## v0.11 missing-punctuation recovery
+
+The explicit-question automatic rules above remain distinct from the new [possible-follow-up review policy](PUNCTUATION_RESILIENT_FOLLOWUPS.md). Punctuation-free bounded wording can be offered for explicit source-bound capture; it remains separate from automatic question cards. Matched unfinished statements can also trigger a hint.

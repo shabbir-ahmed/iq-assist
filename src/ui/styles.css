@@ -500,3 +500,9 @@ mark {
     .bar-actions .badge { font-size: 10px; padding: 6px 8px; }
     .page-heading h1 { font-size: 26px; }
 }
+
+.follow-up-review { border: 1px solid #d6be7c; background: #fffaf0; border-radius: 12px; padding: 16px; margin: 16px 0; }
+.follow-up-review h3 { font-size: 14px; color: #67521c; margin: 0 0 8px; }
+.follow-up-review .review-wording { font-size: 20px; line-height: 1.5; overflow-wrap: anywhere; color: #283e34; }
+.follow-up-review details { font-size: 12px; color: #53695f; overflow-wrap: anywhere; }
+.follow-up-review .controls { flex-wrap: wrap; }

@@ -68,6 +68,8 @@ export interface CaptureAPI {
 	prepareSpeech(): Promise<SpeechSupport>;
 	clearTranscript(): Promise<CaptureState>;
 	captureQuestion(): Promise<CaptureState>;
+	captureFollowUpReview(id: string): Promise<CaptureState>;
+	dismissFollowUpReview(id: string): Promise<CaptureState>;
 	setQuestionPause(milliseconds: number): Promise<CaptureState>;
 	subscribe(callback: (state: CaptureState) => void): () => void;
 }

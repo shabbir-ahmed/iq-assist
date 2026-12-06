@@ -1,4 +1,4 @@
-import { contextPromptKind, PROMPT_CONTEXT_MS, CONTEXT_WARNING, type ContextPromptKind } from "./prompt-context";
+import { contextPromptKind, PROMPT_CONTEXT_MS, CONTEXT_WARNING, type ContextPromptKind, followUpReviewShape, FOLLOW_UP_REVIEW_MS, FOLLOW_UP_REVIEW_WARNING } from "./prompt-context";
 import { reviewRecognition } from "./recognition";
 import { cloneSegment, type TranscriptSegment } from "./transcript";
 
@@ -23,7 +23,14 @@ export interface QuestionCard {
 	capturedBy: "automatic" | "manual";
 	warnings: string[];
 }
+export interface FollowUpReview extends Pick<QuestionCard, "text" | "sourceSegments" | "sourceSlices" | "startMs" | "endMs"> {
+	id: string;
+	anchorCardId: string;
+	reason: string;
+}
 export interface QuestionSnapshot {
+	followUpReview?: FollowUpReview;
+	canCaptureFollowUp: boolean;
 	phase:
 		| "idle"
 		| "collecting"
@@ -40,6 +47,7 @@ export interface QuestionSnapshot {
 	updatingCurrent: boolean;
 }
 interface Candidate {
+	reviewOnly?: boolean;
 	manualOrigin?: boolean;
 	promptContext?: PromptContext;
 	parts: Fragment[];
@@ -249,6 +257,9 @@ export class QuestionTurns {
 	private cards: QuestionCard[] = [];
 	private candidate?: Candidate;
 	private promptAnchor?: QuestionCard;
+	private followUp?: { id: string; anchorCardId: string; candidate: Candidate; visible: boolean; boundary: boolean; expiresAtMs: number };
+	private reviewSequence = 0;
+	private acceptedReview?: { id: string; cardId: string };
 	private closedThroughMs = -1;
 	private drafts: TranscriptSegment[] = [];
 	private pendingClause: Fragment[] = [];
@@ -273,6 +284,9 @@ export class QuestionTurns {
 		this.cards = [];
 		this.candidate = undefined;
 		this.promptAnchor = undefined;
+		this.followUp = undefined;
+		this.reviewSequence = 0;
+		this.acceptedReview = undefined;
 		this.closedThroughMs = -1;
 		this.drafts = [];
 		this.pendingClause = [];
@@ -433,6 +447,10 @@ export class QuestionTurns {
 	}
 	private queueClause(fragment: Fragment): void {
 		if (this.pendingOverflow) return;
+		if (this.pendingClause.length && (ANSWER.test(intentText(fragment.text)) || questionLike(fragment.text))) {
+			const pending = this.pendingFragment();
+			if (pending && this.reviewAnchorFor(pending)) this.flushClause();
+		}
 		const parts = [...this.pendingClause, fragment];
 		if (
 			parts.length > 200 ||
@@ -456,7 +474,19 @@ export class QuestionTurns {
 		fragment: Fragment,
 		parts: Fragment[] = [fragment],
 	): void {
-		const current = this.candidate;
+		let current = this.candidate;
+		const core = intentText(fragment.text);
+		if (SWITCH.test(fragment.text.trim()) || questionLike(fragment.text)) this.followUp = undefined;
+		if (this.followUp && meaningful(fragment.text)) {
+			const repair = /^(?:I mean|sorry|rather|actually|that is)\b/i.test(fragment.text.trim());
+			if (!this.followUp.boundary && fragment.startMs - this.end(this.followUp.candidate) <= 3000 &&
+				(repair || !ANSWER.test(core))) this.followUp = undefined;
+			else if (ANSWER.test(core)) this.followUp.boundary = true;
+		}
+		if (current?.reviewOnly && meaningful(fragment.text)) {
+			this.beginNext(this.end(current)); current = undefined;
+		}
+		const reviewAnchor = this.reviewAnchorFor(fragment);
 		if (SWITCH.test(fragment.text.trim())) this.promptAnchor = undefined;
 		const promptContext = this.contextFor(fragment);
 		if (promptContext) this.promptAnchor = undefined;
@@ -464,11 +494,11 @@ export class QuestionTurns {
 			if (current && this.questionComplete(current)) this.closeQuestion();
 			return;
 		}
-		const asks = !!promptContext || questionLike(fragment.text);
+		const asks = !!promptContext || !!reviewAnchor || questionLike(fragment.text);
 		if (current?.parts.length) {
 			const currentAsks = !!current.promptContext || questionLike(this.text(current));
 			const related =
-				currentAsks && !promptContext && this.isContinuation(fragment, current);
+				currentAsks && !promptContext && !reviewAnchor && this.isContinuation(fragment, current);
 			if (asks && !related) {
 				if (currentAsks && complete(this.text(current)))
 					this.closeQuestion();
@@ -500,10 +530,10 @@ export class QuestionTurns {
 		}
 		// Closing the previous question above may have armed it. A topic switch,
 		// a new direct request or a consumed contextual prompt must disarm it again.
-		if (promptContext || SWITCH.test(fragment.text.trim()) || questionLike(fragment.text))
+		if (promptContext || reviewAnchor || SWITCH.test(fragment.text.trim()) || questionLike(fragment.text))
 			this.promptAnchor = undefined;
 		if (!this.candidate)
-			this.candidate = { parts: [], dirty: true, overflow: false, promptContext };
+			this.candidate = { parts: [], dirty: true, overflow: false, promptContext, reviewOnly: !!reviewAnchor };
 		const candidate = this.candidate;
 		if (candidate.overflow) return;
 		const revised = [...candidate.parts, ...parts];
@@ -526,23 +556,77 @@ export class QuestionTurns {
 		}
 		candidate.parts = revised;
 		candidate.dirty = true;
+		if (reviewAnchor) this.followUp = {
+			id: `review:${this.generation}:${++this.reviewSequence}`, anchorCardId: reviewAnchor.id,
+			candidate, visible: false, boundary: false,
+			expiresAtMs: Math.max(this.audioMs, this.end(candidate)) + FOLLOW_UP_REVIEW_MS,
+		};
 	}
-	private contextFor(fragment: Fragment): PromptContext | undefined {
+	private orderedAnchor(fragment: Fragment): QuestionCard | undefined {
 		const anchor = this.promptAnchor;
 		if (!anchor || SWITCH.test(fragment.text.trim())) return undefined;
-		const kind = contextPromptKind(intentText(fragment.text));
-		if (!kind) return undefined;
 		const last = anchor.sourceSlices.at(-1);
-		const sameSource = last?.sourceId === fragment.source.id;
-		const ordered = sameSource
-			? last!.endOffset <= fragment.offset &&
-				fragment.source.endMs - fragment.source.startMs <= PROMPT_CONTEXT_MS
+		const ordered = last?.sourceId === fragment.source.id
+			? last.endOffset <= fragment.offset && fragment.source.endMs - fragment.source.startMs <= PROMPT_CONTEXT_MS
 			: fragment.startMs >= anchor.endMs && fragment.startMs - anchor.endMs <= PROMPT_CONTEXT_MS;
-		return ordered ? { anchorCardId: anchor.id, kind } : undefined;
+		return ordered ? anchor : undefined;
+	}
+	private contextFor(fragment: Fragment): PromptContext | undefined {
+		const anchor = this.orderedAnchor(fragment), kind = contextPromptKind(intentText(fragment.text));
+		return anchor && kind ? { anchorCardId: anchor.id, kind } : undefined;
+	}
+	private reviewAnchorFor(fragment: Fragment): QuestionCard | undefined {
+		return fragment.final && followUpReviewShape(intentText(fragment.text)) ? this.orderedAnchor(fragment) : undefined;
+	}
+	private pendingFragment(): Fragment | undefined {
+		const parts = this.pendingClause;
+		return parts.length ? { ...parts[0], text: parts.map(p => p.text).join(" "), endMs: this.endParts(parts) } : undefined;
+	}
+	private evaluateFollowUp(): void {
+		const review = this.followUp;
+		if (!review) return;
+		if (this.audioMs > review.expiresAtMs) { this.followUp = undefined; return; }
+		if (this.clockKnown && !this.stalled && (review.boundary ||
+			this.audioMs - Math.max(this.lastActiveMs, this.end(review.candidate)) >= Math.max(1800, this.pauseMs)))
+			review.visible = true;
+	}
+	private followUpSnapshot(): FollowUpReview | undefined {
+		const review = this.followUp;
+		if (!review?.visible) return undefined;
+		return { id: review.id, anchorCardId: review.anchorCardId,
+			text: this.text(review.candidate), startMs: review.candidate.parts[0].startMs, endMs: this.end(review.candidate),
+			reason: "Question punctuation is missing. This may be a follow-up or an unfinished statement. Check before capturing.",
+			sourceSegments: [...new Map(review.candidate.parts.map(p => [p.source.id, cloneSegment(p.source)])).values()],
+			sourceSlices: review.candidate.parts.map(p => ({ sourceId: p.source.id, startOffset: p.offset, endOffset: p.offset + p.text.length })),
+		};
+	}
+	captureFollowUpReview(id: unknown): QuestionCard | undefined {
+		if (!this.active) throw Error("Start live transcription before capturing a follow-up.");
+		if (typeof id !== "string" || id.length > 120) throw Error("Invalid follow-up review ID.");
+		if (id === this.acceptedReview?.id) {
+			const accepted = this.cards.find(c => c.id === this.acceptedReview!.cardId);
+			if (!accepted) throw Error("This possible follow-up is no longer available.");
+			return cloneCard(accepted);
+		}
+		const review = this.followUp;
+		if (!review?.visible || review.id !== id) throw Error("This possible follow-up is no longer available.");
+		return this.acceptFollowUp(review);
+	}
+	private acceptFollowUp(review: NonNullable<QuestionTurns["followUp"]>): QuestionCard | undefined {
+		const card = this.commit("manual", review.candidate);
+		this.followUp = undefined;
+		if (card) this.acceptedReview = { id: review.id, cardId: card.id };
+		if (this.candidate === review.candidate) this.beginNext(this.end(review.candidate));
+		return card ? cloneCard(card) : undefined;
+	}
+	dismissFollowUpReview(id: unknown): void {
+		if (!this.active || typeof id !== "string" || this.followUp?.id !== id || !this.followUp.visible)
+			throw Error("This possible follow-up is no longer available.");
+		this.followUp = undefined;
 	}
 	private questionComplete(candidate: Candidate): boolean {
 		return (
-			candidate.parts.length > 0 &&
+			!candidate.reviewOnly && candidate.parts.length > 0 &&
 			candidate.parts.every((p) => p.final) &&
 			(!!candidate.promptContext || questionLike(this.text(candidate))) &&
 			complete(this.text(candidate)) &&
@@ -650,6 +734,7 @@ export class QuestionTurns {
 			throw new Error(
 				"Start live transcription before capturing a question.",
 			);
+		if (this.followUp && this.candidate === this.followUp.candidate) return this.acceptFollowUp(this.followUp);
 		const view = this.view();
 		if (!view || !meaningful(this.text(view))) return undefined;
 		const old = view.cardId
@@ -680,6 +765,8 @@ export class QuestionTurns {
 				this.text(view) !== existing.text ||
 				!!this.candidate?.dirty);
 		return {
+			followUpReview: this.followUpSnapshot(),
+			canCaptureFollowUp: this.active && !!this.followUp?.visible,
 			phase: this.phase,
 			message: this.message,
 			cards: this.cards.map(cloneCard),
@@ -709,7 +796,7 @@ export class QuestionTurns {
 		return this.endParts(candidate.parts);
 	}
 	private isContinuation(part: Fragment, current: Candidate): boolean {
-		if (current.promptContext) return false;
+		if (current.promptContext || current.reviewOnly) return false;
 		const raw = part.text.trim();
         const text = intentText(raw);
 		if (part.startMs - this.end(current) > 5000 || SWITCH.test(raw))
@@ -731,6 +818,7 @@ export class QuestionTurns {
 	}
 	private evaluate(): void {
 		if (!this.active) return;
+		this.evaluateFollowUp();
 		if (this.pendingOverflow) {
 			this.phase = "incomplete";
 			this.message =
@@ -749,7 +837,7 @@ export class QuestionTurns {
 				) >=
 				this.pauseMs
 		) {
-			if (complete(this.pendingClause.map((part) => part.text).join(" ")))
+			if (complete(this.pendingClause.map((part) => part.text).join(" ")) || this.reviewAnchorFor(this.pendingFragment()!))
 				this.flushClause();
 			else {
 				this.phase = "incomplete";
@@ -758,6 +846,7 @@ export class QuestionTurns {
 				return;
 			}
 		}
+		this.evaluateFollowUp();
 		if (!this.stalled && this.sealed.length) {
 			for (const candidate of this.sealed)
 				this.commit("automatic", candidate);
@@ -815,7 +904,7 @@ export class QuestionTurns {
 				"A pause was detected; waiting for stable transcript wording. You can capture the tentative text now.";
 			return;
 		}
-		if (!candidate.promptContext && !questionLike(text)) {
+		if (candidate.reviewOnly || (!candidate.promptContext && !questionLike(text))) {
 			this.phase = "incomplete";
 			this.message =
 				"No clear question detected. Manual capture can be used for ambiguous wording.";
@@ -847,6 +936,7 @@ export class QuestionTurns {
 			return this.cards.find((card) => card.id === candidate.cardId);
 		if (capturedBy === "manual") candidate.manualOrigin = true;
 		const warnings: string[] = [];
+		if (candidate.reviewOnly) warnings.push(FOLLOW_UP_REVIEW_WARNING);
 		if (candidate.promptContext) warnings.push(CONTEXT_WARNING);
 		if (candidate.parts.some((part) => !part.final))
 			warnings.push("Contains tentative transcript wording.");

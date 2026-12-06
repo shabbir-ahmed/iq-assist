@@ -19,10 +19,11 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Live tentative and finalized English transcription, with **Accuracy first** and **Faster captions** modes.
 - Stable question cards, adjustable pause detection, recent question history, and manual **Capture now** with **⌘Enter** while the app has focus.
 - Conservative context-aware follow-ups such as “Your role?” after a recent direct question. These inferred cards always display an intent-uncertainty warning; unfinished prompts remain available for manual capture.
+- A separate **Possible follow-up** panel for bounded punctuation-free wording after a recent question. Check and explicitly capture the saved phrase after a reply with **⌥⌘Enter**, or dismiss it. These hints can be ambiguous and do not create automatic cards.
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.10.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.11.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 ## Requirements and installation
 
@@ -80,6 +81,8 @@ Version 0.9 recognizes discourse lead-ins and bounded topical restarts such as �
 Version 0.10 adds a [conservative contextual-prompt policy](docs/CONTEXTUAL_PROMPTS.md). Inferred follow-ups stay provisional. A small fresh annotated-human check showed no broader improvement and retained a statement-contamination failure shared with the baseline; it is not a live-ASR accuracy qualification.
 
 The [continuous human-ASR validation](docs/CONTEXT_ASR_VALIDATION.md) completed 20 trials on app v0.10. Fresh questions produced matching cards in 2/8 trials; none of eight selected statement-control trials had target words absorbed into cards. A reviewed human role prompt produced provisional contextual cards in 2/3 recordings including the smoke attempt, with punctuation varying across recordings. These small samples and limited visible-render observations do not qualify general contextual accuracy or latency.
+
+Version 0.11 adds [source-bound recovery for punctuation-free follow-ups](docs/PUNCTUATION_RESILIENT_FOLLOWUPS.md). The known human miss is recoverable through explicit capture; broader accuracy and review usefulness remain unqualified.
 
 ## Test and benchmark
 
