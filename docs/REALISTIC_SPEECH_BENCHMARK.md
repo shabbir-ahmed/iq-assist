@@ -90,3 +90,7 @@ To add AMI cases, select another annotated dialogue act and its exact ordered le
 ## Reanalysis of recorded observations
 
 `npm run benchmark:rescore -- --report PATH/TO/report.json` reevaluates the saved DOM/render snapshots without replaying audio or changing their timestamps. It requires the same frozen manifest and writes a separate `analysis-v2/` directory. The original report remains intact; the reanalysis records its hash, the evaluator hashes, the reason and analysis time. This supports correction of evaluation bugs without presenting altered scores as a new recognition run. The initial pilot needed this for euro-symbol equivalence; it was not a recognizer improvement or a change to expected references.
+
+## Continuous context evaluation
+
+The isolated-excerpt runner does not distinguish a statement target from legitimate preceding question cards. Use the [continuous human-context protocol](CONTEXT_ASR_VALIDATION.md) and `benchmark:context` for exchanges with preceding turns. That runner aligns the target within the complete exchange, scores target-slice contamination separately from whole-card matching, and freezes production and packaged artifact hashes before ASR. Do not compare its target-control counts directly with whole-clip false-card counts from this guide.

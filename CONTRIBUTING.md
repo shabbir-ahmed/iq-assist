@@ -1,13 +1,13 @@
 # Contributing
 
-Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The highest-priority task is fixing natural question-extraction misses while preserving original wording and avoiding false cards from answers or statements.
+Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The current priority is defining safe punctuation-resilient short follow-ups with matched human statement controls, while preserving original wording, uncertainty and manual fallback. See [the context policy](docs/CONTEXTUAL_PROMPTS.md).
 
 ## Development workflow
 
 Fork the repository if you do not have write access, clone your fork, and create a focused branch:
 
 ```sh
-git switch -c fix/natural-question-extraction
+git switch -c feature/context-aware-prompts
 nvm use
 npm ci
 npm run build
@@ -24,7 +24,7 @@ Keep changes scoped to a concrete problem. Include a short reproduction, expecte
 | Documentation/metadata only | Check local links, shell examples, metadata consistency and claims against recorded evidence |
 | TypeScript or pure turn logic | `npm run typecheck` and `npm test` |
 | Native capture/helper behavior | `npm run build`, `npm run test:native`, package and relevant real capture qualification |
-| Question turns or conversation boundaries | Unit checks, `npm run package`, `npm run qualify:questions`, `npm run qualify:rapid` |
+| Question turns or conversation boundaries | Unit checks, `npm run package`, `npm run qualify:questions`, `npm run qualify:rapid`, `npm run qualify:context` |
 | Recognition or critical-word review | Unit checks, package, `npm run qualify:fidelity`, relevant `npm run evaluate:fidelity` / human benchmark comparison |
 | Benchmark preparation/scoring/timing | Unit checks, `npm run test:benchmark-audio`, source/hash verification and a packaged benchmark smoke run |
 | Broad capture/transcription changes | Relevant commands above plus `npm run qualify` / `npm run qualify:transcription`; assess the affected client/device cases |
@@ -48,3 +48,5 @@ If you use a held-out failure to tune extraction, it becomes a regression fixtur
 Use the pull-request template to explain the user-visible problem, final behavior, relevant checks and limitations. Include source-linked examples for wording changes. For a visible UI change, use synthetic or public licensed content in screenshots. Check that Stop, capture scope and transcript retention remain understandable.
 
 Keep diffs focused and update affected docs. Do not include generated installers, model assets, copied corpus downloads or unrelated formatting. Contributor changes are intended to follow the repository's MIT license; separately licensed third-party material must retain its original notices.
+
+For continuous human exchanges, follow [context / ASR validation](docs/CONTEXT_ASR_VALIDATION.md). `benchmark:context:prepare` preserves continuous source PCM; `benchmark:context` enforces the recorded production/artifact freeze. Report target controls separately from preceding legitimate cards, and retain uncertain alignment and execution errors in denominators. The checked-in selection has already been reviewed after its first run; repeats are regression evidence.

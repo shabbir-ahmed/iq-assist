@@ -1,6 +1,6 @@
 # Getting started on macOS
 
-This guide covers the v0.8 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
+This guide covers the v0.9 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
 
 ## 1. Prepare a development Mac
 
@@ -66,7 +66,7 @@ For an optional signal check, open **Diagnostics** and use the generated test to
 
 ```sh
 npm run package
-open "dist/v0.8.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.10.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development, not a qualified public installer. Developer ID signing uses the existing `IQA_SIGN_IDENTITY` build option; notarization and clean-machine distribution checks are separate release work. Do not disable Gatekeeper or reset macOS privacy databases to make a local build appear qualified.
@@ -106,3 +106,5 @@ The benchmark plays audible licensed speech and saves deliberately generated tes
 | A benchmark command finishes with weak quality | Read its report, completion counts and missing reasons; execution completion is not a quality pass |
 
 For a reproducible bug, use the [issue template](https://github.com/shabbir-ahmed/iq-assist/issues/new/choose), include OS/chip, recognition mode and route information, and remove private meeting content.
+
+Contextual follow-up cards always show an intent-uncertainty warning. They require a recent automatic direct question and explicit question punctuation in finalized recognized text. Use **Capture now** for unfinished or ambiguous prompts; a pause alone does not establish a completed question. See [context policy](CONTEXTUAL_PROMPTS.md).

@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "provenance": "Authored synthetic policy regressions; not independent human evidence.",
+  "anchor": "Describe a project.",
+  "response": "I built an API.",
+  "cases": [
+    {
+      "id": "positive-1",
+      "label": "contextual-provisional",
+      "kind": "elliptical",
+      "target": "Your role?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "positive-2",
+      "label": "contextual-provisional",
+      "kind": "elliptical",
+      "target": "And your role is?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "positive-3",
+      "label": "contextual-provisional",
+      "kind": "elliptical",
+      "target": "Your approach?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "positive-4",
+      "label": "contextual-provisional",
+      "kind": "elliptical",
+      "target": "The outcome?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "positive-5",
+      "label": "contextual-provisional",
+      "kind": "elliptical",
+      "target": "The alternatives?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "positive-6",
+      "label": "contextual-provisional",
+      "kind": "declarative",
+      "target": "You built the API?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "positive-7",
+      "label": "contextual-provisional",
+      "kind": "declarative",
+      "target": "You used a queue, right?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "positive-8",
+      "label": "contextual-provisional",
+      "kind": "declarative",
+      "target": "But you think a simpler interface will work?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "positive-9",
+      "label": "contextual-provisional",
+      "kind": "declarative",
+      "target": "You chose the smaller timeout?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "positive-10",
+      "label": "contextual-provisional",
+      "kind": "declarative",
+      "target": "You have worked with distributed systems?",
+      "reason": "Explicit question punctuation, bounded follow-up shape, finalized direct anchor."
+    },
+    {
+      "id": "control-1",
+      "label": "manual-only",
+      "target": "Your role is.",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-2",
+      "label": "manual-only",
+      "target": "And lastly we have",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-3",
+      "label": "manual-only",
+      "target": "Um, we have in the group.",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-4",
+      "label": "manual-only",
+      "target": "We have a designer?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-5",
+      "label": "manual-only",
+      "target": "My role is engineering.",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-6",
+      "label": "manual-only",
+      "target": "Your role is engineering.",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-7",
+      "label": "manual-only",
+      "target": "The outcome was successful.",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-8",
+      "label": "manual-only",
+      "target": "You built the API.",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-9",
+      "label": "manual-only",
+      "target": "You used a queue, right.",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-10",
+      "label": "manual-only",
+      "target": "You said, could you use Redis?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-11",
+      "label": "manual-only",
+      "target": "You asked whether the service was running?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-12",
+      "label": "manual-only",
+      "target": "You built the?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-13",
+      "label": "manual-only",
+      "target": "You can?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-14",
+      "label": "manual-only",
+      "target": "Your role\u2026?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-15",
+      "label": "manual-only",
+      "target": "The system is ready?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-16",
+      "label": "manual-only",
+      "target": "The timeout is?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-17",
+      "label": "manual-only",
+      "target": "The outcome depends on the budget?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-18",
+      "label": "manual-only",
+      "target": "You used a queue and?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-19",
+      "label": "manual-only",
+      "target": "The question was: your role?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-20",
+      "label": "manual-only",
+      "target": "You said \"your role?\"",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-21",
+      "label": "manual-only",
+      "target": "You have?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    },
+    {
+      "id": "control-22",
+      "label": "manual-only",
+      "target": "You think?",
+      "reason": "Ordinary statement, reported question, unsupported/unfinished form or missing explicit question punctuation."
+    }
+  ]
+}
