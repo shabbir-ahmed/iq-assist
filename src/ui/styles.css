@@ -433,7 +433,8 @@ mark {
 [hidden] { display: none !important; }
 .app-shell { display: grid; grid-template-columns: 190px minmax(0,1fr); height: 100dvh; overflow: hidden; }
 .sidebar { display: flex; flex-direction: column; padding: 28px 16px 20px; border-right: 1px solid #dce5e2; background: #edf3ef; }
-.brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #175f50; color: white; font-size: 23px; font-weight: 650; letter-spacing: -.08em; margin-bottom: 12px; }
+.brand-mark { width: 44px; height: 44px; margin-bottom: 12px; }
+.brand-mark img { display: block; width: 100%; height: 100%; }
 .brand-name { color: #2b4940; font-size: 13px; font-weight: 650; line-height: 1.55; }
 .sidebar nav { display: flex; flex-direction: column; gap: 6px; margin-top: 34px; }
 .sidebar nav button { text-align: left; color: #486059; background: transparent; padding: 12px; }

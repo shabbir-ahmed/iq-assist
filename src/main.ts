@@ -315,6 +315,7 @@ else {
 		window?.focus();
 	});
 	app.whenReady().then(() => {
+        if (!app.isPackaged) app.dock?.setIcon(path.join(app.getAppPath(), "assets", "app-icon.png"));
 		session.defaultSession.setPermissionRequestHandler(
 			(_webContents, _permission, callback) => callback(false),
 		);
