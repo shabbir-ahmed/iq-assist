@@ -17,7 +17,7 @@ export async function waitFor(fn, milliseconds, message) {
 	}
 	throw new Error(`${message}${last ? `: ${last.message}` : ""}`);
 }
-export async function openDesktop(bundle, runtimeDirectory) {
+export async function openDesktop(bundle, runtimeDirectory, extraArgs = []) {
 	const port = await new Promise((resolve) => {
 		const server = createServer();
 		server.listen(0, "127.0.0.1", () => {
@@ -27,7 +27,7 @@ export async function openDesktop(bundle, runtimeDirectory) {
 	});
 	const app = spawn(
 		path.join(bundle, "Contents/MacOS/Interview Question Assistant"),
-		[`--remote-debugging-port=${port}`],
+		[`--remote-debugging-port=${port}`, ...extraArgs],
 		{
 			env: { ...process.env, IQA_RUNTIME_DIR: runtimeDirectory },
 			stdio: ["ignore", "pipe", "pipe"],

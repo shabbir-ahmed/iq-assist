@@ -2,6 +2,8 @@
 
 App v0.12.0 · 12 December 2026 · macOS development prototype
 
+From v0.13, the same views and Stop are also available through [native menus and app-local keyboard shortcuts](NATIVE_MENU_COMMANDS.md). The v0.12 evidence below remains historical.
+
 ## Using it during a meeting
 
 1. Choose meeting audio and press **Start listening** in the full app.
