@@ -126,6 +126,10 @@ export async function openDesktop(bundle, runtimeDirectory) {
 				new Promise((resolve) => app.once("close", resolve)),
 				delay(2000),
 			]);
+            if (app.exitCode === null && app.signalCode === null) {
+                app.kill("SIGKILL");
+                await Promise.race([new Promise(resolve => app.once("close", resolve)), delay(1000)]);
+            }
 		},
 	};
 }

@@ -1,18 +1,25 @@
 # Current project stage
 
-Recorded 7 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
+Updated 12 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
 
 ## Current evaluation status
+
+**Human recording and eligible review-recovery validation are deferred at the owner’s request on 12 December 2026.** Resume only when recordings are available or the owner requests this evaluation again. Existing evidence and unqualified results remain unchanged.
 
 **Fresh human boundary pilot recorded; policy-eligible review recovery still awaits suitable recordings.** The [CORAAL pilot](docs/FRESH_REVIEW_BOUNDARY_PILOT.md) collected four new continuous human windows in two lexical prompt/unfinished-statement pairs. The eight-trial primary run completed seven playbacks with one retained preflight focus failure. A separate retry completed the remaining case. These are lexically paired boundary cases, not identical-word or matched-context controls for the narrow review policy.
 
 Both experience prompts appeared inside larger automatic cards (target inclusion 2/4 prompt trials); strict standalone matching was 0/4, and both location prompts had no target card. No target review hints or manual recoveries were observed. Three primary controls were strongly attributed with no observed false hint or automatic contamination; the fourth remains an error in the primary denominator and passed separately on retry. All nine attempts stopped cleanly and froze; source integrity passed all eight completed playbacks. This does not establish eligible review precision, manual source recovery, withdrawal or human usefulness.
 
-Typechecking, **222 JavaScript/TypeScript tests** and **eight Python preparation tests** passed. The collection tool pins sources, preserves continuous PCM and freezes references/production/artifacts before ASR. Reporting now retains dataset-specific licensing and timing. Production/native files and the preexisting `src/speech-benchmark.ts` edit remain unchanged; app version remains 0.11.0.
+The earlier boundary pilot used app **0.11.0**. Its typechecking, **222 JavaScript/TypeScript tests** and **eight Python preparation tests** passed. Collection pinned sources, preserved continuous PCM and froze references/production/artifacts before ASR. Reporting retained dataset-specific licensing and timing. Production/native code and the preexisting `src/speech-benchmark.ts` edit were unchanged during that evaluation.
 
 The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
 ## Current milestone
+
+Version **0.12.0** adds a [compact question window](docs/COMPACT_QUESTION_WINDOW.md). Compact/full views share the same renderer and capture session; latest stable wording, source details, warnings and critical highlights are preserved. Compact includes listening/error status, Stop, explicit pin/unpin and return to full app. Pin starts off and resets on return. Native close restores the full view; full bounds/zoom state restore without starting or restarting capture. New cards do not request focus. The package is separate from the frozen v0.11 artifact.
+
+Typechecking and **230 JavaScript/TypeScript tests** passed. The final packaged compact suite passed seven groups through real selected-process capture and generated-speech local ASR: card stability/shared session, native pin/bounds, background updates without focus, keyboard/narrow/zoom-equivalent layout, Stop/freeze and pending-Start cancellation. Existing navigation passed eight groups; all four native check groups passed. Native close/pin reset and the final layout were also checked directly through macOS UI. Earlier harness/shutdown/zoom failures remain recorded; evidence and limits are linked from the compact guide. The unrelated `src/speech-benchmark.ts` edit remains untouched.
+
 
 Version **0.11.0** adds source-bound review recovery for short follow-ups with missing question punctuation. An eligible recent direct anchor can surface a separate **Possible follow-up** panel; explicit **Capture this wording / ⌥⌘Enter** retrieves the saved source after a reply and creates a manual provisional card. Ambiguous unfinished statements can also create hints, so these hints do not automatically become question cards. Dismissal, expiry, new questions, Stop and stale-ID guards bound the feature. See [policy and qualification](docs/PUNCTUATION_RESILIENT_FOLLOWUPS.md).
 
@@ -88,11 +95,15 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Collect eligible fresh human prompt/unfinished-statement pairs, then execute the prepared review study.** Obtain a public or consented recording with references, or record the six controlled pairs in the [recording plan](docs/templates/human-review-recording-plan.json). Keep scripted collection distinct from spontaneous exchanges. Verify actual wording, intent, context, completions and action times; freeze them before ASR. Run both local modes and report target recovery, transient false hints, action availability, wrong-source capture, uncertainty and late-completion withdrawal separately. Human acceptance/usefulness requires a participant study beyond blind scripted capture. Preserve explicit confirmation, provisional status and original wording.
+**Add app-menu commands and keyboard shortcuts for Compact view, return to full view and Stop.** Reuse the current window/capture controller methods. Make commands available in either view, reflect current enabled/checked state, keep Stop available during pending Start and prevent a shortcut from implicitly starting capture. Test actual macOS menu/keyboard paths, cancellation, pin reset and unchanged session/card state. Global shortcuts outside the app are a separate product decision.
 
-The study is **not complete**: the inspected inventories did not supply suitable new matched data. Do not substitute reviewed cases, synthetic speech or lexical near-matches for fresh human evidence.
+The compact window implementation is complete for its documented local prototype scope. Broader meeting-client/display/Spaces, accessibility and distribution qualification remains open. The human recording study is deferred at the owner’s request.
 
-The known ES2003a miss, the 20 earlier ASR recordings and authored matched cases are regressions. They do not establish generalization. Automatic inference for “Any questions?” and “You're from?” remains outside the narrow automatic rules; review eligibility still requires an existing direct anchor. Physical visibility and word-end latency need controlled foreground testing and independently audited audible boundaries.
+## Deferred human evaluation
+
+Collect the six eligible prompt/unfinished-statement pairs using the [recording plan](docs/templates/human-review-recording-plan.json), then execute the [prepared review study](docs/HUMAN_REVIEW_RECOVERY_STUDY.md). Verify actual wording, intent, context, completions and action times before ASR, and report both local modes with recovery, false hints, source binding, uncertainty and withdrawal separately.
+
+The study is **pending, not complete**. The known ES2003a miss, earlier ASR recordings, authored matched cases and reviewed CORAAL boundary pilot remain regressions. They do not establish eligible recovery precision or human usefulness. No new accuracy or latency qualification follows from deferring the test.
 
 ## Working constraints
 

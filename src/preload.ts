@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import type { CaptureAPI, CaptureSelection, CaptureState } from "./shared";
+import type { CaptureAPI, CaptureSelection, CaptureState, WindowAPI, WindowView } from "./shared";
 
 const api: CaptureAPI = {
 	listSources: () => ipcRenderer.invoke("capture:sources"),
@@ -28,3 +28,15 @@ const api: CaptureAPI = {
 	},
 };
 contextBridge.exposeInMainWorld("capture", api);
+
+const presentation: WindowAPI = {
+    getState: () => ipcRenderer.invoke("window:state"),
+    setMode: mode => ipcRenderer.invoke("window:mode", mode),
+    setPinned: pinned => ipcRenderer.invoke("window:pin", pinned),
+    subscribe: callback => {
+        const listener = (_event: unknown, state: WindowView) => callback(state);
+        ipcRenderer.on("window:changed", listener);
+        return () => ipcRenderer.removeListener("window:changed", listener);
+    },
+};
+contextBridge.exposeInMainWorld("presentation", presentation);

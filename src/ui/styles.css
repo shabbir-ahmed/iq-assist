@@ -506,3 +506,32 @@ mark {
 .follow-up-review .review-wording { font-size: 20px; line-height: 1.5; overflow-wrap: anywhere; color: #283e34; }
 .follow-up-review details { font-size: 12px; color: #53695f; overflow-wrap: anywhere; }
 .follow-up-review .controls { flex-wrap: wrap; }
+
+/* Compact mode shares the renderer/session and keeps controls outside card scrolling. */
+.compact-shell { height: 100dvh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; background: #f5f8f6; }
+.compact-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin: 0; padding: 12px 14px; border-bottom: 1px solid #dce5df; background: #fff; }
+.compact-toolbar button { font-size: 12px; padding: 8px 10px; max-width: 100%; overflow-wrap: anywhere; }
+.compact-toolbar button[aria-pressed="true"] { background: #dfeee6; color: #174e36; border-color: #a5c9b6; }
+.compact-shell .compact-content { width: 100%; min-width: 0; min-height: 0; overflow-y: auto; margin: 0; padding: 18px 16px; scrollbar-gutter: stable; }
+.compact-content h1 { font-size: 21px; margin: 8px 0 16px; }
+.compact-content .question-card { padding: 16px; margin: 0; border-radius: 12px; }
+.compact-content .question-text { font-size: 22px; line-height: 1.5; margin: 12px 0; overflow-wrap: anywhere; }
+.compact-content .question-meta { font-size: 10px; line-height: 1.6; }
+.compact-content .question-warning, .compact-content .hint, .compact-content .question-source { font-size: 11px; }
+.compact-empty { color: #586f62; border: 1px dashed #c5d8cc; border-radius: 12px; padding: 20px 16px; font-size: 14px; line-height: 1.6; }
+.compact-empty p { margin: 8px 0 0; font-size: 12px; }
+.compact-shell .compact-session { margin: 0; padding: 12px 14px; background: #fff; border-top: 1px solid #dce5df; }
+.compact-status-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.compact-status-row .badge { max-width: 100%; white-space: normal; }
+.compact-status-row button { font-size: 12px; padding: 9px 12px; }
+.compact-source { margin: 10px 0 4px; color: #456253; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; }
+.compact-message { font-size: 11px; line-height: 1.5; color: #607269; margin: 0; max-height: 3em; overflow-y: auto; }
+@media (max-width: 240px), (max-height: 250px) {
+    .compact-shell { height: auto; min-height: 100dvh; overflow: visible; grid-template-rows: auto auto auto; }
+    .compact-status-row button { max-width: 100%; overflow-wrap: anywhere; }
+}
+
+.compact-content h1:focus { outline: none; }
+
+.compact-toolbar, .compact-shell .compact-session { min-width: 0; }
+.compact-source { max-width: 100%; min-width: 0; }

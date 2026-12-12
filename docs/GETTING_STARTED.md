@@ -66,7 +66,7 @@ For an optional signal check, open **Diagnostics** and use the generated test to
 
 ```sh
 npm run package
-open "dist/v0.11.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.12.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development, not a qualified public installer. Developer ID signing uses the existing `IQA_SIGN_IDENTITY` build option; notarization and clean-machine distribution checks are separate release work. Do not disable Gatekeeper or reset macOS privacy databases to make a local build appear qualified.
@@ -110,3 +110,5 @@ For a reproducible bug, use the [issue template](https://github.com/shabbir-ahme
 Contextual follow-up cards always show an intent-uncertainty warning. They require a recent automatic direct question and explicit question punctuation in finalized recognized text. Use **Capture now** for unfinished or ambiguous prompts; a pause alone does not establish a completed question. See [context policy](CONTEXTUAL_PROMPTS.md).
 
 If **Possible follow-up · check intent** appears in Live session, read its exact words and original transcript. Select **Capture this wording** or press **⌥⌘Enter** while the app has focus to save that phrase, even after a reply. The saved card is manual and provisional. Use **Dismiss** if it is an unfinished statement or irrelevant. Review actions are disabled after Stop; the original **Capture now / ⌘Enter** remains the action for current wording. See [punctuation-resilient recovery](PUNCTUATION_RESILIENT_FOLLOWUPS.md).
+
+After starting a session, choose **Compact view** in the listening toolbar for the small question window. Pinning is optional; **Stop listening** controls the same session in either view. See the [compact-window guide](COMPACT_QUESTION_WINDOW.md).

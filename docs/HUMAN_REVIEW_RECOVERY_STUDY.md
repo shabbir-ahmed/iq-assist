@@ -4,6 +4,8 @@ App v0.11.0 · 7 December 2026 · **policy-eligible study awaiting suitable reco
 
 ## Current result
 
+**Deferred by the owner on 12 December 2026.** Recording and eligible recovery validation remain pending while development continues. No new human study was run, and prior evidence and limitations are unchanged. Resume when recordings are available or the owner requests this evaluation again.
+
 A valid fresh policy-eligible, matched-context recovery evaluation has not run. Reference screening found no new clause-form candidates for the current narrow review vocabulary in the inventories checked. This is a data-coverage gap, **not a measured 0% recovery rate**, and not proof that eligible speech does not exist elsewhere or across different transcript boundaries. Production extraction and recognition remain unchanged.
 
 | Inventory screened | Scope examined | Lexical mentions | Fresh reference-form candidates |
