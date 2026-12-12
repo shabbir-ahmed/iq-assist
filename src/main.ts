@@ -2,6 +2,7 @@ import {
 	app,
 	BrowserWindow,
 	ipcMain,
+    Menu,
 	powerMonitor,
     screen,
 	session,
@@ -17,7 +18,9 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { CaptureController } from "./controller";
 import { WindowModeController } from "./window-mode";
-import type { SourceList, SpeechSupport } from "./shared";
+import { StartRequests } from "./start-requests";
+import { appMenuTemplate, menuState, type AppCommand } from "./app-menu";
+import type { CapturePhase, SourceList, SpeechSupport } from "./shared";
 
 const exec = promisify(execFile);
 if (process.env.IQA_RUNTIME_DIR) {
@@ -49,6 +52,11 @@ const controller = new CaptureController(() =>
 let window: BrowserWindow | undefined;
 let quitting = false;
 let windowMode: WindowModeController;
+let applicationMenu: Menu | undefined;
+let lastMenuState = "";
+let pickerOpen = false;
+let capturePhase: CapturePhase = "idle";
+const startRequests = new StartRequests(controller, () => refreshMenu());
 let tone: ChildProcessWithoutNullStreams | undefined;
 let preparation: ReturnType<typeof execFile> | undefined;
 const qualificationPath = process.env.IQA_QUALIFICATION_LOG;
@@ -61,7 +69,9 @@ function sendToWindow(channel: string, state: unknown): void {
         window.webContents.send(channel, state);
 }
 controller.on("state", (state) => {
+    capturePhase = state.phase;
     sendToWindow("capture:changed", state);
+    refreshMenu();
 	if (qualificationPath && qualificationLogging) {
 		const {
 			phase,
@@ -101,6 +111,44 @@ controller.on("state", (state) => {
 		}
 	}
 });
+
+function commandState() {
+    const ready = !!window && !window.isDestroyed() && !window.webContents.isDestroyed();
+    return menuState({ phase: capturePhase, pendingStart: startRequests.pendingStart,
+        view: ready ? windowMode.snapshot().mode : "full", pickerOpen,
+        fullScreen: ready ? window!.isFullScreen() : false, ready, quitting });
+}
+function refreshMenu(): void {
+    if (!applicationMenu) return;
+    const state = commandState(), signature = JSON.stringify(state);
+    if (signature === lastMenuState) return;
+    lastMenuState = signature;
+    for (const [id, value] of [["view-compact", state.compact], ["view-full", state.full], ["session-stop", state.stop]] as const) {
+        const item = applicationMenu.getMenuItemById(id);
+        if (item) {
+            item.enabled = value.enabled;
+            // Selecting the current radio item clears its sibling natively.
+            // Assigning false to its sibling can select that sibling on macOS.
+            if ("checked" in value && value.checked) item.checked = true;
+        }
+    }
+}
+function stopSession() {
+    const operation = startRequests.stop();
+    // Invalidate renderer-side source validation immediately as well.
+    sendToWindow("capture:stop-requested", null);
+    return operation;
+}
+function runMenuCommand(command: AppCommand): void {
+    if (!commandState()[command].enabled) { lastMenuState = ""; refreshMenu(); return; }
+    if (command === "stop") {
+        void stopSession().catch(() => sendToWindow("window:command-error", "Could not stop cleanly. Quit the app to terminate its helper."));
+        return;
+    }
+    try { windowMode.setMode(command === "compact" ? "compact" : "full"); }
+    catch { sendToWindow("window:command-error", "Could not change window view. Exit full screen and try again."); }
+    finally { refreshMenu(); }
+}
 
 async function listSources(): Promise<SourceList> {
 	const { stdout } = await exec(helper, ["--list"], {
@@ -158,7 +206,7 @@ function registerIPC(): void {
 	const handle = (channel: string, fn: (...args: any[]) => unknown) => {
 		ipcMain.handle(channel, (event, ...args) => {
 			if (
-				!window ||
+				!window || window.isDestroyed() ||
 				event.sender !== window.webContents ||
 				event.senderFrame !== window.webContents.mainFrame
 			) {
@@ -170,14 +218,26 @@ function registerIPC(): void {
     handle("window:state", () => windowMode.snapshot());
     handle("window:mode", mode => windowMode.setMode(mode));
     handle("window:pin", pinned => windowMode.setPinned(pinned));
+    handle("window:picker", open => {
+        if (typeof open !== "boolean") throw new Error("Invalid picker state.");
+        pickerOpen = open;
+        refreshMenu();
+    });
 	handle("capture:sources", listSources);
 	handle("capture:state", () => controller.snapshot());
-	handle("capture:start", (selection) => {
-		if (preparation)
-			throw new Error("Wait for English model preparation to finish.");
-		return controller.start(selection);
-	});
-	handle("capture:stop", () => controller.stop());
+    handle("capture:begin-start", () => {
+        if (quitting) throw new Error("The app is quitting.");
+        if (preparation) throw new Error("Wait for English model preparation to finish.");
+        if (pickerOpen) throw new Error("Close the audio process picker before starting.");
+        return startRequests.begin();
+    });
+    handle("capture:cancel-start", request => startRequests.cancel(request));
+    handle("capture:start", (selection, request) => {
+        if (preparation) throw new Error("Wait for English model preparation to finish.");
+        if (pickerOpen) throw new Error("Close the audio process picker before starting.");
+        return startRequests.start(selection, request);
+    });
+    handle("capture:stop", stopSession);
 	handle("capture:privacy", () =>
 		shell.openExternal(
 			"x-apple.systempreferences:com.apple.preference.security",
@@ -227,7 +287,10 @@ function createWindow(): void {
 		},
 	});
     windowMode = new WindowModeController(window, bounds => screen.getDisplayMatching(bounds).workArea,
-        state => sendToWindow("window:changed", state));
+        state => { sendToWindow("window:changed", state); refreshMenu(); });
+    window.on("enter-full-screen", refreshMenu);
+    window.on("leave-full-screen", refreshMenu);
+    window.webContents.on("render-process-gone", () => { pickerOpen = false; void stopSession(); });
 	window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 	window.webContents.on("will-navigate", (event) => event.preventDefault());
 	window.on("close", (event) => {
@@ -258,12 +321,15 @@ else {
 		session.defaultSession.setPermissionCheckHandler(() => false);
 		registerIPC();
 		createWindow();
+        applicationMenu = Menu.buildFromTemplate(appMenuTemplate(runMenuCommand, !app.isPackaged));
+        Menu.setApplicationMenu(applicationMenu);
+        refreshMenu();
 		powerMonitor.on("suspend", () => {
-			void controller.stop();
+			void stopSession();
 			stopTone();
 		});
 		powerMonitor.on("lock-screen", () => {
-			void controller.stop();
+			void stopSession();
 			stopTone();
 		});
 	});
@@ -274,7 +340,7 @@ else {
 		stopTone();
 		preparation?.kill("SIGTERM");
 		preparation = undefined;
-		void controller.stop().finally(() => app.quit());
+		void stopSession().finally(() => app.quit());
 	});
 	app.on("window-all-closed", () => app.quit());
 }

@@ -1,6 +1,6 @@
 # Current project stage
 
-Updated 12 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
+Updated 13 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
 
 ## Current evaluation status
 
@@ -15,6 +15,13 @@ The earlier boundary pilot used app **0.11.0**. Its typechecking, **222 JavaScri
 The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
 ## Current milestone
+
+Version **0.13.0** adds [native menus and app-local keyboard shortcuts](docs/NATIVE_MENU_COMMANDS.md): View → Compact (**⌘⇧M**), View → Return to full app (**⌘⇧F**) and Session → Stop listening (**⌘⇧S**). Native checks/enabled state track the actual view, process picker, full screen and session phase. Existing window/controller methods are reused; full return clears pin and view commands never start capture. The menu has no Start action and registers no global shortcuts.
+
+A main-process ticket now spans renderer source validation. Menu/button/shortcut Stop, sleep, lock and Quit invalidate pending Start as well as stopping an active helper. Stale Start/cleanup messages cannot launch capture or cancel a newer explicit request. Renderer loss also cancels its session. The native capture, recognition and question-extraction algorithms and the preexisting `src/speech-benchmark.ts` edit remain unchanged.
+
+Typechecking and **240 JavaScript/TypeScript tests** passed. The final packaged menu suite passed six groups with fresh active-generation guards, existing compact passed seven groups, navigation passed eight groups, and all four native check groups passed. Direct native-menu clicks and keyboard shortcuts were separately verified through macOS UI during selected generated-tone capture, with stopped generation and cleanup asserted afterward. Earlier radio-state and weaker harness results remain recorded with their limitations. See the menu guide for exact evidence and scope. Human recording validation remains deferred.
+
 
 Version **0.12.0** adds a [compact question window](docs/COMPACT_QUESTION_WINDOW.md). Compact/full views share the same renderer and capture session; latest stable wording, source details, warnings and critical highlights are preserved. Compact includes listening/error status, Stop, explicit pin/unpin and return to full app. Pin starts off and resets on return. Native close restores the full view; full bounds/zoom state restore without starting or restarting capture. New cards do not request focus. The package is separate from the frozen v0.11 artifact.
 
@@ -95,9 +102,9 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Add app-menu commands and keyboard shortcuts for Compact view, return to full view and Stop.** Reuse the current window/capture controller methods. Make commands available in either view, reflect current enabled/checked state, keep Stop available during pending Start and prevent a shortcut from implicitly starting capture. Test actual macOS menu/keyboard paths, cancellation, pin reset and unchanged session/card state. Global shortcuts outside the app are a separate product decision.
+**Add visible session-health guidance and explicit recovery after meeting-audio interruptions.** Distinguish quiet audio, a stalled stream and an exited selected process; show the current reason and actionable next step in full and compact views. Preserve the last card, keep Stop accessible, require explicit source replacement/restart and never broaden capture or restart automatically. Validate with generated sources and late-event/cancellation tests before any live-client claim.
 
-The compact window implementation is complete for its documented local prototype scope. Broader meeting-client/display/Spaces, accessibility and distribution qualification remains open. The human recording study is deferred at the owner’s request.
+Native app-menu commands and app-local shortcuts are complete for the documented prototype scope. Broader meeting-client/display/Spaces, accessibility and distribution qualification remains open. The human recording study is deferred at the owner’s request.
 
 ## Deferred human evaluation
 

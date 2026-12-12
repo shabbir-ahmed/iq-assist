@@ -24,7 +24,7 @@ Keep changes scoped to a concrete problem. Include a short reproduction, expecte
 | Documentation/metadata only | Check local links, shell examples, metadata consistency and claims against recorded evidence |
 | TypeScript or pure turn logic | `npm run typecheck` and `npm test` |
 | Native capture/helper behavior | `npm run build`, `npm run test:native`, package and relevant real capture qualification |
-| Window presentation / compact controls | Unit checks, `npm run package`, `npm run qualify:compact`, `npm run qualify:navigation`, and direct native close/pin verification |
+| Window presentation / compact controls | Unit checks, `npm run package`, `npm run qualify:compact`, `npm run qualify:menu`, `npm run qualify:navigation`, and direct native menu/keyboard/close/pin verification |
 | Question turns or conversation boundaries | Unit checks, `npm run package`, `npm run qualify:questions`, `npm run qualify:rapid`, `npm run qualify:context`, `npm run qualify:followup-review` |
 | Recognition or critical-word review | Unit checks, package, `npm run qualify:fidelity`, relevant `npm run evaluate:fidelity` / human benchmark comparison |
 | Benchmark preparation/scoring/timing | Unit checks, `npm run test:benchmark-audio`, source/hash verification and a packaged benchmark smoke run |
@@ -57,3 +57,5 @@ For fresh review recovery, use the [study protocol and recording kit](docs/HUMAN
 The [fresh CORAAL boundary pilot](docs/FRESH_REVIEW_BOUNDARY_PILOT.md) uses `python3 scripts/collect-review-boundary.py --out qualification/local/review-recovery/new-boundary-prepared` followed by `benchmark:context -- --review-study` with the generated manifest and prepared JSON. Source material stays under its separate CC BY-NC-SA terms and outside Git. Preserve primary failures and report retries separately. Publisher utterance bounds are not word alignment, and lexical pairing does not establish identical-word or matched-context eligibility.
 
 The [compact-window guide](docs/COMPACT_QUESTION_WINDOW.md) documents the shared-window/session design and final packaged evidence. Keep presentation IPC restricted to the trusted main frame, preserve explicit capture control and test background updates without native focus requests. UI fixtures and generated speech do not replace the deferred human recovery study.
+
+For [native commands](docs/NATIVE_MENU_COMMANDS.md), retain a main-process cancellation ticket across source validation. Test late submission after Stop, stale cleanup after a newer request, actual native checked/enabled state and separate fresh active capture generations before each teardown check. `qualify:menu` uses task-local loopback inspectors rather than production test-command IPC; direct macOS keyboard checks remain separate evidence.

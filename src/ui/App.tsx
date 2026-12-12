@@ -133,6 +133,15 @@ function App() {
     const [preparing, setPreparing] = useState(false);
     const transcriptPane = useRef<HTMLDivElement>(null);
     const followTranscript = useRef(true);
+    useEffect(() => window.capture.subscribeStop(() => {
+        ++startRequest.current;
+        setStartingRequest(false);
+    }), []);
+    useEffect(() => window.presentation.subscribeError(setError), []);
+    useEffect(() => {
+        void window.presentation.setPickerOpen(pickerOpen).catch(() => setError("Could not synchronize window controls. Close and reopen the app."));
+    }, [pickerOpen]);
+    useEffect(() => { if (view.mode === "compact") setPickerOpen(false); }, [view.mode]);
     const active = [
         "starting",
         "waiting-audio",
@@ -194,7 +203,10 @@ function App() {
         setError('');
         setStartingRequest(true);
         const request = ++startRequest.current;
+        let ticket: number | undefined;
         try {
+            ticket = await window.capture.beginStart();
+            if (request !== startRequest.current) return;
             if (scope === 'processes') {
                 const fresh = await window.capture.listSources();
                 if (request !== startRequest.current)
@@ -207,7 +219,7 @@ function App() {
             followTranscript.current = true;
             if (request !== startRequest.current)
                 return;
-            const next = await window.capture.start({ scope, processIDs: scope === 'system' ? [] : selected.map(s => s.id), transcribe, recognitionMode });
+            const next = await window.capture.start({ scope, processIDs: scope === 'system' ? [] : selected.map(s => s.id), transcribe, recognitionMode }, ticket);
             if (request !== startRequest.current)
                 return;
             setState(next);
@@ -218,6 +230,7 @@ function App() {
                 setError(e instanceof Error ? e.message : 'Could not start capture.');
         }
         finally {
+            if (ticket !== undefined) void window.capture.cancelStart(ticket).catch(() => {});
             if (request === startRequest.current)
                 setStartingRequest(false);
         }

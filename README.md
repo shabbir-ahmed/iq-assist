@@ -19,12 +19,13 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Live tentative and finalized English transcription, with **Accuracy first** and **Faster captions** modes.
 - Stable question cards, adjustable pause detection, recent question history, and manual **Capture now** with **⌘Enter** while the app has focus.
 - Conservative context-aware follow-ups such as “Your role?” after a recent direct question. These inferred cards always display an intent-uncertainty warning; unfinished prompts remain available for manual capture.
+- Native [View/Session menu commands and app-local shortcuts](docs/NATIVE_MENU_COMMANDS.md): **⌘⇧M** for Compact, **⌘⇧F** for the full app and **⌘⇧S** for Stop, including pending Start cancellation.
 - A [compact question window](docs/COMPACT_QUESTION_WINDOW.md) with the latest card, listening status, Stop, optional pinning and return to the full app. It shares the same session and updates without taking focus.
 - A separate **Possible follow-up** panel for bounded punctuation-free wording after a recent question. Check and explicitly capture the saved phrase after a reply with **⌥⌘Enter**, or dismiss it. These hints can be ambiguous and do not create automatic cards.
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.12.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.13.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 

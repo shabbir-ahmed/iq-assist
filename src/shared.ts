@@ -65,11 +65,16 @@ export interface WindowAPI {
     getState(): Promise<WindowView>;
     setMode(mode: WindowView["mode"]): Promise<WindowView>;
     setPinned(value: boolean): Promise<WindowView>;
+    setPickerOpen(value: boolean): Promise<void>;
+    subscribeError(callback: (message: string) => void): () => void;
     subscribe(callback: (state: WindowView) => void): () => void;
 }
 export interface CaptureAPI {
 	listSources(): Promise<SourceList>;
-	start(selection: CaptureSelection): Promise<CaptureState>;
+    beginStart(): Promise<number>;
+    cancelStart(request: number): Promise<void>;
+    start(selection: CaptureSelection, request?: number): Promise<CaptureState>;
+    subscribeStop(callback: () => void): () => void;
 	stop(): Promise<CaptureState>;
 	getState(): Promise<CaptureState>;
 	openPrivacySettings(): Promise<void>;

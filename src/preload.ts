@@ -3,8 +3,18 @@ import type { CaptureAPI, CaptureSelection, CaptureState, WindowAPI, WindowView 
 
 const api: CaptureAPI = {
 	listSources: () => ipcRenderer.invoke("capture:sources"),
-	start: (selection: CaptureSelection) =>
-		ipcRenderer.invoke("capture:start", selection),
+    beginStart: () => ipcRenderer.invoke("capture:begin-start"),
+    cancelStart: request => ipcRenderer.invoke("capture:cancel-start", request),
+    start: async (selection: CaptureSelection, request?: number) => {
+        const ticket = request ?? await ipcRenderer.invoke("capture:begin-start");
+        try { return await ipcRenderer.invoke("capture:start", selection, ticket); }
+        finally { await ipcRenderer.invoke("capture:cancel-start", ticket); }
+    },
+    subscribeStop: callback => {
+        const listener = () => callback();
+        ipcRenderer.on("capture:stop-requested", listener);
+        return () => ipcRenderer.removeListener("capture:stop-requested", listener);
+    },
 	stop: () => ipcRenderer.invoke("capture:stop"),
 	getState: () => ipcRenderer.invoke("capture:state"),
 	openPrivacySettings: () => ipcRenderer.invoke("capture:privacy"),
@@ -33,6 +43,12 @@ const presentation: WindowAPI = {
     getState: () => ipcRenderer.invoke("window:state"),
     setMode: mode => ipcRenderer.invoke("window:mode", mode),
     setPinned: pinned => ipcRenderer.invoke("window:pin", pinned),
+    setPickerOpen: open => ipcRenderer.invoke("window:picker", open),
+    subscribeError: callback => {
+        const listener = (_event: unknown, message: string) => callback(message);
+        ipcRenderer.on("window:command-error", listener);
+        return () => ipcRenderer.removeListener("window:command-error", listener);
+    },
     subscribe: callback => {
         const listener = (_event: unknown, state: WindowView) => callback(state);
         ipcRenderer.on("window:changed", listener);
