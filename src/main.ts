@@ -3,6 +3,7 @@ import {
 	BrowserWindow,
 	ipcMain,
 	powerMonitor,
+    screen,
 	session,
 	shell,
 } from "electron";
@@ -15,6 +16,7 @@ import { mkdirSync, appendFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 import { CaptureController } from "./controller";
+import { WindowModeController } from "./window-mode";
 import type { SourceList, SpeechSupport } from "./shared";
 
 const exec = promisify(execFile);
@@ -46,6 +48,7 @@ const controller = new CaptureController(() =>
 );
 let window: BrowserWindow | undefined;
 let quitting = false;
+let windowMode: WindowModeController;
 let tone: ChildProcessWithoutNullStreams | undefined;
 let preparation: ReturnType<typeof execFile> | undefined;
 const qualificationPath = process.env.IQA_QUALIFICATION_LOG;
@@ -53,8 +56,12 @@ let qualificationLogging = Boolean(qualificationPath);
 // Qualification logs are opt-in, metadata-only, and never contain source names or audio.
 if (qualificationPath && !path.isAbsolute(qualificationPath))
 	throw new Error("Qualification log must be an absolute path.");
+function sendToWindow(channel: string, state: unknown): void {
+    if (window && !window.isDestroyed() && !window.webContents.isDestroyed())
+        window.webContents.send(channel, state);
+}
 controller.on("state", (state) => {
-	window?.webContents.send("capture:changed", state);
+    sendToWindow("capture:changed", state);
 	if (qualificationPath && qualificationLogging) {
 		const {
 			phase,
@@ -160,6 +167,9 @@ function registerIPC(): void {
 			return fn(...args);
 		});
 	};
+    handle("window:state", () => windowMode.snapshot());
+    handle("window:mode", mode => windowMode.setMode(mode));
+    handle("window:pin", pinned => windowMode.setPinned(pinned));
 	handle("capture:sources", listSources);
 	handle("capture:state", () => controller.snapshot());
 	handle("capture:start", (selection) => {
@@ -216,12 +226,20 @@ function createWindow(): void {
 			devTools: !app.isPackaged,
 		},
 	});
+    windowMode = new WindowModeController(window, bounds => screen.getDisplayMatching(bounds).workArea,
+        state => sendToWindow("window:changed", state));
 	window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 	window.webContents.on("will-navigate", (event) => event.preventDefault());
 	window.on("close", (event) => {
 		if (!quitting) {
 			event.preventDefault();
-			app.quit();
+            if (windowMode.snapshot().mode === "compact") {
+                // Let the native close callback unwind before resizing its window.
+                setImmediate(() => {
+                    if (!quitting && window && !window.isDestroyed() && windowMode.snapshot().mode === "compact")
+                        windowMode.setMode("full");
+                });
+            } else app.quit();
 		}
 	});
 	void window.loadFile(path.join(__dirname, "ui", "index.html"));

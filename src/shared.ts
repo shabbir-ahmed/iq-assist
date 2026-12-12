@@ -56,6 +56,17 @@ export interface CaptureState {
 		message: string;
 	};
 }
+export interface WindowView {
+    mode: "full" | "compact";
+    pinned: boolean;
+    revision: number;
+}
+export interface WindowAPI {
+    getState(): Promise<WindowView>;
+    setMode(mode: WindowView["mode"]): Promise<WindowView>;
+    setPinned(value: boolean): Promise<WindowView>;
+    subscribe(callback: (state: WindowView) => void): () => void;
+}
 export interface CaptureAPI {
 	listSources(): Promise<SourceList>;
 	start(selection: CaptureSelection): Promise<CaptureState>;
@@ -76,5 +87,6 @@ export interface CaptureAPI {
 declare global {
 	interface Window {
 		capture: CaptureAPI;
+        presentation: WindowAPI;
 	}
 }

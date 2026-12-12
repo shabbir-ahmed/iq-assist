@@ -1,11 +1,12 @@
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import type { AudioSource, CaptureState, SourceList, SpeechSupport } from "../shared";
+import type { AudioSource, CaptureState, SourceList, SpeechSupport, WindowView } from "../shared";
 import type { QuestionCard } from "../questions";
 import { criticalSpans } from "../recognition";
 import "./styles.css";
 import { ProcessPicker } from "./ProcessPicker";
 import { availableSelection } from "./source-selection";
+import { CompactQuestion } from "./CompactQuestion";
 function CriticalText({ text }: {
     text: string;
 }) {
@@ -85,6 +86,33 @@ const initial: CaptureState = {
 };
 function App() {
     const [state, setState] = useState(initial);
+    const [view, setView] = useState<WindowView>({ mode: "full", pinned: false, revision: -1 });
+    const [viewBusy, setViewBusy] = useState(false);
+    const updateView = (next: WindowView) => setView(previous => next.revision >= previous.revision ? next : previous);
+    useEffect(() => {
+        const unsubscribe = window.presentation.subscribe(updateView);
+        void window.presentation.getState().then(updateView).catch(() => setError("Could not read window controls. Restart the app."));
+        return unsubscribe;
+    }, []);
+    useEffect(() => {
+        if (view.revision < 0) return;
+        const target = view.mode === "compact" ? "compact-heading" : `${page}-heading`;
+        document.getElementById(target)?.focus({ preventScroll: true });
+    }, [view.mode]);
+    async function changeView(mode: WindowView["mode"]) {
+        setViewBusy(true);
+        setError("");
+        setPickerOpen(false);
+        try { updateView(await window.presentation.setMode(mode)); }
+        catch (e) { setError(e instanceof Error ? e.message : "Could not change window view."); }
+        finally { setViewBusy(false); }
+    }
+    async function togglePin() {
+        setViewBusy(true);
+        try { updateView(await window.presentation.setPinned(!view.pinned)); }
+        catch (e) { setError(e instanceof Error ? e.message : "Could not pin the window."); }
+        finally { setViewBusy(false); }
+    }
     const [page, setPage] = useState<'session' | 'audio' | 'diagnostics'>('session');
     const [pickerOpen, setPickerOpen] = useState(false);
     const [startingRequest, setStartingRequest] = useState(false);
@@ -275,6 +303,7 @@ function App() {
     const latest = questions?.cards.at(-1);
     useEffect(() => {
         const key = (event: KeyboardEvent) => {
+            if (view.mode === "compact") return;
             if ((event.metaKey || event.ctrlKey) && event.altKey && event.key === "Enter" && !event.repeat &&
                 questions?.canCaptureFollowUp && questions.followUpReview && page === "session" && !pickerOpen && state.phase !== "stopping") {
                 event.preventDefault(); void captureFollowUp(questions.followUpReview.id); return;
@@ -289,7 +318,7 @@ function App() {
         };
         window.addEventListener("keydown", key);
         return () => window.removeEventListener("keydown", key);
-    }, [questions?.canCapture, questions?.canCaptureFollowUp, questions?.followUpReview?.id, page, pickerOpen, state.phase]);
+    }, [questions?.canCapture, questions?.canCaptureFollowUp, questions?.followUpReview?.id, page, pickerOpen, state.phase, view.mode]);
     const segments = state.transcript?.segments ?? [];
     const finalized = segments.filter((segment) => segment.final);
     const interim = segments
@@ -321,6 +350,13 @@ function App() {
         audio: ['Audio setup', 'Choose your meeting audio and transcription preferences.'],
         diagnostics: ['Diagnostics', 'Check your signal before a meeting.'],
     };
+    if (view.mode === "compact") return <CompactQuestion state={state} view={view} starting={startingRequest} changing={viewBusy}
+        source={sourceSummary} error={error} onStop={() => void stop()} onPin={() => void togglePin()} onFull={() => void changeView("full")}>
+        {latest ? <Question card={latest} /> : <div className="compact-empty" data-testid="compact-empty">
+            <strong>Your next question will appear here.</strong>
+            <p>{active ? "Keep listening. Completed question wording will stay visible while new speech arrives." : "Return to the full app to choose audio and start listening."}</p>
+        </div>}
+    </CompactQuestion>;
     return <div className="app-shell">
         <aside className="sidebar">
             <div className="brand-mark" aria-hidden="true">iq</div>
@@ -341,6 +377,7 @@ function App() {
                         <button type="button" className="link" data-testid="change-source" disabled={active || preparing} aria-haspopup="dialog" onClick={openPicker}>{selected.length || scope === 'system' ? 'Change source' : 'Choose processes…'}</button>
                     </div>
                     <div className="bar-actions">
+                        <button type="button" className="secondary" data-testid="open-compact" disabled={pickerOpen || viewBusy} onClick={() => void changeView("compact")}>Compact view</button>
                         <span className={`badge ${state.phase}`} data-testid="status" role="status">{status}</span>
                         <button type="button" className="primary" data-testid="start" onClick={() => void start()} disabled={active || pickerOpen || busy || preparing || (transcribe && !support?.ready) || (scope === 'processes' && (!selected.length || missingCount > 0))}>Start listening</button>
                         <button type="button" className="stop" data-testid="stop" onClick={() => void stop()} disabled={!active || state.phase === 'stopping'}>Stop listening</button>
