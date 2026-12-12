@@ -9,6 +9,7 @@ if (process.platform !== "darwin" || process.arch !== "arm64") {
 	);
 }
 const root = process.cwd();
+execFileSync(process.execPath, ["scripts/build-icon.mjs"], { stdio: "inherit" });
 const native = path.join(
 	root,
 	"build/native/InterviewAudioHelper.app/Contents",
@@ -167,6 +168,7 @@ await build({
 	format: "iife",
 	outfile: "build/ui/renderer.js",
 	jsx: "automatic",
+    loader: { ".svg": "dataurl" },
 	minify: false,
 });
 await copyFile("src/ui/index.html", "build/ui/index.html");
@@ -174,7 +176,7 @@ await writeFile(
 	"build/build-info.json",
 	JSON.stringify(
 		{
-			version: "0.13.0",
+			version: "0.13.1",
 			arch: process.arch,
 			builtAt: new Date().toISOString(),
 			sdk,

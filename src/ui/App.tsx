@@ -4,6 +4,7 @@ import type { AudioSource, CaptureState, SourceList, SpeechSupport, WindowView }
 import type { QuestionCard } from "../questions";
 import { criticalSpans } from "../recognition";
 import "./styles.css";
+import appLogo from "../../assets/app-icon.svg";
 import { ProcessPicker } from "./ProcessPicker";
 import { availableSelection } from "./source-selection";
 import { CompactQuestion } from "./CompactQuestion";
@@ -372,7 +373,7 @@ function App() {
     </CompactQuestion>;
     return <div className="app-shell">
         <aside className="sidebar">
-            <div className="brand-mark" aria-hidden="true">iq</div>
+            <div className="brand-mark" aria-hidden="true"><img src={appLogo} alt="" width="44" height="44" /></div>
             <div className="brand-name">Interview Question<br />Assistant</div>
             <nav aria-label="Main navigation">
                 {(['session', 'audio', 'diagnostics'] as const).map(item => <button type="button" key={item} data-testid={`nav-${item}`} aria-current={page === item ? 'page' : undefined} onClick={() => setPage(item)}>{pageCopy[item][0]}</button>)}

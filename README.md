@@ -1,5 +1,7 @@
 # Interview Question Assistant
 
+<img src="assets/app-icon.png" width="128" height="128" alt="Interview Question Assistant: a question mark in a speech bubble on a teal tile">
+
 **Free, open-source macOS meeting transcription and interview question capture, processed on your Mac.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
@@ -25,7 +27,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.13.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.13.1 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
@@ -115,6 +117,7 @@ The [benchmark guide](docs/REALISTIC_SPEECH_BENCHMARK.md) explains the annotated
 | [System architecture](docs/SYSTEM_ARCHITECTURE.md) | Capture, recognition, question turns and recovery |
 | [End-to-end test plan](docs/END_TO_END_TEST_PLAN.md) | Test matrix, measurement contracts and release gates |
 | [Human speech benchmark](docs/REALISTIC_SPEECH_BENCHMARK.md) | Reproducible evaluation procedure |
+| [App logo and icon](docs/BRANDING.md) | Logo source, macOS icon generation and verification |
 | [GitHub publishing guide](docs/GITHUB_PUBLISHING.md) | About description, topics and public project copy |
 | [Delivery plan](docs/DELIVERY_PLAN.md) | Milestones and remaining release work |
 
