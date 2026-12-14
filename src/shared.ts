@@ -15,6 +15,8 @@ export type CaptureSelection = {
 	scope: "processes" | "system";
 	processIDs: number[];
 	transcribe?: boolean;
+    microphone?: boolean;
+    saveHistory?: boolean;
 	recognitionMode?: "accurate" | "fast";
 };
 export interface SpeechSupport {
@@ -50,6 +52,8 @@ export interface CaptureState {
 	nativeStage?: string;
 	nativeCode?: number;
 	transcript?: TranscriptSnapshot;
+    microphoneTranscript?: TranscriptSnapshot;
+    microphone?: { status: "preparing" | "listening" | "error" | "stopped"; message: string; peak: number; rms: number };
 	questions?: QuestionSnapshot;
 	transcription?: {
 		status: "disabled" | "preparing" | "listening" | "error" | "stopped";
@@ -80,6 +84,7 @@ export interface CaptureAPI {
 	openPrivacySettings(): Promise<void>;
 	playTestTone(): Promise<{ pid: number }>;
 	stopTestTone(): Promise<void>;
+	microphoneSupport(): Promise<{ authorization: number }>;
 	speechSupport(): Promise<SpeechSupport>;
 	prepareSpeech(): Promise<SpeechSupport>;
 	clearTranscript(): Promise<CaptureState>;
@@ -93,5 +98,6 @@ declare global {
 	interface Window {
 		capture: CaptureAPI;
         presentation: WindowAPI;
+        meetings: import("./meeting-history").MeetingHistoryAPI;
 	}
 }

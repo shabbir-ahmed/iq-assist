@@ -1,6 +1,6 @@
 # Contributing
 
-Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The current priority is evaluating review recovery on new human follow-ups and matched unfinished statements, while preserving explicit confirmation, original wording and uncertainty. See [the context policy](docs/CONTEXTUAL_PROMPTS.md).
+Start with the [current project stage](PROJECT_STATUS.md) and [setup guide](docs/GETTING_STARTED.md). This is a macOS development prototype. The human review-recovery recording study is deferred at the owner’s request. Read project status for the current development priority. Preserve explicit confirmation, original wording and uncertainty. See [the context policy](docs/CONTEXTUAL_PROMPTS.md).
 
 ## Development workflow
 
@@ -59,3 +59,6 @@ The [fresh CORAAL boundary pilot](docs/FRESH_REVIEW_BOUNDARY_PILOT.md) uses `pyt
 The [compact-window guide](docs/COMPACT_QUESTION_WINDOW.md) documents the shared-window/session design and final packaged evidence. Keep presentation IPC restricted to the trusted main frame, preserve explicit capture control and test background updates without native focus requests. UI fixtures and generated speech do not replace the deferred human recovery study.
 
 For [native commands](docs/NATIVE_MENU_COMMANDS.md), retain a main-process cancellation ticket across source validation. Test late submission after Stop, stale cleanup after a newer request, actual native checked/enabled state and separate fresh active capture generations before each teardown check. `qualify:menu` uses task-local loopback inspectors rather than production test-command IPC; direct macOS keyboard checks remain separate evidence.
+
+
+For [both-side transcripts and local history](docs/MEETING_HISTORY.md), keep microphone and persistence opt-in, retain independent source tracks, and keep disk IO outside real-time callbacks. Run unit/native checks, packaged history/transcription/fidelity checks and navigation/compact/menu regression suites. Test actual microphone speech only with authorization and record grant/denial/device-routing limits honestly. Never commit recorded microphone content or session folders.

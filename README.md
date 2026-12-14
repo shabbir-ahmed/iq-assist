@@ -16,6 +16,8 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 
 ## What works today
 
+- Optional [both-side transcripts and local meeting history](docs/MEETING_HISTORY.md): enable your microphone and local saving before Start, then reopen timestamped transcripts in **History**.
+
 - Explicit **Start listening** and **Stop listening**, with macOS audio-permission handling.
 - Capture selected audio-producing processes or explicitly choose all system audio.
 - Live tentative and finalized English transcription, with **Accuracy first** and **Faster captions** modes.
@@ -27,7 +29,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.13.1 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.14.1 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
@@ -59,15 +61,15 @@ If you do not use nvm, select a compatible Node.js version before running npm. `
 2. In **Audio setup**, enable **Live English transcript on this Mac**. Prepare the free English model if prompted, then choose the recognition mode **before** Start.
 3. Press **Start listening** in the persistent control bar to open **Live session**, and grant system-audio permission if macOS requests it. Verify that the audio meter responds.
 4. Read **What they asked** after a likely completed turn. Check uncertain wording against **Original transcript**. Use **Capture now** if detection misses a question.
-5. Press **Stop listening** in the control bar from any view. Text stays in memory until cleared, replaced by a new session or the app exits. Clear transcript and cards after Stop if needed.
+5. Press **Stop listening** in the control bar from any view. The live view stays in memory until cleared, replaced or closed. If local saving was enabled before Start, reopen the saved transcript in **History**; clearing the live view does not delete it.
 
 The design targets meeting-output audio from Zoom, Google Meet, Microsoft Teams and similar apps. Capture is based on audio processes, not meeting-provider integrations. **The full live-client/device matrix remains unqualified**, so these targets are not a universal compatibility claim.
 
-The sidebar separates **Live session**, **Audio setup** and **Diagnostics**. The test tone lives in Diagnostics; its playback notice and Stop test tone control remain visible across views. Source and recognition settings are locked until listening stops. See [navigation and source picker](docs/NAVIGATION_AND_SOURCE_PICKER.md).
+The sidebar separates **Live session**, **Audio setup**, **History** and **Diagnostics**. The test tone lives in Diagnostics; its playback notice and Stop test tone control remain visible across views. Source and recognition settings are locked until listening stops. See [navigation and source picker](docs/NAVIGATION_AND_SOURCE_PICKER.md).
 
 ## Local processing and privacy
 
-The application does not open a microphone stream for meeting-output capture. It does not save audio or transcripts by default or send meeting audio to a transcription server. Model setup and updates are separate from meeting processing. Explicit benchmark and qualification commands write test fixtures and reports to ignored local directories.
+Meeting-output capture uses the selected output source. **Include my microphone** explicitly adds your input as a separate local transcript track; the meeting app’s mute button does not control that track. **Save full transcript to local history** explicitly persists recognized text. Both options start off. No audio file is saved, and meeting audio is not sent to a transcription server. Model setup and updates are separate from meeting processing. Explicit benchmark and qualification commands write test fixtures and reports to ignored local directories.
 
 Use meeting audio with participants' permission and follow the meeting's assistance rules. Do not post private recordings, transcripts, permission screenshots or personal information in public issues. The app is intended to help with question comprehension, with visible capture controls.
 
@@ -117,6 +119,8 @@ The [benchmark guide](docs/REALISTIC_SPEECH_BENCHMARK.md) explains the annotated
 | [System architecture](docs/SYSTEM_ARCHITECTURE.md) | Capture, recognition, question turns and recovery |
 | [End-to-end test plan](docs/END_TO_END_TEST_PLAN.md) | Test matrix, measurement contracts and release gates |
 | [Human speech benchmark](docs/REALISTIC_SPEECH_BENCHMARK.md) | Reproducible evaluation procedure |
+| [Adversarial testing](docs/ADVERSARIAL_TESTING.md) | Failure reproductions, crash recovery and regression evidence |
+| [Meeting history](docs/MEETING_HISTORY.md) | Both-side transcript setup, local files, privacy, recovery and verification |
 | [App logo and icon](docs/BRANDING.md) | Logo source, macOS icon generation and verification |
 | [GitHub publishing guide](docs/GITHUB_PUBLISHING.md) | About description, topics and public project copy |
 | [Delivery plan](docs/DELIVERY_PLAN.md) | Milestones and remaining release work |

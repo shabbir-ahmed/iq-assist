@@ -58,7 +58,7 @@ Availability discovery creates no capture tap. The helper checks engine support,
 
 The bundle supplies an accurate NSAudioCaptureUsageDescription. Start invokes normal system-audio authorization. Native errors, missing sources, and ambiguous silence remain distinct: creating an audio object does not establish audible access, and silent buffers do not identify a permission cause.
 
-Recognition uses SpeechAnalyzer rather than legacy SFSpeechRecognizer. Apple documents that analyzer transcriber modules do not send voice audio to its servers. No microphone/camera input, speech-server permission workaround, virtual audio driver, or automatic remote fallback is introduced. On unsupported systems, users can explicitly disable live text and use capture-only mode.
+Recognition uses SpeechAnalyzer rather than legacy SFSpeechRecognizer. Apple documents that analyzer transcriber modules do not send voice audio to its servers. Meeting-output capture does not use a microphone fallback. Version 0.14 adds an explicit, separate microphone track described in [local meeting history](MEETING_HISTORY.md). No camera input, speech-server permission workaround, virtual audio driver or automatic remote fallback is introduced. On unsupported systems, users can explicitly disable live text and use capture-only mode.
 
 ## 5. Transcript delivery and identity
 
@@ -116,3 +116,10 @@ Official references: [Core Audio taps](https://developer.apple.com/documentation
 Accuracy first uses volatile results and native alternatives/confidence without `fastResults`; Faster captions includes that flag. Installed-English readiness is checked through the established inventory preset before loading the selected configuration. An option-rich module can report `supported` even when its installed locale is usable on the reference SDK; actual preparation/loading remains error-checked. The application does not request a model download or choose a remote fallback during Start.
 
 The production recognizer has no evaluation references or expected answers. Evaluation scoring is separate from app inference. Critical review compares provider signals with selected source slices, so low confidence in a surrounding answer does not taint a different extracted question. The 0.65 confidence threshold is a conservative review heuristic, not a calibrated probability. Confidence may be high for wrong words or absent. No alternative is chosen automatically.
+
+
+## Both-side transcripts and persistence (v0.14)
+
+The user can explicitly add the default microphone input and enable local transcript saving before Start. Separate rings, analyzers and transcript stores keep microphone text out of question extraction. The main process journals accepted source-tagged revisions independently of bounded live retention. A History tab replays full saved sessions, labels unfinished text and supports explicit deletion. The source labels are not individual-speaker identification.
+
+See [meeting history](MEETING_HISTORY.md) for the file schema, permission flow, generation guards, asynchronous writes, crash recovery, storage limits and qualification. Both new options start off; persistent text changes the retention contract only when saving is explicitly enabled. Existing default in-memory behavior remains available.

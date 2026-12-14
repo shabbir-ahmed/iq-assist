@@ -2,8 +2,8 @@ import React from "react";
 import type { CaptureState, WindowView } from "../shared";
 import { compactStatus } from "./compact-status";
 
-export function CompactQuestion({ state, view, starting, changing, source, error, onStop, onPin, onFull, children }: {
-    state: CaptureState; view: WindowView; starting: boolean; changing: boolean; source: string; error: string;
+export function CompactQuestion({ state, view, starting, changing, source, error, historyError, saving, onStop, onPin, onFull, children }: {
+    state: CaptureState; view: WindowView; starting: boolean; changing: boolean; source: string; error: string; historyError?: string; saving?: boolean;
     onStop: () => void; onPin: () => void; onFull: () => void; children: React.ReactNode;
 }) {
     const status = compactStatus(state, starting);
@@ -21,6 +21,7 @@ export function CompactQuestion({ state, view, starting, changing, source, error
             {state.questions?.updatingCurrent && <p className="hint">A possible continuation is being collected. Your card stays visible.</p>}
             {state.questions?.followUpReview && <p className="hint">A possible follow-up is available. Return to the full app to review it.</p>}
             {error && <p className="error" role="alert">{error}</p>}
+            {historyError && <p className="error" role="alert">{historyError}</p>}
         </main>
         <footer className="compact-session" aria-label="Listening controls">
             <div className="compact-status-row">
@@ -28,6 +29,8 @@ export function CompactQuestion({ state, view, starting, changing, source, error
                 <button type="button" className="stop" data-testid="compact-stop" disabled={!status.canStop} onClick={onStop}>Stop listening</button>
             </div>
             <p className="compact-source" title={source} data-testid="compact-source">{source}</p>
+            {state.microphone && <p className="compact-source" data-testid="compact-microphone">Microphone: {state.microphone.status} · {state.microphone.message}</p>}
+            {saving && <p className="compact-source">Saving transcript to local history</p>}
             <p className="compact-message" role="status">{status.detail}</p>
         </footer>
     </div>;

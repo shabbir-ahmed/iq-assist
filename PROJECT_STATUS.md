@@ -1,6 +1,6 @@
 # Current project stage
 
-Updated 13 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
+Updated 14 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
 
 ## Current evaluation status
 
@@ -15,6 +15,41 @@ The earlier boundary pilot used app **0.11.0**. Its typechecking, **222 JavaScri
 The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
 ## Current milestone
+
+Version **0.14.1 (build 17)** fixes seven failure categories found in an [adversarial test pass](docs/ADVERSARIAL_TESTING.md): intact EOF records without newlines, weak metadata validation, discarded queued text, FIFO blocking, disabled microphone-only Clear, protocol failures saved as completed and renderer failures saved as completed. The six initial targeted storage checks all failed before the fixes. The original packaged baseline had three failing application checks and three passing checks; two earlier harness failures are retained separately and are not counted as app failures.
+
+Recovery now retains complete terminal JSON values, metadata validation isolates damaged sessions, and the queue preserves accepted text while persisting an explicit incomplete status. Nonblocking opens reject special files before reading/writing. New archive starts cannot bypass the queue bound. Clear covers either transcript source. Failure context survives intermediate Stop snapshots; renderer loss and lock/sleep handlers mark interruptions without restarting capture. Capture/recognition/extraction algorithms and the preexisting benchmark edit remain unchanged.
+
+Final verification passed typechecking, **265 JavaScript/TypeScript tests**, all **four native groups**, all **eleven packaged fault checks**, actual both-source History qualification (five groups), native-menu qualification (six groups), packaging and ad-hoc signature verification. The extra unit coverage includes a 1,000-session queue burst, 120 replay seeds / 12,000 events and terminal-record byte cuts. The packaged pass forced renderer failure, killed the main app, recovered the active journal after relaunch, and killed a real native capture helper during selected generated-tone capture; Core Audio inventory returned to the pre-capture baseline. Lock/sleep events were simulated, not actual OS transitions. The deterministic helper replacement never entered production recognition or touched the owner’s meeting data.
+
+Final local evidence:
+
+- Before-fix targeted failures: `qualification/local/adversarial/baseline-unit-failures.tap`; original packaged failures: `qualification/local/adversarial/2026-12-14T09-55-32-584Z/report.json`.
+- Final eleven-check packaged matrix: `qualification/local/adversarial/2026-12-14T10-08-04-288Z/report.json`; the earlier nine-check fixed run is retained beside it.
+- Both-source real-ASR History: `qualification/local/meeting-history/2026-12-14T10-05-53-883Z/report.json`.
+- Native-menu callbacks/state: `qualification/local/native-menu/packaged-2026-12-14T10-06-08-354Z.json`.
+- Final audit and targeted before/after output: `qualification/local/adversarial/verification-summary.json` and sibling TAP files.
+
+The v0.14.0 package is retained separately as the before-fix artifact. Real-client/device coverage, actual OS permission transitions and sleep/lock timing, physical disk failures, long-session limits and public distribution remain unqualified. Session-health guidance remains the next development task; the human recording study remains deferred.
+
+Version **0.14.0 (build 16)** adds [both-side transcripts and local meeting history](docs/MEETING_HISTORY.md). **Include my microphone** and **Save full transcript to local history** are separate options, off at launch and locked while active. The microphone uses its own input ring and local recognizer; it never supplies question extraction. Normal macOS microphone permission is requested after explicit Start. Input-device/format changes, unavailable input and native errors end the requested combined session without a silent meeting-only fallback.
+
+Accepted recognized text is journaled asynchronously before bounded live retention can discard it. **History** reopens source-labeled chronological passages after relaunch, keeps unfinished wording marked, opens the local folder and supports confirmed deletion of stopped sessions. The archive contains private-mode plaintext/JSON files, not raw audio. Clearing the live view does not remove saved meetings. Crash recovery, generation isolation, bounded write backlog and visible storage errors are implemented; this does not reconstruct words ASR missed.
+
+Typechecking, **256 JavaScript/TypeScript tests**, all **four native check groups**, packaging and ad-hoc signature verification passed. Unit cases retain 1,300 source-tagged segments through save/relaunch, and a controller regression confirms all 700 accepted events remain archivable while each live source retains only its last 200. Storage/replay tests cover tentative replacement, final stability, interrupted/torn writes, disabled saving, late generations, read-path validation, symlinks, active deletion, disk failure and excessive queued writes.
+
+The final packaged History suite passed all five groups in meeting-only capture and with the authorized default microphone. The stronger microphone run required finalized fixture words, compared every observed finalized segment/metadata with its saved counterpart, verified microphone/local-saving status and a visible **compact Stop**, and reopened identical history after relaunch. Both sources stopped cleanly (20.9 ms native shutdown in that short final run); saved text froze, Clear preserved history and confirmed deletion removed only the test session. The test played generated speech through speakers into the physical microphone: acoustic leakage was expected. This is source-attribution/functional evidence, not a two-person speaker-isolation or human-fidelity result. Dual-source checks used Accuracy first. The initial command-line permission check reported denied, while the packaged app’s own helper context reported allowed; no macOS permission was changed. The packaged denied-permission scenario was therefore not run.
+
+Existing packaged transcription (six groups), synthetic fidelity in both modes (five groups), navigation including all **four tabs** at 760×650 (eight groups), compact (seven groups) and native-menu callback/state checks (six groups) passed against the final app artifact. No new physical-keyboard/native-menu or meeting-client matrix qualification is claimed. The question/recognition policies, C ring, existing Start cancellation/window/menu controllers and preexisting `src/speech-benchmark.ts` edit remain unchanged. The human recording study remains deferred.
+
+Local final evidence, intentionally outside Git:
+
+- Meeting-only History: `qualification/local/meeting-history/2026-12-14T09-33-28-382Z/report.json`.
+- Both-source finalized wording, compact Stop and relaunch: `qualification/local/meeting-history/2026-12-14T09-40-49-037Z/report.json`, with `history.png` and `compact-microphone.png`. Earlier weaker microphone runs are retained beside it.
+- Transcription: `qualification/local/transcription-2026-12-14T09-33-44-795Z.json`; fidelity: `qualification/local/fidelity-ui-2026-12-14T09-33-58-642Z.json`.
+- Navigation: `qualification/local/navigation-2026-12-14T09-34-35-127Z.json`; compact: `qualification/local/compact-window/packaged-2026-12-14T09-35-10-400Z.json`; menu: `qualification/local/native-menu/packaged-2026-12-14T09-35-46-918Z.json`.
+
+Real two-person exchanges, fresh permission grant/deny/revoke/regrant, physical microphone changes, long-session resource/disk limits and the Zoom/Meet/Teams/device matrix still require qualification. See the feature guide for reproduction and storage limits. Session-health guidance remains the next development task.
 
 Version **0.13.1 (build 15)** adds an original [app logo and macOS icon](docs/BRANDING.md): a teal speech bubble with a question mark replaces the sidebar “iq” mark and default Electron application icon. The canonical SVG is embedded in the UI; a local AppKit/iconutil build generates the PNG and ten-size ICNS. Development launches set the Dock image; packaged launches use the bundled icon. No additional dependency, account or online service is required.
 
@@ -120,7 +155,7 @@ The study is **pending, not complete**. The known ES2003a miss, earlier ASR reco
 
 ## Working constraints
 
-Keep processing local and free. Keep capture scopes explicit and never broaden a selected source silently. Never start capture automatically or open a microphone to capture meeting-output audio. Preserve raw recognized wording and invalidate late events after Stop. Do not introduce a paid service to resolve fidelity issues.
+Keep processing local and free. Keep capture scopes explicit and never broaden a selected source silently. Never start capture automatically or use a microphone as a meeting-output fallback. The owner-authorized microphone track and local history are explicit options; keep source attribution, visible status, retention and deletion clear. Preserve raw recognized wording and invalidate late events after Stop. Do not introduce a paid service to resolve fidelity issues.
 
 The application code is MIT licensed. AMI audio/transcripts remain CC BY 4.0 with their own attribution. Never commit private meeting material, downloaded source WAVs, model assets or local qualification logs. Public examples should be synthetic or appropriately licensed and attributed.
 

@@ -1,6 +1,6 @@
 # Getting started on macOS
 
-This guide covers the v0.13.1 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
+This guide covers the v0.14.1 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
 
 ## 1. Prepare a development Mac
 
@@ -54,7 +54,7 @@ Use a controlled sample before an important meeting. Obtain participants' permis
 5. Confirm that the signal meter responds to playback. A quiet meter can mean silence, the wrong process, a different meeting-output route or a permission issue; silence alone does not prove permission denial.
 6. Watch tentative text become finalized. Read **What they asked** after a likely completed turn. The default pause is one second; pauses and question intent are estimates, and recognition finalization can add delay.
 7. If a question is missed, use **Capture now** or **⌘Enter** while the app has focus. Review **Check wording**, highlighted critical content and **Original transcript**. Tentative wording may remain unfinished when stopped.
-8. Press **Stop listening** from any view using the persistent control bar. Existing text remains in memory. Clear transcript and cards after Stop when needed; a new Start begins a fresh transcript/history. Closing the app ends the session.
+8. Press **Stop listening** from any view using the persistent control bar. The live view stays in memory. Clear it after Stop when needed; a new Start begins a fresh live transcript. Opted-in local history remains saved separately. Closing the app ends the session.
 
 Selected-process capture is not speaker identification. Remote participants are not reliably distinguished, and semantic summaries or generated answers are not implemented. The app does not open a microphone stream for meeting-output capture. Browser tabs, shared output paths, music and background sounds can affect the transcript and turn grouping.
 
@@ -62,11 +62,13 @@ Zoom, Google Meet and Microsoft Teams are intended capture targets; the full liv
 
 For an optional signal check, open **Diagnostics** and use the generated test tone. Its playback notice remains visible when changing views, with an explicit Stop test tone control. Audio-source and recognition changes require stopping capture first. The picker uses draft choices: Apply commits them, while Cancel/Escape preserves the applied selection.
 
+For both sides and later review, enable **Include my microphone** and **Save full transcript to local history** in Audio setup **before Start**. Allow microphone access if macOS asks, then find the session in **History** after Stop. Both options start off. The microphone is independent of the meeting app’s mute button; use headphones to reduce playback leakage. **Open local folder** reveals plaintext transcript files, and History provides explicit deletion. See [both-side transcripts and local history](MEETING_HISTORY.md).
+
 ## 5. Package locally
 
 ```sh
 npm run package
-open "dist/v0.13.1/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.14.1/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development, not a qualified public installer. Developer ID signing uses the existing `IQA_SIGN_IDENTITY` build option; notarization and clean-machine distribution checks are separate release work. Do not disable Gatekeeper or reset macOS privacy databases to make a local build appear qualified.

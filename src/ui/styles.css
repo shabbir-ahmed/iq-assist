@@ -536,3 +536,16 @@ mark {
 
 .compact-toolbar, .compact-shell .compact-session { min-width: 0; }
 .compact-source { max-width: 100%; min-width: 0; }
+
+/* Saved meeting text remains selectable and wraps at narrow window widths. */
+.history-path { overflow-wrap: anywhere; color: #486059; font-size: 13px; }
+.saved-meetings { list-style: none; padding: 0; }
+.saved-meetings li { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; padding: 14px 0; border-bottom: 1px solid #dce5e2; }
+.history-open { flex: 1; min-width: 160px; text-align: left; color: #175f50; background: #edf5f1; }
+.history-open span { display: block; margin-top: 6px; font-size: 13px; font-weight: 400; }
+.saved-transcript { margin-top: 28px; }
+.saved-utterance { border-left: 3px solid #abcfc0; padding: 10px 16px; margin: 12px 0; overflow-wrap: anywhere; }
+.saved-utterance.microphone { border-left-color: #809db5; background: #f3f7fa; }
+.saved-utterance p { white-space: pre-wrap; user-select: text; line-height: 1.6; }
+.delete-confirm { flex-basis: 100%; padding: 12px; background: #fff5f3; border-radius: 10px; }
+.delete-confirm button { margin-right: 8px; }

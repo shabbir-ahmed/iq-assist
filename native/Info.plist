@@ -5,9 +5,10 @@
 <key>CFBundleName</key><string>Interview Audio Helper</string>
 <key>CFBundleExecutable</key><string>InterviewAudioHelper</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.13.1</string>
-<key>CFBundleVersion</key><string>15</string>
+<key>CFBundleShortVersionString</key><string>0.14.1</string>
+<key>CFBundleVersion</key><string>17</string>
 <key>LSMinimumSystemVersion</key><string>14.2</string>
 <key>LSUIElement</key><true/>
 <key>NSAudioCaptureUsageDescription</key><string>Capture your selected meeting audio and transcribe it on this Mac after you press Start. Audio is not saved or uploaded.</string>
+<key>NSMicrophoneUsageDescription</key><string>Transcribe your microphone locally only when Include my microphone is enabled and you press Start.</string>
 </dict></plist>
