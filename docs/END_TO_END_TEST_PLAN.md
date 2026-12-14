@@ -228,3 +228,26 @@ The [realistic speech benchmark](REALISTIC_SPEECH_BENCHMARK.md) adds licensed hu
 Run `npm run benchmark:prepare`, `npm run package`, and `npm run benchmark:speech`. Preserve the manifest, source/audio/artifact/tooling hashes, every trial row, clock anchors, missing reasons and both mode/condition slices. The eight independent turns, including three questions, cannot pass the release sample-size gate. Automated matching and forced-aligned boundaries still require human review before release use. Source attribution and transformation notices must accompany redistributed excerpts.
 
 Unit checks cover clock conversion, missing-result denominators, late/wrong card revisions, hidden/clipped targets, and source/reference validation. Python checks cover deterministic SNR, clipping prevention and rate transformation. Packaged checks must exercise actual audio capture with no text injection and verify clean Stop on each trial. A correct transcript with no card is an extraction failure, not a passed end-to-end question result.
+
+
+## Both-side transcript and history acceptance (v0.14)
+
+The microphone-absence assertions in E2E-03/E2E-31 apply to the default meeting-output path with **Include my microphone** off. The owner-authorized separate track must additionally pass these cases; it never acts as a fallback for unavailable meeting output.
+
+| Case | Required outcome |
+|---|---|
+| Fresh launch, both new options off | No microphone engine or persistent transcript session starts; explicit Start is retained |
+| Include microphone + save history + Start | Both sources stream locally with independent source labels and approximate session-relative ranges; candidate words do not enter question extraction |
+| First grant, denial, revocation, restricted input | Clear normal macOS permission handling; no silent meeting-only fallback for a failed requested microphone; Stop stays available |
+| Input device/format change or missing callbacks | Stop both capture sources and require explicit review/Start; retain the partial history accurately |
+| More than 200 segments / 64,000 live characters | Earlier accepted recognized text remains in the saved session, with source-specific tentative/final replacement |
+| Stop/menu Stop/lock/sleep/renderer loss/Quit | Invalidate late text for both tracks, close both audio sources, retain unfinished wording and flush or recover the interrupted journal |
+| Crash or torn final write | Preserve all complete accepted records available on disk; mark interrupted, ignore only the incomplete final line, do not fabricate final wording |
+| Disk failure or write backlog | Visible incomplete-save warning in full and compact views; no disabled Stop or unbounded queue |
+| History reopen/relaunch | Same source-attributed wording and times; readable source passages, original structured segments, pagination without dropping saved content |
+| Clear live view / start another session | Existing saved sessions remain; generations and archive IDs cannot mix |
+| Delete active / stopped meeting | Reject active deletion; require explicit confirmation for a stopped session and remove only that session directory |
+| Untrusted IDs / symlinks / corrupted records | Reject path traversal and symlink file reads; show readable errors and retain damaged files for inspection |
+| Actual human exchange and device matrix | Qualify candidate-only speech, remote-only speech, overlap, headphones, speakers, Bluetooth, meeting mute independence and long-session resource behavior separately |
+
+Generated speech and authored history tests establish regression behavior only. They do not qualify real two-person speaker attribution, human ASR fidelity or release support. See [the feature guide](MEETING_HISTORY.md) and [project status](../PROJECT_STATUS.md) for recorded results.

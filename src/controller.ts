@@ -9,7 +9,7 @@ export const MAX_PROTOCOL_LINE = 64 * 1024;
 export function validateSelection(value: unknown): CaptureSelection {
 	if (!value || typeof value !== "object")
 		throw new Error("Choose an audio source.");
-	const { scope, processIDs, transcribe, recognitionMode } = value as Record<
+	const { scope, processIDs, transcribe, recognitionMode, microphone, saveHistory } = value as Record<
 		string,
 		unknown
 	>;
@@ -21,6 +21,10 @@ export function validateSelection(value: unknown): CaptureSelection {
 		recognitionMode !== "fast"
 	)
 		throw new Error("Invalid recognition mode.");
+    for (const flag of [microphone, saveHistory]) {
+        if (flag !== undefined && typeof flag !== "boolean") throw new Error("Invalid meeting recording option.");
+    }
+    if ((microphone || saveHistory) && transcribe !== true) throw new Error("Enable live transcription before microphone capture or local saving.");
 	if (scope !== "processes" && scope !== "system")
 		throw new Error("Invalid capture scope.");
 	if (
@@ -41,11 +45,14 @@ export function validateSelection(value: unknown): CaptureSelection {
 		scope,
 		processIDs: [...processIDs],
 		...(transcribe !== undefined ? { transcribe } : {}),
+        ...(microphone !== undefined ? { microphone: microphone as boolean } : {}),
+        ...(saveHistory !== undefined ? { saveHistory: saveHistory as boolean } : {}),
 		...(recognitionMode !== undefined ? { recognitionMode } : {}),
 	};
 }
 
 const stoppedMessages: Record<string, string> = {
+    microphone_unavailable: "The microphone stopped or changed. Check the input device, then press Start again.",
 	user_stop: "Listening stopped. Audio resources released.",
 	output_route_changed:
 		"Audio output changed. Check the route, then press Start again.",
@@ -67,6 +74,7 @@ export class CaptureController extends EventEmitter {
 	private child?: ChildProcessWithoutNullStreams;
 	private stopOperation?: Promise<CaptureState>;
 	private transcript = new TranscriptStore();
+    private microphoneTranscript = new TranscriptStore();
 	private questions = new QuestionTurns();
 	private state: CaptureState = {
 		phase: "idle",
@@ -90,6 +98,8 @@ export class CaptureController extends EventEmitter {
 			...this.state,
 			cleanupErrors: [...this.state.cleanupErrors],
 			transcript: this.transcript.snapshot(),
+            microphoneTranscript: this.microphoneTranscript.snapshot(),
+            microphone: this.state.microphone ? { ...this.state.microphone } : undefined,
 			questions: this.questions.snapshot(),
 			transcription: this.state.transcription
 				? { ...this.state.transcription }
@@ -122,12 +132,14 @@ export class CaptureController extends EventEmitter {
 		if (this.child || this.stopOperation)
 			throw new Error("Stop listening before clearing the transcript.");
 		this.transcript.clear();
+        this.microphoneTranscript.clear();
 		this.questions.reset(this.state.generation, false);
 		this.publish({});
 		return this.snapshot();
 	}
 	private haltTranscription(): void {
 		this.questions.stop();
+        if (this.state.microphone && this.state.microphone.status !== "error") this.state.microphone = { ...this.state.microphone, status: "stopped", message: "Microphone stopped. Unfinished wording remains marked.", peak: 0, rms: 0 };
 		if (
 			this.state.transcription &&
 			this.state.transcription.status !== "disabled" &&
@@ -152,6 +164,7 @@ export class CaptureController extends EventEmitter {
 			);
 		const generation = this.state.generation + 1;
 		this.transcript.clear();
+        this.microphoneTranscript.clear();
 		this.questions.reset(generation, !!selection.transcribe);
 		this.state = {
 			phase: "starting",
@@ -164,6 +177,7 @@ export class CaptureController extends EventEmitter {
 			samples: 0,
 			signalObserved: false,
 			cleanupErrors: [],
+            microphone: selection.microphone ? { status: "preparing", message: "Preparing microphone transcription…", peak: 0, rms: 0 } : undefined,
 			transcription: {
 				status: selection.transcribe ? "preparing" : "disabled",
 				message: selection.transcribe
@@ -171,6 +185,7 @@ export class CaptureController extends EventEmitter {
 					: "Live transcription is off.",
 			},
 		};
+        this.emit("session-start", { generation, selection });
 		this.publish({});
 		let child: ChildProcessWithoutNullStreams;
 		try {
@@ -196,14 +211,9 @@ export class CaptureController extends EventEmitter {
 		child.stdout.on("data", (chunk: string) => {
 			if (!valid()) return;
 			pending += chunk;
-			if (pending.length > MAX_PROTOCOL_LINE) {
-				void this.failAndStop(
-					"The audio helper returned an oversized event.",
-				);
-				return;
-			}
 			let newline: number;
 			while ((newline = pending.indexOf("\n")) !== -1) {
+                if (newline > MAX_PROTOCOL_LINE) { void this.failAndStop("The audio helper returned an oversized event."); return; }
 				const line = pending.slice(0, newline);
 				pending = pending.slice(newline + 1);
 				try {
@@ -215,6 +225,7 @@ export class CaptureController extends EventEmitter {
 					return;
 				}
 			}
+            if (pending.length > MAX_PROTOCOL_LINE) void this.failAndStop("The audio helper returned an oversized event.");
 		});
 		child.stdin.on("error", () => {
 			if (valid())
@@ -261,6 +272,13 @@ export class CaptureController extends EventEmitter {
 		const event = raw as Record<string, unknown>;
 		switch (event.type) {
 			case "transcription_status":
+                if (event.source !== undefined && event.source !== "meeting" && event.source !== "microphone") throw new Error("Invalid transcript source.");
+                if (event.source === "microphone") {
+                    if (!this.state.microphone) break;
+                    if (!["preparing", "listening", "error"].includes(String(event.status)) || typeof event.message !== "string") throw new Error("Invalid microphone status.");
+                    this.publish({ microphone: { ...this.state.microphone, status: event.status as "preparing" | "listening" | "error", message: event.message.slice(0, 600) } });
+                    break;
+                }
 				if (this.state.transcription?.status === "disabled") break;
 				if (
 					!["preparing", "listening", "error"].includes(
@@ -280,19 +298,26 @@ export class CaptureController extends EventEmitter {
 					},
 				});
 				break;
-			case "transcript":
-				if (
-					this.state.transcription?.status !== "listening" ||
-					!["starting", "waiting-audio", "listening"].includes(
-						this.state.phase,
-					)
-				)
-					break;
-				if (this.transcript.apply(event)) {
-					this.questions.observeSegment(readTranscriptSegment(event));
-					this.publish({});
-				}
-				break;
+            case "transcript": {
+                if (event.source !== undefined && event.source !== "meeting" && event.source !== "microphone") throw new Error("Invalid transcript source.");
+                const source = event.source === "microphone" ? "microphone" : "meeting";
+                const status = source === "microphone" ? this.state.microphone?.status : this.state.transcription?.status;
+                if (status !== "listening" || !["starting", "waiting-audio", "listening"].includes(this.state.phase)) break;
+                const store = source === "microphone" ? this.microphoneTranscript : this.transcript;
+                if (store.apply(event)) {
+                    const segment = readTranscriptSegment(event);
+                    if (source === "meeting") this.questions.observeSegment(segment);
+                    this.emit("transcript-segment", { generation: this.state.generation, source, segment });
+                    this.publish({});
+                }
+                break;
+            }
+            case "microphone_meter": {
+                if (!this.state.microphone) break;
+                if ([event.peak, event.rms].some(v => typeof v !== "number" || !Number.isFinite(v) || v < 0)) throw new Error("Invalid microphone meter.");
+                this.publish({ microphone: { ...this.state.microphone, peak: Math.min(1, event.peak as number), rms: Math.min(1, event.rms as number) } });
+                break;
+            }
 			case "starting":
 				break;
 			case "ready":
@@ -352,6 +377,7 @@ export class CaptureController extends EventEmitter {
 				break;
 			}
 			case "error":
+                if (this.state.microphone) this.state.microphone = { ...this.state.microphone, status: "error", message: "Microphone stopped because capture failed. Check the session error before retrying.", peak: 0, rms: 0 };
 				this.questions.stop(true);
 				this.publish({
 					phase: "error",
@@ -402,6 +428,9 @@ export class CaptureController extends EventEmitter {
 		}
 	}
 	private async failAndStop(message: string): Promise<void> {
+        // Preserve the failure through the intermediate stopped snapshot so
+        // persistence cannot finalize it as a successful user Stop.
+        this.publish({ reason: "helper_error" });
 		await this.stop();
 		this.publish({ phase: "error", message });
 	}

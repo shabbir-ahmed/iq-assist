@@ -6,7 +6,7 @@ Read `PROJECT_STATUS.md` first for the completed milestone, recorded evidence an
 
 - Target macOS; current live English transcription is Apple silicon/macOS 26+ with Apple's free local model.
 - Keep processing local and free. Do not add a paid provider or cloud fallback without an explicit new product decision.
-- Preserve explicit Start/Stop, selected capture scope and late-event invalidation. Do not capture a microphone for meeting-output capture.
+- Preserve explicit Start/Stop, selected capture scope and late-event invalidation. Do not use a microphone as a meeting-output fallback. The owner-authorized v0.14 microphone track is separate and explicitly opted into before Start; keep it out of question extraction. Local transcript saving is also opt-in. See `docs/MEETING_HISTORY.md`.
 - Preserve recognized wording and source slices. Benchmark references belong only to evaluation, never production recognition or extraction.
 - Keep semantic summarization, interview answer generation and speaker identification out of unrelated fixes.
 

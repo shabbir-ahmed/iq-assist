@@ -16,6 +16,7 @@ import {
 import { mkdirSync, appendFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import { MeetingHistory } from "./meeting-history";
 import { CaptureController } from "./controller";
 import { WindowModeController } from "./window-mode";
 import { StartRequests } from "./start-requests";
@@ -56,9 +57,13 @@ let applicationMenu: Menu | undefined;
 let lastMenuState = "";
 let pickerOpen = false;
 let capturePhase: CapturePhase = "idle";
+let interruptionReason: string | undefined;
 const startRequests = new StartRequests(controller, () => refreshMenu());
 let tone: ChildProcessWithoutNullStreams | undefined;
 let preparation: ReturnType<typeof execFile> | undefined;
+const history = new MeetingHistory(path.join(app.getPath("userData"), "meetings"), status => sendToWindow("meetings:changed", status));
+controller.on("session-start", ({ generation, selection }) => { interruptionReason = undefined; history.begin(generation, selection); });
+controller.on("transcript-segment", ({ generation, source, segment }) => history.append(generation, { source, segment }));
 const qualificationPath = process.env.IQA_QUALIFICATION_LOG;
 let qualificationLogging = Boolean(qualificationPath);
 // Qualification logs are opt-in, metadata-only, and never contain source names or audio.
@@ -70,6 +75,11 @@ function sendToWindow(channel: string, state: unknown): void {
 }
 controller.on("state", (state) => {
     capturePhase = state.phase;
+    if (["stopped", "error"].includes(state.phase)) {
+        history.finish(interruptionReason ?? state.message,
+            !!interruptionReason || state.phase === "error" || !!state.forcedStop || state.cleanupErrors.length > 0 || state.transcription?.status === "error" || state.microphone?.status === "error" || (!!state.reason && state.reason !== "user_stop"));
+        interruptionReason = undefined;
+    }
     sendToWindow("capture:changed", state);
     refreshMenu();
 	if (qualificationPath && qualificationLogging) {
@@ -133,7 +143,8 @@ function refreshMenu(): void {
         }
     }
 }
-function stopSession() {
+function stopSession(reason?: string) {
+    if (reason) interruptionReason = reason;
     const operation = startRequests.stop();
     // Invalidate renderer-side source validation immediately as well.
     sendToWindow("capture:stop-requested", null);
@@ -215,6 +226,15 @@ function registerIPC(): void {
 			return fn(...args);
 		});
 	};
+    handle("meetings:list", () => history.list());
+    handle("meetings:get", id => history.get(id));
+    handle("meetings:remove", id => history.remove(id));
+    handle("meetings:status", () => history.status());
+    handle("meetings:folder", async () => {
+        await history.flush();
+        const error = await shell.openPath(history.directory);
+        if (error) throw new Error("Could not open the local meeting folder.");
+    });
     handle("window:state", () => windowMode.snapshot());
     handle("window:mode", mode => windowMode.setMode(mode));
     handle("window:pin", pinned => windowMode.setPinned(pinned));
@@ -237,13 +257,17 @@ function registerIPC(): void {
         if (pickerOpen) throw new Error("Close the audio process picker before starting.");
         return startRequests.start(selection, request);
     });
-    handle("capture:stop", stopSession);
+    handle("capture:stop", () => stopSession());
 	handle("capture:privacy", () =>
 		shell.openExternal(
 			"x-apple.systempreferences:com.apple.preference.security",
 		),
 	);
 	handle("capture:stop-tone", stopTone);
+    handle("capture:microphone-status", async () => {
+        const { stdout } = await exec(helper, ["--microphone-status"], { timeout: 5000 });
+        return JSON.parse(stdout);
+    });
 	handle("speech:support", () => speechSupport());
 	handle("speech:prepare", () => speechSupport(true));
 	handle("speech:clear", () => controller.clearTranscript());
@@ -290,7 +314,7 @@ function createWindow(): void {
         state => { sendToWindow("window:changed", state); refreshMenu(); });
     window.on("enter-full-screen", refreshMenu);
     window.on("leave-full-screen", refreshMenu);
-    window.webContents.on("render-process-gone", () => { pickerOpen = false; void stopSession(); });
+    window.webContents.on("render-process-gone", () => { pickerOpen = false; void stopSession("The renderer stopped unexpectedly. The meeting transcript may be incomplete."); });
 	window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
 	window.webContents.on("will-navigate", (event) => event.preventDefault());
 	window.on("close", (event) => {
@@ -326,11 +350,11 @@ else {
         Menu.setApplicationMenu(applicationMenu);
         refreshMenu();
 		powerMonitor.on("suspend", () => {
-			void stopSession();
+			void stopSession("The Mac entered sleep. The meeting transcript may be incomplete.");
 			stopTone();
 		});
 		powerMonitor.on("lock-screen", () => {
-			void stopSession();
+			void stopSession("The Mac was locked. The meeting transcript may be incomplete.");
 			stopTone();
 		});
 	});
@@ -341,7 +365,7 @@ else {
 		stopTone();
 		preparation?.kill("SIGTERM");
 		preparation = undefined;
-		void stopSession().finally(() => app.quit());
+		void stopSession().finally(async () => { await history.flush(); app.quit(); });
 	});
 	app.on("window-all-closed", () => app.quit());
 }

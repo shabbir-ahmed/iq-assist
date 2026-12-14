@@ -496,3 +496,64 @@ test("controller dismissal and clear remove review state without creating cards"
  assert.equal(controller.snapshot().questions!.followUpReview,undefined);assert.equal(controller.snapshot().questions!.cards.length,1);assert.throws(()=>controller.captureFollowUpReview(id));
  await controller.stop();controller.clearTranscript();assert.equal(controller.snapshot().questions!.followUpReview,undefined);
 });
+
+test("microphone is explicit, requires transcription, and keeps its words out of meeting cards", async () => {
+    for (const invalid of [{ microphone: "yes" }, { saveHistory: 1 }, { microphone: true }, { saveHistory: true }])
+        assert.throws(() => validateSelection({ ...selection, ...invalid }));
+    const helper = new FakeHelper(), controller = new CaptureController(() => helper.asChild);
+    const archived: any[] = [];
+    controller.on('transcript-segment', value => archived.push(value));
+    controller.start({ ...selection, transcribe: true, microphone: true, saveHistory: true });
+    helper.send({ type: 'transcription_status', status: 'listening', message: 'Meeting ready' });
+    helper.send({ type: 'transcription_status', source: 'microphone', status: 'listening', message: 'Mic ready' });
+    const phrase = { type: 'transcript', startMs: 0, endMs: 1000, text: 'What did you implement?', final: true };
+    helper.send({ ...phrase, source: 'microphone' });
+    assert.equal(controller.snapshot().transcript!.segments.length, 0);
+    assert.equal(controller.snapshot().microphoneTranscript!.segments.length, 1);
+    assert.equal(controller.snapshot().questions!.canCapture, false);
+    helper.send(phrase);
+    assert.equal(controller.snapshot().transcript!.segments.length, 1);
+    assert.deepEqual(archived.map(e => e.source), ['microphone', 'meeting']);
+    await controller.stop();
+    const frozen = JSON.stringify(controller.snapshot().microphoneTranscript);
+    helper.send({ ...phrase, source: 'microphone', startMs: 1001, endMs: 2000 });
+    assert.equal(JSON.stringify(controller.snapshot().microphoneTranscript), frozen);
+    assert.equal(controller.snapshot().microphone!.status, 'stopped');
+});
+test("microphone events cannot enable or capture an unselected microphone", async () => {
+    const helper = new FakeHelper(), controller = new CaptureController(() => helper.asChild);
+    controller.start({ ...selection, transcribe: true });
+    helper.send({ type: 'transcription_status', source: 'microphone', status: 'listening', message: 'Mic ready' });
+    helper.send({ type: 'transcript', source: 'microphone', startMs: 0, endMs: 1000, text: 'Local voice', final: true });
+    assert.equal(controller.snapshot().microphone, undefined);
+    assert.deepEqual(controller.snapshot().microphoneTranscript!.segments, []);
+    await controller.stop();
+});
+
+test("coalesced meeting and microphone lines are bounded individually rather than rejecting a valid batch", async () => {
+    const helper = new FakeHelper(), controller = new CaptureController(() => helper.asChild);
+    controller.start({ ...selection, transcribe: true, microphone: true });
+    helper.send({ type: 'transcription_status', status: 'listening', message: 'Ready' });
+    helper.send({ type: 'transcription_status', source: 'microphone', status: 'listening', message: 'Ready' });
+    const events = Array.from({ length: 6 }, (_, i) => JSON.stringify({ type: 'transcript', source: i % 2 ? 'microphone' : 'meeting', startMs: i * 1000, endMs: i * 1000 + 999, text: 'x'.repeat(14000), final: true })).join('\n') + '\n';
+    helper.stdout.write(events);
+    assert.equal(controller.snapshot().phase, 'starting');
+    assert.equal(controller.snapshot().transcript!.segments.length, 3);
+    assert.equal(controller.snapshot().microphoneTranscript!.segments.length, 3);
+    await controller.stop();
+});
+test("accepted meeting and microphone events remain archivable after live-view eviction", async () => {
+    const helper = new FakeHelper(), controller = new CaptureController(() => helper.asChild);
+    const archived: any[] = [];
+    controller.on('transcript-segment', value => archived.push(value));
+    controller.start({ ...selection, transcribe: true, microphone: true, saveHistory: true });
+    for (const source of ['meeting', 'microphone']) helper.send({ type: 'transcription_status', source, status: 'listening', message: 'Ready' });
+    for (let i = 0; i < 350; i++) for (const source of ['meeting', 'microphone'])
+        helper.send({ type: 'transcript', source, startMs: i * 1000, endMs: i * 1000 + 999, text: `Words ${i}`, final: true });
+    assert.equal(archived.length, 700);
+    assert.equal(archived[0].segment.text, 'Words 0');
+    assert.equal(controller.snapshot().transcript!.segments.length, 200);
+    assert.equal(controller.snapshot().microphoneTranscript!.segments.length, 200);
+    assert.equal(controller.snapshot().transcript!.truncated, true);
+    await controller.stop();
+});

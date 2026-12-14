@@ -20,6 +20,7 @@ const api: CaptureAPI = {
 	openPrivacySettings: () => ipcRenderer.invoke("capture:privacy"),
 	playTestTone: () => ipcRenderer.invoke("capture:tone"),
 	stopTestTone: () => ipcRenderer.invoke("capture:stop-tone"),
+	microphoneSupport: () => ipcRenderer.invoke("capture:microphone-status"),
 	speechSupport: () => ipcRenderer.invoke("speech:support"),
 	prepareSpeech: () => ipcRenderer.invoke("speech:prepare"),
 	clearTranscript: () => ipcRenderer.invoke("speech:clear"),
@@ -56,3 +57,17 @@ const presentation: WindowAPI = {
     },
 };
 contextBridge.exposeInMainWorld("presentation", presentation);
+
+const meetings: import("./meeting-history").MeetingHistoryAPI = {
+    list: () => ipcRenderer.invoke("meetings:list"),
+    get: id => ipcRenderer.invoke("meetings:get", id),
+    remove: id => ipcRenderer.invoke("meetings:remove", id),
+    status: () => ipcRenderer.invoke("meetings:status"),
+    openFolder: () => ipcRenderer.invoke("meetings:folder"),
+    subscribe: callback => {
+        const listener = (_event: unknown, status: import("./meeting-history").HistoryStatus) => callback(status);
+        ipcRenderer.on("meetings:changed", listener);
+        return () => ipcRenderer.removeListener("meetings:changed", listener);
+    },
+};
+contextBridge.exposeInMainWorld("meetings", meetings);

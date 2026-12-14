@@ -77,8 +77,16 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
 @available(macOS 26.0, *)
 @MainActor final class LocalSpeech: LocalRecognitionSession {
     private var active = true
+    var isRunning: Bool { active }
     private let mode: String
-    init(mode: String) { self.mode = mode }
+    private let source: String
+    var timelineOffsetMs: Double = 0
+    init(mode: String, source: String = "meeting") { self.mode = mode; self.source = source }
+    private func report(_ payload: [String: Any]) {
+        var event = payload
+        if source == "microphone" { event["source"] = source }
+        emit(event)
+    }
     private var analyzer: SpeechAnalyzer?
     private var continuation: AsyncStream<AnalyzerInput>.Continuation?
     private var resultsTask: Task<Void, Never>?
@@ -90,7 +98,7 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
     var audioTimeMs: Double { Double(outputFrames) / (outputFormat?.sampleRate ?? 1) * 1000 }
 
     func prepare(sampleRate: Double) async throws {
-        emit(["type": "transcription_status", "status": "preparing", "message": "Preparing on-device English transcription…"])
+        report(["type": "transcription_status", "status": "preparing", "message": "Preparing on-device English transcription…"])
         guard SpeechTranscriber.isAvailable,
               let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US")) else {
             throw AudioFailure(stage: "speech_unavailable", status: -1)
@@ -125,7 +133,7 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
                     let end = CMTimeGetSeconds(CMTimeRangeGetEnd(result.range)) * 1000
                     let text = String(result.text.characters)
                     guard start.isFinite, end.isFinite, end > start, text.utf16.count <= 16384 else { continue }
-                    emit(["type": "transcript", "startMs": max(0, start), "endMs": end, "text": text, "final": result.isFinal,
+                    report(["type": "transcript", "startMs": max(0, start + self.timelineOffsetMs), "endMs": end + self.timelineOffsetMs, "text": text, "final": result.isFinal,
                           "recognition": recognitionMetadata(text: result.text, alternatives: result.alternatives)])
                 }
                 if let self, self.active { self.fail("On-device recognition ended. Stop and Start again to resume.") }
@@ -135,7 +143,7 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
         }
         try await analyzer.start(inputSequence: pair.stream)
         guard active else { await analyzer.cancelAndFinishNow(); return }
-        emit(["type": "transcription_status", "status": "listening", "message": "Transcribing English on this Mac (\(mode == "fast" ? "faster captions" : "accuracy first"))."])
+        report(["type": "transcription_status", "status": "listening", "message": "Transcribing English on this Mac (\(mode == "fast" ? "faster captions" : "accuracy first"))."])
     }
 
     func feed(meter: OpaquePointer) {
@@ -178,7 +186,7 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
     private func fail(_ message: String) {
         guard active else { return }
         stop()
-        emit(["type": "transcription_status", "status": "error", "message": message])
+        report(["type": "transcription_status", "status": "error", "message": message])
     }
     func stop() {
         active = false
@@ -186,6 +194,96 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
         resultsTask?.cancel(); resultsTask = nil
         if let analyzer { Task { await analyzer.cancelAndFinishNow() } }
         analyzer = nil; converter = nil
+    }
+}
+
+
+@MainActor protocol MicrophoneSession {
+    func start(sessionStart: UInt64) throws
+    func poll() -> Bool
+    func stop()
+}
+
+// A separate input ring and recognizer preserve source attribution. No mic audio
+// enters question extraction or the meeting-output meter.
+@available(macOS 26.0, *)
+@MainActor final class LocalMicrophone: MicrophoneSession {
+    private var active = true
+    private var engine: AVAudioEngine?
+    private var tapInstalled = false
+    private var inputDevice: AudioObjectID = 0
+    private var meter: OpaquePointer?
+    private var speech: LocalSpeech?
+    private var format: AVAudioFormat?
+    private var previousCallbacks: UInt64 = 0
+    private var stagnantTicks = 0
+
+    func prepare(mode: String) async throws {
+        emit(["type": "transcription_status", "source": "microphone", "status": "preparing",
+              "message": "Allow microphone access to transcribe your answers on this Mac."])
+        let allowed: Bool
+        switch AVCaptureDevice.authorizationStatus(for: .audio) {
+        case .authorized: allowed = true
+        case .notDetermined: allowed = await AVCaptureDevice.requestAccess(for: .audio)
+        default: allowed = false
+        }
+        guard active else { return }
+        guard allowed else { throw AudioFailure(stage: "microphone_permission", status: -1) }
+        inputDevice = try scalar(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, initial: AudioObjectID(0))
+        let engine = AVAudioEngine()
+        self.engine = engine
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        guard format.commonFormat == .pcmFormatFloat32, format.channelCount > 0,
+              format.sampleRate >= 8000, format.sampleRate <= 192000 else {
+            throw AudioFailure(stage: "microphone_format", status: -1)
+        }
+        self.format = format
+        guard let meter = iq_meter_create() else { throw AudioFailure(stage: "microphone_ring", status: -1) }
+        self.meter = meter
+        guard iq_meter_configure_stream(meter, UInt32(format.sampleRate)) else {
+            throw AudioFailure(stage: "microphone_ring", status: -1)
+        }
+        let recognizer = LocalSpeech(mode: mode, source: "microphone")
+        speech = recognizer
+        try await recognizer.prepare(sampleRate: format.sampleRate)
+        guard active else { return }
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            var timestamp = AudioTimeStamp()
+            withUnsafePointer(to: &timestamp) { time in
+                _ = iq_audio_callback(0, time, buffer.audioBufferList, time,
+                    UnsafeMutablePointer(mutating: buffer.audioBufferList), time, UnsafeMutableRawPointer(meter))
+            }
+        }
+        tapInstalled = true
+    }
+    func start(sessionStart: UInt64) throws {
+        guard active, let engine, let meter else { return }
+        speech?.timelineOffsetMs = Double(DispatchTime.now().uptimeNanoseconds - sessionStart) / 1_000_000
+        iq_meter_enable(meter)
+        try engine.start()
+    }
+    func poll() -> Bool {
+        guard active, let meter, let engine, let format else { return false }
+        let current = engine.inputNode.outputFormat(forBus: 0)
+        guard engine.isRunning, current.isEqual(format), speech?.isRunning == true,
+              (try? scalar(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, initial: AudioObjectID(0))) == inputDevice else { return false }
+        speech?.feed(meter: meter)
+        let snapshot = iq_meter_snapshot(meter)
+        stagnantTicks = snapshot.callbacks == previousCallbacks ? stagnantTicks + 1 : 0
+        previousCallbacks = snapshot.callbacks
+        emit(["type": "microphone_meter", "peak": snapshot.peak, "rms": snapshot.rms])
+        return stagnantTicks < 30
+    }
+    func stop() {
+        guard active else { return }
+        active = false
+        if let meter { iq_meter_disable(meter) }
+        engine?.stop()
+        if tapInstalled { engine?.inputNode.removeTap(onBus: 0); tapInstalled = false }
+        engine = nil
+        speech?.stop(); speech = nil
+        if let meter { iq_meter_destroy(meter) }; meter = nil
     }
 }
 
@@ -291,9 +389,10 @@ func inventory() -> [String: Any] {
     var stagnantTicks = 0
     var stopping = false
     var speech: (any LocalRecognitionSession)?
+    var microphone: (any MicrophoneSession)?
     var signalSources: [DispatchSourceSignal] = []
 
-    func start(scope: String, ids: [AudioObjectID], transcribe: Bool, recognitionMode: String) async throws {
+    func start(scope: String, ids: [AudioObjectID], transcribe: Bool, recognitionMode: String, includeMicrophone: Bool = false) async throws {
         emit(["type": "starting", "message": "Waiting for system audio access and incoming audio."])
         let available = try sources()
         knownProcessesAtStart = Set(available.map(\.id))
@@ -343,14 +442,21 @@ func inventory() -> [String: Any] {
         if transcribe {
             if #available(macOS 26.0, *) {
                 guard iq_meter_configure_stream(newMeter, UInt32(format.mSampleRate)) else { throw AudioFailure(stage: "speech_ring_allocation", status: -1) }
+                if includeMicrophone {
+                    let mic = LocalMicrophone(); microphone = mic
+                    try await mic.prepare(mode: recognitionMode)
+                    guard !stopping else { return }
+                }
                 let recognizer = LocalSpeech(mode: recognitionMode); speech = recognizer
                 try await recognizer.prepare(sampleRate: format.mSampleRate)
                 guard !stopping else { return }
             } else { throw AudioFailure(stage: "speech_requires_macos26", status: -1) }
         }
         iq_meter_enable(newMeter)
+        let sessionStart = DispatchTime.now().uptimeNanoseconds
         try checked(AudioDeviceStart(aggregate, ioProc), "start_audio")
         started = true
+        try microphone?.start(sessionStart: sessionStart)
         emit(["type": "ready", "sampleRate": format.mSampleRate, "channels": format.mChannelsPerFrame,
               "scope": scope, "tapID": tap, "aggregateID": aggregate,
               "message": "Capture initialized. Audio access is confirmed only when a signal arrives."])
@@ -363,6 +469,7 @@ func inventory() -> [String: Any] {
 
     func poll() {
         guard !stopping, let meter else { return }
+        if let microphone, !microphone.poll() { finish(reason: "microphone_unavailable"); return }
         speech?.feed(meter: meter)
         let snapshot = iq_meter_snapshot(meter)
         ticks += 1
@@ -381,7 +488,7 @@ func inventory() -> [String: Any] {
                         finish(reason: "source_lost"); return
                     }
                 }
-                if available.contains(where: { selectionBundles.contains($0.bundleID) && !knownProcessesAtStart.contains($0.id) && $0.running }) {
+                if available.contains(where: { $0.pid != getpid() && selectionBundles.contains($0.bundleID) && !knownProcessesAtStart.contains($0.id) && $0.running }) {
                     finish(reason: "source_processes_changed"); return
                 }
                 guard try routeFingerprint(selected) == initialRoute else { finish(reason: "output_route_changed"); return }
@@ -398,6 +505,7 @@ func inventory() -> [String: Any] {
         stopping = true
         timer?.cancel(); timer = nil
         speech?.stop(); speech = nil
+        microphone?.stop(); microphone = nil
         signalSources.forEach { $0.cancel() }; signalSources = []
         if let meter { iq_meter_disable(meter) }
         var errors: [String] = []
@@ -438,7 +546,9 @@ func inventory() -> [String: Any] {
 func errorEvent(_ error: Error) {
     if let failure = error as? AudioFailure {
         emit(["type": "error", "stage": failure.stage, "code": failure.status,
-              "message": failure.stage == "speech_model_missing" ? "Prepare the free English model, then Start again." :
+              "message": failure.stage == "microphone_permission" ? "Microphone access was denied. Allow it in Privacy & Security, or turn off Include my microphone before Start." :
+                failure.stage.hasPrefix("microphone_") ? "The microphone could not start. Check the macOS input device and permission, then Start again." :
+                failure.stage == "speech_model_missing" ? "Prepare the free English model, then Start again." :
                 failure.stage == "speech_requires_macos26" ? "Live transcription requires macOS 26 or later. Turn it off to use audio capture only." :
                 failure.stage.hasPrefix("speech_") ? "On-device transcription could not start. Check model setup, then retry." :
                 "macOS could not complete audio capture. Check System Settings > Privacy & Security and the selected source."])
@@ -543,6 +653,8 @@ if #available(macOS 14.2, *) {
             emit(["type": "sources", "sources": try sources().map(\.json), "output": try defaultOutput()])
         } else if args.contains("--inventory") {
             emit(inventory())
+        } else if args.contains("--microphone-status") {
+            emit(["type": "microphone_status", "authorization": AVCaptureDevice.authorizationStatus(for: .audio).rawValue])
         } else if args.contains("--speech-status") || args.contains("--prepare-speech") {
             if #available(macOS 26.0, *) {
                 Task { emit(await speechSupport(prepare: args.contains("--prepare-speech"))); exit(0) }
@@ -566,6 +678,8 @@ if #available(macOS 14.2, *) {
                   let scope = command["scope"] as? String else {
                 throw AudioFailure(stage: "invalid_command", status: -1)
             }
+            let includeMicrophone = command["microphone"] as? Bool ?? false
+            guard !includeMicrophone || command["transcribe"] as? Bool == true else { throw AudioFailure(stage: "invalid_microphone_selection", status: -1) }
             let recognitionMode = command["recognitionMode"] as? String ?? "accurate"
             guard ["accurate", "fast"].contains(recognitionMode) else { throw AudioFailure(stage: "invalid_recognition_mode", status: -1) }
             let rawIDs = command["processIDs"] as? [NSNumber] ?? []
@@ -587,7 +701,7 @@ if #available(macOS 14.2, *) {
             let interrupt = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
             interrupt.setEventHandler { capture.finish(reason: "interrupted") }; interrupt.resume()
             capture.signalSources = [term, interrupt]
-            do { try await capture.start(scope: scope, ids: rawIDs.map { $0.uint32Value }, transcribe: command["transcribe"] as? Bool ?? false, recognitionMode: recognitionMode) }
+            do { try await capture.start(scope: scope, ids: rawIDs.map { $0.uint32Value }, transcribe: command["transcribe"] as? Bool ?? false, recognitionMode: recognitionMode, includeMicrophone: includeMicrophone) }
             catch { errorEvent(error); let errors = capture.cleanup(); emit(["type": "stopped", "reason": "start_failed", "cleanupErrors": errors]); exit(1) }
             }
             RunLoop.main.run()

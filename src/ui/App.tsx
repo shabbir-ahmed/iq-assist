@@ -7,6 +7,8 @@ import "./styles.css";
 import appLogo from "../../assets/app-icon.svg";
 import { ProcessPicker } from "./ProcessPicker";
 import { availableSelection } from "./source-selection";
+import { MeetingHistoryView } from "./MeetingHistory";
+import type { HistoryStatus } from "../meeting-history";
 import { CompactQuestion } from "./CompactQuestion";
 function CriticalText({ text }: {
     text: string;
@@ -114,7 +116,7 @@ function App() {
         catch (e) { setError(e instanceof Error ? e.message : "Could not pin the window."); }
         finally { setViewBusy(false); }
     }
-    const [page, setPage] = useState<'session' | 'audio' | 'diagnostics'>('session');
+    const [page, setPage] = useState<'session' | 'audio' | 'history' | 'diagnostics'>('session');
     const [pickerOpen, setPickerOpen] = useState(false);
     const [startingRequest, setStartingRequest] = useState(false);
     const [toneBusy, setToneBusy] = useState(false);
@@ -129,6 +131,16 @@ function App() {
     const [busy, setBusy] = useState(false);
     const [tonePID, setTonePID] = useState<number>();
     const [transcribe, setTranscribe] = useState(true);
+    const [microphone, setMicrophone] = useState(false);
+    const [microphonePermission, setMicrophonePermission] = useState<number>();
+    useEffect(() => { void window.capture.microphoneSupport().then(s => setMicrophonePermission(s.authorization)).catch(() => {}); }, []);
+    const [saveHistory, setSaveHistory] = useState(false);
+    const [historyStatus, setHistoryStatus] = useState<HistoryStatus>();
+    useEffect(() => {
+        const off = window.meetings.subscribe(setHistoryStatus);
+        void window.meetings.status().then(setHistoryStatus).catch(() => setError("Could not read local saving status."));
+        return off;
+    }, []);
     const [recognitionMode, setRecognitionMode] = useState<"accurate" | "fast">("accurate");
     const [support, setSupport] = useState<SpeechSupport>();
     const [preparing, setPreparing] = useState(false);
@@ -220,7 +232,7 @@ function App() {
             followTranscript.current = true;
             if (request !== startRequest.current)
                 return;
-            const next = await window.capture.start({ scope, processIDs: scope === 'system' ? [] : selected.map(s => s.id), transcribe, recognitionMode }, ticket);
+            const next = await window.capture.start({ scope, processIDs: scope === 'system' ? [] : selected.map(s => s.id), transcribe, recognitionMode, microphone: transcribe && microphone, saveHistory: transcribe && saveHistory }, ticket);
             if (request !== startRequest.current)
                 return;
             setState(next);
@@ -362,10 +374,11 @@ function App() {
     const pageCopy = {
         session: ['Live session', 'A clear view of what they asked.'],
         audio: ['Audio setup', 'Choose your meeting audio and transcription preferences.'],
+        history: ['History', 'Review saved meeting transcripts on this Mac.'],
         diagnostics: ['Diagnostics', 'Check your signal before a meeting.'],
     };
     if (view.mode === "compact") return <CompactQuestion state={state} view={view} starting={startingRequest} changing={viewBusy}
-        source={sourceSummary} error={error} onStop={() => void stop()} onPin={() => void togglePin()} onFull={() => void changeView("full")}>
+        source={sourceSummary} error={error} historyError={historyStatus?.error} saving={!!historyStatus?.activeID} onStop={() => void stop()} onPin={() => void togglePin()} onFull={() => void changeView("full")}>
         {latest ? <Question card={latest} /> : <div className="compact-empty" data-testid="compact-empty">
             <strong>Your next question will appear here.</strong>
             <p>{active ? "Keep listening. Completed question wording will stay visible while new speech arrives." : "Return to the full app to choose audio and start listening."}</p>
@@ -376,7 +389,7 @@ function App() {
             <div className="brand-mark" aria-hidden="true"><img src={appLogo} alt="" width="44" height="44" /></div>
             <div className="brand-name">Interview Question<br />Assistant</div>
             <nav aria-label="Main navigation">
-                {(['session', 'audio', 'diagnostics'] as const).map(item => <button type="button" key={item} data-testid={`nav-${item}`} aria-current={page === item ? 'page' : undefined} onClick={() => setPage(item)}>{pageCopy[item][0]}</button>)}
+                {(['session', 'audio', 'history', 'diagnostics'] as const).map(item => <button type="button" key={item} data-testid={`nav-${item}`} aria-current={page === item ? 'page' : undefined} onClick={() => setPage(item)}>{pageCopy[item][0]}</button>)}
             </nav>
             <div className="sidebar-note">
                 <span className="local-dot" /> On this Mac<span>Development prototype</span>
@@ -406,6 +419,9 @@ function App() {
                 </div>
                 {!active && transcribe && !support?.ready && <p className="bar-hint">{preparing ? 'Preparing the English model…' : support ? 'Transcription needs setup.' : 'Checking the English model…'} <button type="button" className="link" onClick={() => setPage('audio')}>Audio setup</button></p>}
                 {missingCount > 0 && <p className="error" role="status">{missingCount} selected process{missingCount === 1 ? ' is' : 'es are'} unavailable. Choose a replacement before Start.</p>}
+                {historyStatus?.error && <p className="error" role="alert" data-testid="history-save-error">{historyStatus.error}</p>}
+                {historyStatus?.activeID && <p className="bar-hint" data-testid="history-saving">Saving transcript locally · {state.microphone ? 'Meeting audio + your microphone' : 'Meeting audio only'}</p>}
+                {state.microphone && <p className="bar-hint" data-testid="microphone-status">You · microphone: {state.microphone.message} {state.microphone.status === 'listening' && `Level ${state.microphone.rms > 0 ? Math.round(20 * Math.log10(state.microphone.rms)) : '−∞'} dBFS`}</p>}
                 {active && <p className="bar-hint">Stop listening to change audio sources or recognition settings.</p>}
                 {tonePID && <div className="tone-notice" role="status">Test tone is playing (up to 30 seconds). <button type="button" className="link" data-testid="stop-test-tone" disabled={toneBusy} onClick={() => void stopTone()}>Stop test tone</button>
                 </div>}
@@ -486,7 +502,7 @@ function App() {
                         <div className="section-heading">
                             <h2 id="transcript-heading">Live transcript</h2>
                             <div className="transcript-actions">
-                                <button className="secondary" data-testid="clear-transcript" disabled={active || preparing || segments.length === 0} onClick={() => {
+                                <button className="secondary" data-testid="clear-transcript" disabled={active || preparing || (segments.length === 0 && (state.microphoneTranscript?.segments.length ?? 0) === 0 && (questions?.cards.length ?? 0) === 0)} onClick={() => {
                                     void window.capture
                                         .clearTranscript()
                                         .then(setState)
@@ -526,10 +542,19 @@ function App() {
                             </p>)}
                         </div>
                         <p className="hint">
-                            Text stays in memory. Stop listening before clearing it.
+                            The live view stays in memory. Enabled local history is saved separately; clearing this view does not delete saved meetings. Stop listening before clearing.
                         </p>
                     </section>
+                    {state.microphone && <section className="panel" aria-labelledby="microphone-transcript-heading">
+                        <h2 id="microphone-transcript-heading">Your answers · microphone</h2>
+                        <p className="hint">{state.microphone.message}</p>
+                        <div className="transcript-pane" data-testid="microphone-transcript">
+                            {state.microphoneTranscript?.segments.map(segment => <p key={segment.id} className={segment.final ? 'final-text' : 'interim-text'}><small>{time(segment.startMs)} · {segment.final ? 'Final' : active ? 'Tentative' : 'Unfinished'}</small><br />{segment.text}</p>)}
+                            {!state.microphoneTranscript?.segments.length && <p className="empty">Your microphone speech will appear here.</p>}
+                        </div>
+                    </section>}
                 </div>
+                {page === 'history' && <MeetingHistoryView activeID={historyStatus?.activeID} />}
                 <div hidden={page !== 'audio'} data-page="audio">
                     <section className="panel" aria-labelledby="source-heading">
                         <div className="section-heading">
@@ -593,6 +618,16 @@ function App() {
                                 cards.
                             </p>
                         </div>
+                    </section>
+                    <section className="panel" aria-labelledby="meeting-history-heading">
+                        <h2 id="meeting-history-heading">Your answers and local history</h2>
+                        <label className="scope"><input type="checkbox" data-testid="include-microphone" checked={microphone} disabled={active || preparing || !transcribe} onChange={e => setMicrophone(e.target.checked)} /> Include my microphone</label>
+                        <p className="hint" data-testid="microphone-permission">Microphone permission: {microphonePermission === 3 ? 'Allowed' : microphonePermission === 2 ? 'Denied — enable it in macOS Privacy & Security before using this option' : microphonePermission === 1 ? 'Restricted by macOS' : microphonePermission === 0 ? 'Not requested — macOS will ask after Start' : 'Not checked'}. <button type="button" className="link" onClick={() => void window.capture.microphoneSupport().then(s => setMicrophonePermission(s.authorization))}>Check again</button></p>
+                        <p className="hint">Transcribes your answers as a separate track using the macOS default input. Microphone permission is requested after Start. Stop before changing the input device. Use headphones to reduce meeting audio leaking into this track. This app does not control your meeting app’s mute button.</p>
+                        <label className="scope"><input type="checkbox" data-testid="save-history" checked={saveHistory} disabled={active || preparing || !transcribe} onChange={e => setSaveHistory(e.target.checked)} /> Save full transcript to local history</label>
+                        <p className="hint">After Start, recognized text is saved on this Mac until you delete it. Both options start off. No audio file is recorded. History labels audio sources, not individual remote speakers. Use this with participants’ permission.</p>
+                        {historyStatus && <p className="history-path">Local folder: {historyStatus.directory}</p>}
+                        <button className="secondary" onClick={() => void window.meetings.openFolder().catch(() => setError("Could not open the meeting folder."))}>Open local folder</button>
                     </section>
                     <section className="panel" aria-labelledby="permission-heading">
                         <h2 id="permission-heading">System-audio permission</h2>
