@@ -38,6 +38,8 @@
 		"practice:prepare": "node scripts/build-practice-probe.mjs",
 		"practice:study": "node scripts/practice-feasibility.mjs",
 		"practice:analyze": "node scripts/analyze-practice-study.mjs",
+		"practice:feedback": "node scripts/practice-feedback-study.mjs",
+		"practice:feedback:review": "node scripts/practice-feedback-review.mjs",
 		"build:icon": "node scripts/build-icon.mjs"
 	},
 	"engines": {

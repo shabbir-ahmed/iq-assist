@@ -14,7 +14,17 @@ The earlier boundary pilot used app **0.11.0**. Its typechecking, **222 JavaScri
 
 The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
-## Practice interview feasibility — current priority
+## Quotation-grounded feedback prototype — current stage
+
+The experimental [feedback pipeline and provisional study](docs/PRACTICE_FEEDBACK.md) are complete. Deterministic guards withhold empty, oversized or unconfirmed answers and missing/conflicting specifications or invalid criteria before inference. Eligible comparisons require exact complete candidate units and assigned reference text, with validated source offsets. Resume facts are excluded. One invalid row withholds the whole response; no answer rewrite, accuracy percentage, repair or fallback is accepted.
+
+The fresh 24-case study used pinned local Qwen3 4B Instruct for **16 eligible primary requests**, one warmup and three repeats. All **eight precondition controls** made zero model calls. **7/16** eligible responses passed the evidence contract; contract-qualified reserved correctness/coverage matched author labels in **2/12** and **4/12** cases. All 14 admitted candidate/source quote pairs matched their assigned text, but author inspection found serious false corrections in **three of seven admitted drafts**. Exact quotations establish provenance, not semantic correctness. No production grading engine is selected or approved.
+
+The owner requested **a prepared packet with independent reviewer later**. Independent technical qualification remains pending. The [blind review guide](docs/PRACTICE_FEEDBACK_REVIEW.md) supersedes the frozen protocol's instruction to give reviewers that protocol, because its case gate IDs disclose author expectations. Give reviewers only the neutral guide and generated blank packet; no external messages were sent. Initial local evidence is `qualification/local/practice-feedback/qwen-primary-v1/`, with `blind-review.json`, frozen requests/raw records, report and author audit; parent `verification-summary.json` records checks.
+
+Typechecking and **291 JavaScript/TypeScript tests** passed, including 18 new feedback/review tests. The app remains **0.14.1 (build 17)**; production/native app files and the preexisting `src/speech-benchmark.ts` edit are unchanged. The temporary local model server was stopped. No Practice UI, resume upload/parser or spoken interviewer is implemented. The deferred human speech/recovery study remains deferred.
+
+## Initial practice interview feasibility
 
 The first [local-model feasibility study](docs/LOCAL_MODEL_FEASIBILITY.md) is complete. Its [evaluation criteria](docs/PRACTICE_EVALUATION_CRITERIA.md), 24-case synthetic corpus, native probe, local runner harness and scorer are recorded. Apple on-device SystemLanguageModel and pinned Qwen3 4B Instruct completed **48 primary requests**, six repeats and two warmups on the M2 Pro / 16 GiB reference Mac. No paid service or real resume/meeting data was used.
 
@@ -151,7 +161,7 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Prototype evidence-bound practice feedback contracts and deterministic assessment preconditions.** Separate evaluation/question/rewrite schemas; prevent grading of empty answers or unconfirmed wording; distinguish candidate-answer evidence from resume claims and technical references. Require validated candidate quotations for credited/corrected points and reviewed per-question coverage criteria. Keep rewrites honest and separate from original wording. Treat Qwen as an experimental candidate, without selecting a production engine. Use the existing cases as regressions and freeze fresh independently reviewed cases before qualification. See the [study decision and acceptance criteria](docs/LOCAL_MODEL_FEASIBILITY.md#next-development-task-and-acceptance-criteria).
+**Isolate per-criterion evidence selection and semantic comparison in the experimental feedback pipeline.** Preserve exact quote validation and fail-closed preconditions, separate the two tasks, and use explicit abstention. The current 24 cases are now regressions; do not call reruns fresh qualification. The current local model still falsely contradicts supported claims, so no automatic grading or verified-accuracy UI is approved. The owner-deferred independent technical reviewer must validate/adjudicate the prepared packet and then inspect actual feedback before qualification. Any post-tuning improvement claim needs a fresh frozen independently reviewed set. See [prototype findings and next task](docs/PRACTICE_FEEDBACK.md#next-task).
 
 **Open meeting task:** visible session-health guidance and explicit recovery after meeting-audio interruptions. Distinguish quiet audio, a stalled stream and an exited selected process; preserve the last card and Stop; require explicit source replacement/restart. Never broaden capture or restart automatically. This remains unimplemented and is not part of the practice study.
 
