@@ -35,6 +35,9 @@
 		"qualify:menu": "node scripts/qualify-menu.mjs",
 		"qualify:adversarial": "node scripts/qualify-adversarial.mjs",
 		"qualify:history": "node scripts/qualify-history.mjs",
+		"practice:prepare": "node scripts/build-practice-probe.mjs",
+		"practice:study": "node scripts/practice-feasibility.mjs",
+		"practice:analyze": "node scripts/analyze-practice-study.mjs",
 		"build:icon": "node scripts/build-icon.mjs"
 	},
 	"engines": {

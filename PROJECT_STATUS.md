@@ -14,6 +14,14 @@ The earlier boundary pilot used app **0.11.0**. Its typechecking, **222 JavaScri
 
 The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
+## Practice interview feasibility — current priority
+
+The first [local-model feasibility study](docs/LOCAL_MODEL_FEASIBILITY.md) is complete. Its [evaluation criteria](docs/PRACTICE_EVALUATION_CRITERIA.md), 24-case synthetic corpus, native probe, local runner harness and scorer are recorded. Apple on-device SystemLanguageModel and pinned Qwen3 4B Instruct completed **48 primary requests**, six repeats and two warmups on the M2 Pro / 16 GiB reference Mac. No paid service or real resume/meeting data was used.
+
+**Neither configuration is approved for autonomous answer grading; no production AI engine is selected.** Corrected first-response contracts passed 0/24 for Apple and 7/24 for Qwen. Secondary raw reserved correctness labels matched 6/10 and 9/10 respectively, but these are not contract-qualified accuracy figures. Apple approved incorrect technical claims; Qwen falsely corrected a correct answer. Both invented an answer for an empty response. The report separates correctness, coverage, evidence, clarification, manual findings and timing, and retains the original outputs plus post-run scorer corrections.
+
+Typechecking, **273 JavaScript/TypeScript tests** and the study-only native probe build passed. App version remains **0.14.1 (build 17)**. Production/native app code, the existing `src/speech-benchmark.ts` edit and deferred human speech evaluation are unchanged. No Practice menu, resume parser, spoken interviewer or grading UI is implemented. The next task is the evidence-bound feedback experiment below; session-health guidance remains open work.
+
 ## Current milestone
 
 Version **0.14.1 (build 17)** fixes seven failure categories found in an [adversarial test pass](docs/ADVERSARIAL_TESTING.md): intact EOF records without newlines, weak metadata validation, discarded queued text, FIFO blocking, disabled microphone-only Clear, protocol failures saved as completed and renderer failures saved as completed. The six initial targeted storage checks all failed before the fixes. The original packaged baseline had three failing application checks and three passing checks; two earlier harness failures are retained separately and are not counted as app failures.
@@ -30,7 +38,7 @@ Final local evidence:
 - Native-menu callbacks/state: `qualification/local/native-menu/packaged-2026-12-14T10-06-08-354Z.json`.
 - Final audit and targeted before/after output: `qualification/local/adversarial/verification-summary.json` and sibling TAP files.
 
-The v0.14.0 package is retained separately as the before-fix artifact. Real-client/device coverage, actual OS permission transitions and sleep/lock timing, physical disk failures, long-session limits and public distribution remain unqualified. Session-health guidance remains the next development task; the human recording study remains deferred.
+The v0.14.0 package is retained separately as the before-fix artifact. Real-client/device coverage, actual OS permission transitions and sleep/lock timing, physical disk failures, long-session limits and public distribution remain unqualified. Session-health guidance remains open; the current development priority is the practice-feedback feasibility work above. The human recording study remains deferred.
 
 Version **0.14.0 (build 16)** adds [both-side transcripts and local meeting history](docs/MEETING_HISTORY.md). **Include my microphone** and **Save full transcript to local history** are separate options, off at launch and locked while active. The microphone uses its own input ring and local recognizer; it never supplies question extraction. Normal macOS microphone permission is requested after explicit Start. Input-device/format changes, unavailable input and native errors end the requested combined session without a silent meeting-only fallback.
 
@@ -143,7 +151,9 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Add visible session-health guidance and explicit recovery after meeting-audio interruptions.** Distinguish quiet audio, a stalled stream and an exited selected process; show the current reason and actionable next step in full and compact views. Preserve the last card, keep Stop accessible, require explicit source replacement/restart and never broaden capture or restart automatically. Validate with generated sources and late-event/cancellation tests before any live-client claim.
+**Prototype evidence-bound practice feedback contracts and deterministic assessment preconditions.** Separate evaluation/question/rewrite schemas; prevent grading of empty answers or unconfirmed wording; distinguish candidate-answer evidence from resume claims and technical references. Require validated candidate quotations for credited/corrected points and reviewed per-question coverage criteria. Keep rewrites honest and separate from original wording. Treat Qwen as an experimental candidate, without selecting a production engine. Use the existing cases as regressions and freeze fresh independently reviewed cases before qualification. See the [study decision and acceptance criteria](docs/LOCAL_MODEL_FEASIBILITY.md#next-development-task-and-acceptance-criteria).
+
+**Open meeting task:** visible session-health guidance and explicit recovery after meeting-audio interruptions. Distinguish quiet audio, a stalled stream and an exited selected process; preserve the last card and Stop; require explicit source replacement/restart. Never broaden capture or restart automatically. This remains unimplemented and is not part of the practice study.
 
 Native app-menu commands and app-local shortcuts are complete for the documented prototype scope. Broader meeting-client/display/Spaces, accessibility and distribution qualification remains open. The human recording study is deferred at the owner’s request.
 
