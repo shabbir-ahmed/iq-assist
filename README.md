@@ -33,6 +33,8 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
+**Practice interview research:** a [local-model feasibility study](docs/LOCAL_MODEL_FEASIBILITY.md) is complete, with [feedback evaluation criteria](docs/PRACTICE_EVALUATION_CRITERIA.md). Neither tested configuration qualifies for autonomous grading. Resume-based practice, spoken interviewing and answer coaching are not shipped features.
+
 ## Requirements and installation
 
 | Component | Current requirement |
@@ -119,6 +121,8 @@ The [benchmark guide](docs/REALISTIC_SPEECH_BENCHMARK.md) explains the annotated
 | [System architecture](docs/SYSTEM_ARCHITECTURE.md) | Capture, recognition, question turns and recovery |
 | [End-to-end test plan](docs/END_TO_END_TEST_PLAN.md) | Test matrix, measurement contracts and release gates |
 | [Human speech benchmark](docs/REALISTIC_SPEECH_BENCHMARK.md) | Reproducible evaluation procedure |
+| [Practice feedback criteria](docs/PRACTICE_EVALUATION_CRITERIA.md) | Correctness, coverage, evidence, uncertainty and feasibility gates |
+| [Local-model feasibility](docs/LOCAL_MODEL_FEASIBILITY.md) | Apple/Qwen results, limitations, reproduction and the next experiment |
 | [Adversarial testing](docs/ADVERSARIAL_TESTING.md) | Failure reproductions, crash recovery and regression evidence |
 | [Meeting history](docs/MEETING_HISTORY.md) | Both-side transcript setup, local files, privacy, recovery and verification |
 | [App logo and icon](docs/BRANDING.md) | Logo source, macOS icon generation and verification |
