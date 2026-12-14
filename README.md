@@ -33,7 +33,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
-**Practice interview research:** the [local-model feasibility study](docs/LOCAL_MODEL_FEASIBILITY.md) and an experimental [quotation-grounded feedback prototype](docs/PRACTICE_FEEDBACK.md) are recorded. Input guards and source validation work in the documented pilot, but semantic grading remains unqualified. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. Resume-based practice, spoken interviewing and answer coaching are not shipped features.
+**Practice interview research:** the [local-model feasibility study](docs/LOCAL_MODEL_FEASIBILITY.md), [quotation-grounded prototype](docs/PRACTICE_FEEDBACK.md) and [separate evidence/comparison stages](docs/PRACTICE_STAGED_FEEDBACK.md) are recorded. Exact-source guards are implemented, but semantic grading and model abstention remain unqualified. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. Resume-based practice, spoken interviewing and answer coaching are not shipped features.
 
 ## Requirements and installation
 
@@ -122,6 +122,7 @@ The [benchmark guide](docs/REALISTIC_SPEECH_BENCHMARK.md) explains the annotated
 | [End-to-end test plan](docs/END_TO_END_TEST_PLAN.md) | Test matrix, measurement contracts and release gates |
 | [Human speech benchmark](docs/REALISTIC_SPEECH_BENCHMARK.md) | Reproducible evaluation procedure |
 | [Practice feedback criteria](docs/PRACTICE_EVALUATION_CRITERIA.md) | Correctness, coverage, evidence, uncertainty and feasibility gates |
+| [Staged practice feedback](docs/PRACTICE_STAGED_FEEDBACK.md) | Separate selection/comparison, abstention and false-correction regressions |
 | [Quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md) | Experimental pipeline, provisional results and reproduction |
 | [Independent technical review](docs/PRACTICE_FEEDBACK_REVIEW.md) | Blind packet instructions, annotation and adjudication |
 | [Local-model feasibility](docs/LOCAL_MODEL_FEASIBILITY.md) | Apple/Qwen results, limitations, reproduction and the next experiment |

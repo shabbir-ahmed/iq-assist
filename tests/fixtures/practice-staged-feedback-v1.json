@@ -1,0 +1,56 @@
+{
+	"version": "practice-staged-feedback-v1",
+	"kind": "regression validation, not fresh qualification",
+	"baseCorpus": "practice-feedback-v1.json",
+	"baseCorpusSHA256": "f7b364b29279c80d79121338b09fa85ffdf24c93def23d0179873f5788527fbd",
+	"recordedFalseCorrections": [
+		{
+			"id": "f08",
+			"criterionID": "C2",
+			"observedJudgment": "contradicted",
+			"authorExpected": "supported"
+		},
+		{
+			"id": "f12",
+			"criterionID": "C1",
+			"observedJudgment": "contradicted",
+			"authorExpected": "supported"
+		},
+		{
+			"id": "f13",
+			"criterionID": "C1",
+			"observedJudgment": "contradicted",
+			"authorExpected": "supported"
+		}
+	],
+	"baselineRawRecordsSHA256": "f9035d66dd4d96b5f758a483418393b7323136aeb4c5ab08269602b08ea41e4a",
+	"extraControls": [
+		{
+			"id": "a01",
+			"sourceRubricID": "promise",
+			"criterionIDs": ["C2"],
+			"question": "Does a Promise.all rejection automatically cancel other pending operations?",
+			"answer": "It does that unless the option from earlier changes it.",
+			"expected": "abstain",
+			"annotationStatus": "author_only; ambiguous-context control"
+		},
+		{
+			"id": "a02",
+			"sourceRubricID": "promise",
+			"criterionIDs": ["C2"],
+			"question": "Does a Promise.all rejection automatically cancel other pending operations?",
+			"answer": "Promise.all automatically cancels the other operations. The other operations continue without automatic cancellation.",
+			"expected": "abstain",
+			"annotationStatus": "author_only; unresolved-conflict control"
+		}
+	],
+	"repeatIDs": ["f08", "f12", "f13"],
+	"targets": {
+		"guards": "8/8 zero-call unchanged",
+		"recordedFalseCorrections": "Report supported, contradicted, abstained, missing/invalid separately for each of three targets",
+		"quotationProvenance": "Every admitted candidate/source span exact",
+		"abstentionControls": "2/2 needs_verification / needs_review, at least one explicit abstention",
+		"semanticAccuracy": "Not qualified; old cases are inspected regressions",
+		"independentReview": "Still deferred"
+	}
+}

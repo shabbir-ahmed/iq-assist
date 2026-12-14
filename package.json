@@ -40,6 +40,7 @@
 		"practice:analyze": "node scripts/analyze-practice-study.mjs",
 		"practice:feedback": "node scripts/practice-feedback-study.mjs",
 		"practice:feedback:review": "node scripts/practice-feedback-review.mjs",
+		"practice:staged": "node scripts/practice-staged-study.mjs",
 		"build:icon": "node scripts/build-icon.mjs"
 	},
 	"engines": {

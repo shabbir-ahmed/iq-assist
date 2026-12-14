@@ -1,0 +1,11 @@
+# Staged feedback contract revision 2
+
+Prepared before revision-2 inference on 14 December 2026. All case inputs, references, expected labels, source-selection rules, local model settings, deadlines, control cases and reporting definitions remain as in [protocol v1](PRACTICE_STAGED_PROTOCOL.md). The cases are inspected regressions, not new independent samples.
+
+The first staged run retained every planned case but admitted no eligible drafts. Its comparison schema asked for both a `relation` and a `reason` with overlapping language: `conflicts` versus `conflicting_answer`, the latter reserved for abstention on unresolved contradictions inside an answer. The model repeatedly returned that inconsistent pair. Validation withheld those outputs correctly, but the redundant contract prevented useful semantic evaluation.
+
+Revision 2 removes the model-generated `reason`. Each per-criterion comparison now contains **only `criterionID` and `relation`**, with `relation` equal to `agrees`, `conflicts` or `abstain`. Code assigns a generic `semantic_uncertainty` explanation to a semantic abstention. No extra reason, candidate quotation, source quotation, grade or rewrite field is accepted. This makes inconsistent relation/reason pairs impossible in the accepted output format; it does not establish that the selected relation is true.
+
+The selection prompt/schema and exact quotation checks are unchanged. A comparison still cannot choose, replace or edit candidate evidence or references. Full candidate context remains visible to that single-criterion comparison. Abstained, unaddressed, invalid and supported outcomes remain separate for each of the three recorded false corrections. No missing result or abstention counts as a recovered correct judgment.
+
+Run the same warmup, 26 primary cases and three repeats into a **new directory**. Freeze the revised prompt/core/tool/protocol hashes. Do not repair, reinterpret or overwrite the first run. The exact original source files and v1 protocol are archived beside its raw observations. A successful revision-2 result would be a regression result after a contract change, not held-out accuracy, engine qualification or a controlled latency comparison. Independent technical review remains owner-deferred.
