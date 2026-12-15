@@ -1,0 +1,72 @@
+{
+  "version": "resume-import-fixtures-v1",
+  "license": "Original fixture text/generator: MIT; embedded Bitstream Vera: LICENSE.Vera.txt",
+  "synthetic": true,
+  "note": "PDF extraction order/ligatures must be reviewed; exact source offsets bind to produced text, not original PDF bytes. Small-font exact-boundary streams are parser fixtures, not representative resumes.",
+  "files": {
+    "LICENSE.Vera.txt": {
+      "bytes": 5954,
+      "sha256": "3361d054759a2fc686a2c058be82deaf9c2e6fe549be9004d7935a6c1736315d"
+    },
+    "bad-utf8.txt": {
+      "bytes": 11,
+      "sha256": "848c4487f033ee4a4aee7b3958ced43de38401eb3c010bcc142678d39bbe12b5"
+    },
+    "corrupt.pdf": {
+      "bytes": 36,
+      "sha256": "27b6071ac5c72c6aedf0f27151612786faa60993debde663cdb0d9c2de76a1f6"
+    },
+    "encrypted-empty-password.pdf": {
+      "bytes": 21865,
+      "sha256": "e3d4dfc3c16c88d629bdfe6407d4fa89dcdb4cde086b3f1cb4aebdcf8f4d6ead"
+    },
+    "image-only.pdf": {
+      "bytes": 3511,
+      "sha256": "5b20bc6b0a0e61dfd8aa3f3ba81358f17e992d9f556e33135ee301d28e62f2f1"
+    },
+    "locked.pdf": {
+      "bytes": 21865,
+      "sha256": "cccf8084ea17a52f1a76d9122e85723577536eb522bbb3cedb154efa93029cca"
+    },
+    "partial-blank.pdf": {
+      "bytes": 22074,
+      "sha256": "6c1ede42ef68522f1d9bc94ff5bf26c4ba14f8ff7f6f7106db940b91620f05cf"
+    },
+    "resume.txt": {
+      "bytes": 147,
+      "sha256": "b296a01f74f44d2440cea635f6c03061a2fe9be15cfa934929736a33d35f0b2a"
+    },
+    "searchable.pdf": {
+      "bytes": 21873,
+      "sha256": "88fa1434b922f21d5e04a4c34642db44f9d69539fa5711723b378201aadaa515"
+    },
+    "text-exact.pdf": {
+      "bytes": 26983,
+      "sha256": "50b2df6adcd2efd3b7bf3e2f52f1b35966a61feb4cfa0471740a3d9059ba559e"
+    },
+    "text-limit.pdf": {
+      "bytes": 26978,
+      "sha256": "ed96f3379dda3ffb6024c1a60e1879e8929842f613533c3da567c6140e9a8c7b"
+    },
+    "text-one-over.pdf": {
+      "bytes": 26983,
+      "sha256": "ee02b4565fd31047d9bf7d75b8f8c0b3a8533f6c15622877d77232b43d5f2cbe"
+    },
+    "twenty-one-pages.pdf": {
+      "bytes": 31065,
+      "sha256": "4f10191b83bc601da4d4458fe89cacf455ec579539133ff33db0ba5e23752762"
+    },
+    "twenty-pages.pdf": {
+      "bytes": 30593,
+      "sha256": "2135f0162b3324f6da3a118bd50d6b68599372eecabcdf4fb4943f5ef6a3e008"
+    },
+    "unicode.pdf": {
+      "bytes": 22205,
+      "sha256": "f833f246884ac60e80b8dd49b7b0ab488c8b904b2030035443d714b24031bdb4"
+    },
+    "unsupported.docx": {
+      "bytes": 24,
+      "sha256": "01f26360074d0daf3452741f2b66b42d51cfd672bc4bc6f4487168c2e07a73cb"
+    }
+  }
+}

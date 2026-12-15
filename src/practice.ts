@@ -1,13 +1,14 @@
+import type { ResumeBinding, ResumeImportResult, ResumeOrigin } from "./resume-import-types";
 import { practiceTemplates, practiceBankVersion, type FactKind, type PracticeTopic, type PracticeReference } from "./practice-bank";
 export interface PracticeSpan { start: number; end: number; quote: string }
-export interface PracticeFact { id: string; kind: FactKind; text: string; included: boolean; confirmed: boolean; revision: number; source?: PracticeSpan & { resumeRevision: number }; sourceText?: string }
+export interface PracticeFact { id: string; kind: FactKind; text: string; included: boolean; confirmed: boolean; revision: number; source?: PracticeSpan & { resumeRevision: number; origin?: ResumeOrigin }; sourceText?: string }
 export type SelfChoice = "not_reviewed" | "covered" | "work" | "unsure";
 export interface PracticeAssessment { partID: string; choice: SelfChoice; note: string; excerpt?: PracticeSpan }
 export interface PracticeQuestion { id: string; key: string; templateID: string; bankVersion: string; profileRevision: number; text: string; parts: { id: string; text: string }[]; grounding: PracticeFact[]; reference: PracticeReference; help: [string,string,string,string] }
 export interface PracticeAnswerRevision { id: number; text: string; assessments: PracticeAssessment[]; confirmedAt: string }
 export interface PracticeAttempt { id: string; questionID: string; stage: "answer" | "review" | "guidance" | "complete" | "skipped"; workingText: string; draftSequence: number; original?: string; revisions: PracticeAnswerRevision[]; help: { level: number; at: string; answerRevision: number | null }[]; repeatAfterGuidance: boolean }
 export interface PracticeSession { id: string; phase: "active" | "stopped" | "completed"; topic: PracticeTopic; questions: PracticeQuestion[]; attempts: PracticeAttempt[]; exhausted: boolean; message: string }
-export interface PracticeState { version: number; epoch: number; nextID: number; profile: { revision: number; resumeRevision: number; resumeText: string; facts: PracticeFact[] }; session?: PracticeSession }
+export interface PracticeState { version: number; epoch: number; nextID: number; profile: { revision: number; resumeRevision: number; resumeText: string; origin?: ResumeOrigin; facts: PracticeFact[] }; session?: PracticeSession }
 export interface PracticeCommand { epoch: number; attemptID?: string; answerRevision?: number; profileRevision?: number; action: Record<string, unknown> & { type: string } }
 export interface PracticeAPI { getState(): Promise<PracticeState>; act(command: PracticeCommand): Promise<PracticeState>; openReference(id: string): Promise<void>; subscribe(callback: (state: PracticeState) => void): () => void }
 const initial = (): PracticeState => ({ version: 0, epoch: 0, nextID: 1, profile: { revision: 0, resumeRevision: 0, resumeText: "", facts: [] } });
@@ -39,6 +40,15 @@ export class PracticeController {
     private state = initial();
     constructor(private changed: (state: PracticeState) => void = () => {}, private canStart: () => boolean = () => true) {}
     snapshot() { return structuredClone(this.state); }
+    applyImportedResume(result: ResumeImportResult, binding: ResumeBinding, replaceConfirmed: boolean) {
+        const next=this.snapshot(), origin=result.origin;
+        if (next.epoch !== binding.epoch || next.profile.revision !== binding.profileRevision) throw Error("The profile changed. Choose the file again.");
+        if (this.active) throw Error("Stop Practice before replacing resume text.");
+        if (next.profile.facts.length && !replaceConfirmed) throw Error("Confirm replacement of the existing profile facts first.");
+        if (!origin || !["pdf","txt"].includes(origin.kind) || typeof origin.name!=="string" || !origin.name || origin.name.length>255 || !Number.isSafeInteger(origin.bytes) || origin.bytes<1 || origin.bytes>10*1024*1024 || !/^[a-f0-9]{64}$/.test(origin.sha256) || origin.parser!==(origin.kind==="pdf" ? "PDFKit" : "UTF-8") || (origin.kind==="pdf" && (!Number.isSafeInteger(origin.pages) || (origin.pages ?? 0)<1 || (origin.pages ?? 0)>20))) throw Error("Invalid resume provenance.");
+        next.profile.resumeText=str(result.text,30000);next.profile.resumeRevision++;next.profile.revision++;next.profile.facts=[];next.profile.origin=structuredClone(origin);
+        return this.commit(next);
+    }
     get active() { return this.state.session?.phase === "active"; }
     stop(reason = "Practice stopped. Your accepted draft remains in memory.") {
         const next = this.snapshot(); next.epoch++;
@@ -69,7 +79,7 @@ export class PracticeController {
         if (["resume-text", "fact-add", "fact-update", "fact-remove", "profile-confirm", "start"].includes(a.type) && command.profileRevision !== next.profile.revision) throw Error("The profile changed. Review its current facts first.");
         switch (a.type) {
             case "resume-text": {
-                next.profile.resumeText = str(a.text,30000,true); next.profile.resumeRevision++; next.profile.revision++; next.profile.facts = []; break;
+                delete next.profile.origin; next.profile.resumeText = str(a.text,30000,true); next.profile.resumeRevision++; next.profile.revision++; next.profile.facts = []; break;
             }
             case "fact-add": {
                 if (next.profile.facts.length >= 20) throw Error("Use at most 20 profile facts in this prototype.");
@@ -77,7 +87,7 @@ export class PracticeController {
                 if (a.source !== undefined) {
                     const source = a.source as PracticeSpan & { resumeRevision: number };
                     if (source.resumeRevision !== next.profile.resumeRevision) throw Error("The pasted resume changed. Select its current excerpt.");
-                    fact.source = { ...validPracticeSpan(next.profile.resumeText,source), resumeRevision: source.resumeRevision }; fact.sourceText = fact.source.quote;
+                    fact.source = { ...validPracticeSpan(next.profile.resumeText,source), resumeRevision: source.resumeRevision, ...(next.profile.origin ? {origin:structuredClone(next.profile.origin)} : {}) }; fact.sourceText = fact.source.quote;
                 }
                 next.profile.facts.push(fact); next.profile.revision++; break;
             }

@@ -8,7 +8,7 @@ execFileSync(process.execPath, ["scripts/install-electron.mjs"], {
 });
 const appPaths = await packager({
 	dir: ".",
-	out: "dist/v0.15.0",
+	out: "dist/v0.16.0",
 	name: "Interview Question Assistant",
 	executableName: "Interview Question Assistant",
 	appBundleId: "io.interviewquestionassistant.desktop",
@@ -17,8 +17,8 @@ const appPaths = await packager({
 	arch: "arm64",
 	overwrite: true,
 	download: { cacheRoot: path.resolve(".cache/electron-download") },
-	appVersion: "0.15.0",
-	buildVersion: "18",
+	appVersion: "0.16.0",
+	buildVersion: "19",
 	darwinDarkModeSupport: true,
 	extendInfo: {
 		LSMinimumSystemVersion: "14.2",
@@ -26,7 +26,7 @@ const appPaths = await packager({
 		NSAudioCaptureUsageDescription:
 			"Capture your selected meeting audio and transcribe it on this Mac after you press Start. Audio is not saved or uploaded.",
 	},
-	extraResource: [path.resolve("build/native/InterviewAudioHelper.app")],
+	extraResource: [path.resolve("build/native/InterviewAudioHelper.app"), path.resolve("build/native/ResumeTextHelper")],
 	ignore: [
 		/^\/\.cache($|\/)/,
 		/^\/dist($|\/)/,

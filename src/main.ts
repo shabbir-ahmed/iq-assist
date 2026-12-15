@@ -1,6 +1,7 @@
 import {
 	app,
 	BrowserWindow,
+    dialog,
 	ipcMain,
     Menu,
 	powerMonitor,
@@ -16,6 +17,8 @@ import {
 import { mkdirSync, appendFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import { ResumeImporter } from "./resume-import";
+import { readResumeFile } from "./resume-reader";
 import { PracticeController } from "./practice";
 import { practiceReference } from "./practice-bank";
 import { MeetingHistory } from "./meeting-history";
@@ -64,8 +67,24 @@ const startRequests = new StartRequests(controller, () => refreshMenu());
 let tone: ChildProcessWithoutNullStreams | undefined;
 let preparation: ReturnType<typeof execFile> | undefined;
 const practice = new PracticeController(state => { sendToWindow("practice:changed", state); refreshMenu(); },
-    () => !quitting && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
+    () => !quitting && !pickerOpen && !resumeImport.pending && !tone && !preparation && !startRequests.pendingStart &&
         !["starting", "waiting-audio", "listening", "stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full");
+const resumeParser = app.isPackaged ? path.join(process.resourcesPath, "ResumeTextHelper") : path.join(app.getAppPath(), "build/native/ResumeTextHelper");
+function canImportResume() {
+    return !!window && !quitting && !practice.active && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
+        !["starting","waiting-audio","listening","stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full";
+}
+const resumeImport = new ResumeImporter({
+    chooseFile: async () => {
+        const selection=await dialog.showOpenDialog(window!, { title:"Import resume locally", buttonLabel:"Preview text", properties:["openFile"], filters:[{name:"Resume documents",extensions:["pdf","txt"]}] });
+        return selection.canceled ? undefined : selection.filePaths[0];
+    },
+    extract:(file,signal)=>readResumeFile(file,resumeParser,signal),
+    binding:()=>{const s=practice.snapshot();return {epoch:s.epoch,profileRevision:s.profile.revision};},
+    canChoose:canImportResume,
+    apply:(result,binding,replace)=>{practice.applyImportedResume(result,binding,replace);},
+    changed:state=>{sendToWindow("resume-import:changed",state);refreshMenu();},
+});
 const history = new MeetingHistory(path.join(app.getPath("userData"), "meetings"), status => sendToWindow("meetings:changed", status));
 controller.on("session-start", ({ generation, selection }) => { interruptionReason = undefined; history.begin(generation, selection); });
 controller.on("transcript-segment", ({ generation, source, segment }) => history.append(generation, { source, segment }));
@@ -130,8 +149,8 @@ controller.on("state", (state) => {
 function commandState() {
     const ready = !!window && !window.isDestroyed() && !window.webContents.isDestroyed();
     return menuState({ phase: capturePhase, pendingStart: startRequests.pendingStart,
-        view: ready ? windowMode.snapshot().mode : "full", pickerOpen,
-        fullScreen: ready ? window!.isFullScreen() : false, ready, quitting, practiceActive: practice.active });
+        view: ready ? windowMode.snapshot().mode : "full", pickerOpen:pickerOpen || resumeImport.pending,
+        fullScreen: ready ? window!.isFullScreen() : false, ready, quitting, practiceActive: practice.active, importPending:resumeImport.pending });
 }
 function refreshMenu(): void {
     if (!applicationMenu) return;
@@ -149,6 +168,7 @@ function refreshMenu(): void {
     }
 }
 function stopSession(reason?: string) {
+    if (resumeImport.pending) resumeImport.cancel();
     practice.stop(reason ? "Practice interrupted. Review your accepted draft, then explicitly Resume when ready." : undefined);
     if (reason) interruptionReason = reason;
     const operation = startRequests.stop();
@@ -186,6 +206,7 @@ function stopTone(): void {
 	tone = undefined;
 }
 async function speechSupport(prepare = false): Promise<SpeechSupport> {
+    if (prepare && resumeImport.pending) throw new Error("Apply or cancel the resume import before preparing the speech model.");
     if (prepare && practice.active) throw new Error("Stop Practice before preparing the speech model.");
 	if (
 		prepare &&
@@ -233,6 +254,10 @@ function registerIPC(): void {
 			return fn(...args);
 		});
 	};
+    handle("resume-import:state",()=>resumeImport.snapshot());
+    handle("resume-import:choose",binding=>resumeImport.choose(binding));
+    handle("resume-import:cancel",()=>resumeImport.cancel());
+    handle("resume-import:apply",(requestID,replace)=>resumeImport.apply(requestID,replace));
     handle("practice:state", () => practice.snapshot());
     handle("practice:action", command => practice.command(command));
     handle("practice:reference", async id => {
@@ -252,18 +277,21 @@ function registerIPC(): void {
     });
     handle("window:state", () => windowMode.snapshot());
     handle("window:mode", mode => {
+        if (mode === "compact" && resumeImport.pending) throw new Error("Apply or cancel the resume import before opening Compact view.");
         if (mode === "compact" && practice.active) throw new Error("Stop Practice before opening the meeting Compact view.");
         return windowMode.setMode(mode);
     });
     handle("window:pin", pinned => windowMode.setPinned(pinned));
     handle("window:picker", open => {
         if (typeof open !== "boolean") throw new Error("Invalid picker state.");
+        if (open && resumeImport.pending) throw new Error("Apply or cancel the resume import before choosing audio processes.");
         pickerOpen = open;
         refreshMenu();
     });
 	handle("capture:sources", listSources);
 	handle("capture:state", () => controller.snapshot());
     handle("capture:begin-start", () => {
+        if (resumeImport.pending) throw new Error("Apply or cancel the resume import before starting meeting capture.");
         if (practice.active) throw new Error("Stop Practice before starting meeting capture.");
         if (quitting) throw new Error("The app is quitting.");
         if (preparation) throw new Error("Wait for English model preparation to finish.");
@@ -272,6 +300,7 @@ function registerIPC(): void {
     });
     handle("capture:cancel-start", request => startRequests.cancel(request));
     handle("capture:start", (selection, request) => {
+        if (resumeImport.pending) throw new Error("Apply or cancel the resume import before starting meeting capture.");
         if (practice.active) throw new Error("Stop Practice before starting meeting capture.");
         if (preparation) throw new Error("Wait for English model preparation to finish.");
         if (pickerOpen) throw new Error("Close the audio process picker before starting.");
@@ -296,6 +325,7 @@ function registerIPC(): void {
 	handle("question:dismiss-review", (id) => controller.dismissFollowUpReview(id));
 	handle("question:pause", (value) => controller.setQuestionPause(value));
 	handle("capture:tone", async () => {
+        if (resumeImport.pending) throw new Error("Apply or cancel the resume import before test playback.");
         if (practice.active) throw new Error("Stop Practice before playing a test tone.");
 		if (tone) return { pid: tone.pid };
 		const child = spawn(helper, ["--tone"], {

@@ -2,13 +2,13 @@ import type { MenuItemConstructorOptions } from "electron";
 import type { CapturePhase, WindowView } from "./shared";
 
 export type AppCommand = "compact" | "full" | "stop";
-export function menuState(input: { phase: CapturePhase; pendingStart: boolean; view: WindowView["mode"]; pickerOpen: boolean; fullScreen: boolean; ready: boolean; quitting: boolean; practiceActive?: boolean }) {
+export function menuState(input: { phase: CapturePhase; pendingStart: boolean; view: WindowView["mode"]; pickerOpen: boolean; fullScreen: boolean; ready: boolean; quitting: boolean; practiceActive?: boolean; importPending?: boolean }) {
     const usable = input.ready && !input.quitting;
     const switchable = usable && !input.pickerOpen && !input.fullScreen;
     return {
         compact: { enabled: switchable && !input.practiceActive && input.view !== "compact", checked: input.view === "compact" },
         full: { enabled: switchable && input.view !== "full", checked: input.view === "full" },
-        stop: { enabled: usable && input.phase !== "stopping" && (input.practiceActive || input.pendingStart || ["starting", "waiting-audio", "listening"].includes(input.phase)) },
+        stop: { enabled: usable && input.phase !== "stopping" && (input.importPending || input.practiceActive || input.pendingStart || ["starting", "waiting-audio", "listening"].includes(input.phase)) },
     };
 }
 
