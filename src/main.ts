@@ -19,6 +19,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { ResumeImporter } from "./resume-import";
 import { readResumeFile } from "./resume-reader";
+import { PracticeHistory } from "./practice-history";
 import { PracticeController } from "./practice";
 import { practiceReference } from "./practice-bank";
 import { MeetingHistory } from "./meeting-history";
@@ -66,12 +67,12 @@ let interruptionReason: string | undefined;
 const startRequests = new StartRequests(controller, () => refreshMenu());
 let tone: ChildProcessWithoutNullStreams | undefined;
 let preparation: ReturnType<typeof execFile> | undefined;
-const practice = new PracticeController(state => { sendToWindow("practice:changed", state); refreshMenu(); },
-    () => !quitting && !pickerOpen && !resumeImport.pending && !tone && !preparation && !startRequests.pendingStart &&
+const practice = new PracticeController(state => { practiceHistory.observe(state); sendToWindow("practice:changed", state); refreshMenu(); },
+    () => !quitting && !practiceHistory.busy && !pickerOpen && !resumeImport.pending && !tone && !preparation && !startRequests.pendingStart &&
         !["starting", "waiting-audio", "listening", "stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full");
 const resumeParser = app.isPackaged ? path.join(process.resourcesPath, "ResumeTextHelper") : path.join(app.getAppPath(), "build/native/ResumeTextHelper");
 function canImportResume() {
-    return !!window && !quitting && !practice.active && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
+    return !!window && !quitting && !practiceHistory.busy && !practice.active && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
         !["starting","waiting-audio","listening","stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full";
 }
 const resumeImport = new ResumeImporter({
@@ -85,6 +86,7 @@ const resumeImport = new ResumeImporter({
     apply:(result,binding,replace)=>{practice.applyImportedResume(result,binding,replace);},
     changed:state=>{sendToWindow("resume-import:changed",state);refreshMenu();},
 });
+const practiceHistory = new PracticeHistory(path.join(app.getPath("userData"),"practice"),status=>sendToWindow("practice-history:changed",status));
 const history = new MeetingHistory(path.join(app.getPath("userData"), "meetings"), status => sendToWindow("meetings:changed", status));
 controller.on("session-start", ({ generation, selection }) => { interruptionReason = undefined; history.begin(generation, selection); });
 controller.on("transcript-segment", ({ generation, source, segment }) => history.append(generation, { source, segment }));
@@ -258,8 +260,22 @@ function registerIPC(): void {
     handle("resume-import:choose",binding=>resumeImport.choose(binding));
     handle("resume-import:cancel",()=>resumeImport.cancel());
     handle("resume-import:apply",(requestID,replace)=>resumeImport.apply(requestID,replace));
+    handle("practice-history:status",()=>practiceHistory.status());
+    handle("practice-history:list",()=>practiceHistory.list());
+    handle("practice-history:session",id=>practiceHistory.session(id));
+    handle("practice-history:profile",id=>practiceHistory.profile(id));
+    handle("practice-history:plan-delete",(kind,id)=>practiceHistory.planDelete(kind,id));
+    handle("practice-history:remove",(token,scope)=>practiceHistory.remove(token,scope));
+    handle("practice-history:load-profile",async(id,binding,replace)=>{
+        if(quitting||practice.active||resumeImport.pending||practiceHistory.busy)throw Error("Stop Practice and finish/cancel pending import/storage work before loading a profile.");
+        if(typeof replace!=="boolean")throw Error("Confirm replacement explicitly.");
+        const epoch=practiceHistory.deletionEpoch,profile=await practiceHistory.profile(id);
+        if(epoch!==practiceHistory.deletionEpoch||practiceHistory.busy||resumeImport.pending||quitting)throw Error("Practice history changed. Select the profile again.");
+        practice.loadRememberedProfile(profile,binding,replace);
+    });
+    handle("practice-history:folder",async()=>{await practiceHistory.flush();const error=await shell.openPath(practiceHistory.directory);if(error)throw Error("Could not open the Practice folder.");});
     handle("practice:state", () => practice.snapshot());
-    handle("practice:action", command => practice.command(command));
+    handle("practice:action", command => {if(quitting)throw Error("The app is quitting.");return practice.command(command);});
     handle("practice:reference", async id => {
         if (typeof id !== "string") throw new Error("Unknown reference.");
         const reference = practiceReference(id);
@@ -416,7 +432,7 @@ else {
 		stopTone();
 		preparation?.kill("SIGTERM");
 		preparation = undefined;
-		void stopSession().finally(async () => { await history.flush(); app.quit(); });
+		void stopSession().finally(async () => { await Promise.all([history.flush(),practiceHistory.flush()]); app.quit(); });
 	});
 	app.on("window-all-closed", () => app.quit());
 }

@@ -96,3 +96,13 @@ const resumeImport: import("./resume-import-types").ResumeImportAPI = {
     },
 };
 contextBridge.exposeInMainWorld("resumeImport",resumeImport);
+
+const practiceHistory: import("./practice-records").PracticeHistoryAPI = {
+    status:()=>ipcRenderer.invoke("practice-history:status"),list:()=>ipcRenderer.invoke("practice-history:list"),
+    session:id=>ipcRenderer.invoke("practice-history:session",id),profile:id=>ipcRenderer.invoke("practice-history:profile",id),
+    loadProfile:(id,binding,replace)=>ipcRenderer.invoke("practice-history:load-profile",id,binding,replace),
+    planDelete:(kind,id)=>ipcRenderer.invoke("practice-history:plan-delete",kind,id),remove:(token,scope)=>ipcRenderer.invoke("practice-history:remove",token,scope),
+    openFolder:()=>ipcRenderer.invoke("practice-history:folder"),
+    subscribe:callback=>{const listener=(_e:unknown,status:import("./practice-records").PracticeStorageStatus)=>callback(status);ipcRenderer.on("practice-history:changed",listener);return ()=>ipcRenderer.removeListener("practice-history:changed",listener);},
+};
+contextBridge.exposeInMainWorld("practiceHistory",practiceHistory);

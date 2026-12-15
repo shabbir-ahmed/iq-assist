@@ -1,3 +1,4 @@
+import type { RememberedProfile } from "./practice-records";
 import type { ResumeBinding, ResumeImportResult, ResumeOrigin } from "./resume-import-types";
 import { practiceTemplates, practiceBankVersion, type FactKind, type PracticeTopic, type PracticeReference } from "./practice-bank";
 export interface PracticeSpan { start: number; end: number; quote: string }
@@ -8,10 +9,10 @@ export interface PracticeQuestion { id: string; key: string; templateID: string;
 export interface PracticeAnswerRevision { id: number; text: string; assessments: PracticeAssessment[]; confirmedAt: string }
 export interface PracticeAttempt { id: string; questionID: string; stage: "answer" | "review" | "guidance" | "complete" | "skipped"; workingText: string; draftSequence: number; original?: string; revisions: PracticeAnswerRevision[]; help: { level: number; at: string; answerRevision: number | null }[]; repeatAfterGuidance: boolean }
 export interface PracticeSession { id: string; phase: "active" | "stopped" | "completed"; topic: PracticeTopic; questions: PracticeQuestion[]; attempts: PracticeAttempt[]; exhausted: boolean; message: string }
-export interface PracticeState { version: number; epoch: number; nextID: number; profile: { revision: number; resumeRevision: number; resumeText: string; origin?: ResumeOrigin; facts: PracticeFact[] }; session?: PracticeSession }
+export interface PracticeState { version: number; epoch: number; nextID: number; profile: { revision: number; resumeRevision: number; resumeText: string; loadedProfileID?: string; origin?: ResumeOrigin; facts: PracticeFact[] }; retention: {rememberProfile:boolean;saveSession:boolean}; session?: PracticeSession }
 export interface PracticeCommand { epoch: number; attemptID?: string; answerRevision?: number; profileRevision?: number; action: Record<string, unknown> & { type: string } }
 export interface PracticeAPI { getState(): Promise<PracticeState>; act(command: PracticeCommand): Promise<PracticeState>; openReference(id: string): Promise<void>; subscribe(callback: (state: PracticeState) => void): () => void }
-const initial = (): PracticeState => ({ version: 0, epoch: 0, nextID: 1, profile: { revision: 0, resumeRevision: 0, resumeText: "", facts: [] } });
+const initial = (): PracticeState => ({ version: 0, epoch: 0, nextID: 1, retention: {rememberProfile:false,saveSession:false}, profile: { revision: 0, resumeRevision: 0, resumeText: "", facts: [] } });
 const str = (value: unknown, max: number, empty = false): string => { if (typeof value !== "string" || value.length > max || (!empty && !value.trim())) throw Error(`Enter ${empty ? "text" : "nonempty text"} within ${max} characters.`); return value; };
 const integer = (v: unknown): v is number => typeof v === "number" && Number.isSafeInteger(v) && v >= 0;
 function factKind(v: unknown): FactKind { if (!["project","skill","role"].includes(v as string)) throw Error("Choose a supported fact type."); return v as FactKind; }
@@ -46,8 +47,16 @@ export class PracticeController {
         if (this.active) throw Error("Stop Practice before replacing resume text.");
         if (next.profile.facts.length && !replaceConfirmed) throw Error("Confirm replacement of the existing profile facts first.");
         if (!origin || !["pdf","txt"].includes(origin.kind) || typeof origin.name!=="string" || !origin.name || origin.name.length>255 || !Number.isSafeInteger(origin.bytes) || origin.bytes<1 || origin.bytes>10*1024*1024 || !/^[a-f0-9]{64}$/.test(origin.sha256) || origin.parser!==(origin.kind==="pdf" ? "PDFKit" : "UTF-8") || (origin.kind==="pdf" && (!Number.isSafeInteger(origin.pages) || (origin.pages ?? 0)<1 || (origin.pages ?? 0)>20))) throw Error("Invalid resume provenance.");
-        next.profile.resumeText=str(result.text,30000);next.profile.resumeRevision++;next.profile.revision++;next.profile.facts=[];next.profile.origin=structuredClone(origin);
+        delete next.profile.loadedProfileID; next.profile.resumeText=str(result.text,30000);next.profile.resumeRevision++;next.profile.revision++;next.profile.facts=[];next.profile.origin=structuredClone(origin);
         return this.commit(next);
+    }
+    loadRememberedProfile(profile: RememberedProfile, binding: ResumeBinding, replaceConfirmed: boolean) {
+        const next=this.snapshot();
+        if(!binding||next.epoch!==binding.epoch||next.profile.revision!==binding.profileRevision) throw Error("Practice changed. Select the profile again.");
+        if(next.session) throw Error("End/clear the current Practice session before loading a remembered profile.");
+        if((next.profile.facts.length||next.profile.resumeText)&&!replaceConfirmed) throw Error("Confirm replacement of the current profile first.");
+        next.profile={revision:next.profile.revision+1,resumeRevision:next.profile.resumeRevision+1,resumeText:"",loadedProfileID:profile.id,facts:profile.facts.map(f=>({...structuredClone(f),id:`fact-${next.nextID++}`,confirmed:false,included:true}))};
+        next.epoch++; return this.commit(next);
     }
     get active() { return this.state.session?.phase === "active"; }
     stop(reason = "Practice stopped. Your accepted draft remains in memory.") {
@@ -78,8 +87,12 @@ export class PracticeController {
         };
         if (["resume-text", "fact-add", "fact-update", "fact-remove", "profile-confirm", "start"].includes(a.type) && command.profileRevision !== next.profile.revision) throw Error("The profile changed. Review its current facts first.");
         switch (a.type) {
+            case "retention":
+                if(session) throw Error("Saving choices are fixed before Start. Clear the session summary to change them.");
+                if(typeof a.rememberProfile!=="boolean"||typeof a.saveSession!=="boolean")throw Error("Choose both saving options explicitly.");
+                next.retention={rememberProfile:a.rememberProfile,saveSession:a.saveSession};break;
             case "resume-text": {
-                delete next.profile.origin; next.profile.resumeText = str(a.text,30000,true); next.profile.resumeRevision++; next.profile.revision++; next.profile.facts = []; break;
+                delete next.profile.loadedProfileID; delete next.profile.origin; next.profile.resumeText = str(a.text,30000,true); next.profile.resumeRevision++; next.profile.revision++; next.profile.facts = []; break;
             }
             case "fact-add": {
                 if (next.profile.facts.length >= 20) throw Error("Use at most 20 profile facts in this prototype.");
@@ -104,6 +117,7 @@ export class PracticeController {
                 if (session) throw Error("Clear the previous session summary before starting another.");
                 if (!this.canStart()) throw Error("Stop meeting capture, pending Start, test playback and model preparation before Practice.");
                 if (a.topic !== "profile" && a.topic !== "general-js") throw Error("Choose a supported practice topic.");
+                if(next.retention.rememberProfile&&!next.profile.facts.some(f=>f.included&&f.confirmed))throw Error("Confirm facts before remembering a profile, or turn off Remember this profile.");
                 if (!eligible(next,a.topic).length) throw Error("Confirm a project, role or JavaScript skill, or explicitly choose general JavaScript practice.");
                 next.epoch++; next.session = { id: id("practice"), phase: "active", topic: a.topic, questions: [], attempts: [], exhausted: false, message: "" }; pose(); break;
             }
@@ -153,7 +167,7 @@ export class PracticeController {
             }
             case "end": if (!session || session.phase === "completed") throw Error("There is no unfinished Practice session."); session.phase = "completed"; session.message = "Practice ended. This summary stays in memory until cleared or the app quits."; next.epoch++; break;
             case "reset-session": if (session?.phase === "active") throw Error("Stop or end Practice before clearing it."); delete next.session; next.epoch++; break;
-            case "clear": if (session?.phase === "active") throw Error("Stop or end Practice before clearing it."); next.profile = initial().profile; delete next.session; next.epoch++; break;
+            case "clear": if (session?.phase === "active") throw Error("Stop or end Practice before clearing it."); next.profile = initial().profile; next.retention=initial().retention; delete next.session; next.epoch++; break;
             default: throw Error("Unknown Practice action.");
         }
         return this.commit(next);

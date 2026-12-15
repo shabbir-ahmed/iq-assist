@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { currentPractice, type PracticeState, type PracticeCommand, type PracticeFact, type PracticeAssessment, type PracticeSpan } from "../practice";
+import { PracticeSummary } from "./PracticeSummary";
+import { PracticeSavingControls } from "./PracticeLibrary";
 import { ResumeImportView, ResumeOriginLabel } from "./ResumeImport";
 import type { ResumeImportState } from "../resume-import-types";
 import type { FactKind } from "../practice-bank";
@@ -58,7 +60,7 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
     const resume = useRef<HTMLTextAreaElement>(null), factText = useRef<HTMLTextAreaElement>(null), answerInput = useRef<HTMLTextAreaElement>(null), sequence = useRef(0);
     const current = state ? currentPractice(state) : { session:undefined, attempt:undefined, question:undefined, answer:undefined }, {session,attempt,question,answer} = current;
     const active = session?.phase === "active";
-    useEffect(() => { if (!state?.profile.facts.length) setDirtyFacts([]); }, [state?.profile.facts.length]);
+    useEffect(() => { setDirtyFacts(old=>old.filter(id=>state?.profile.facts.some(f=>f.id===id))); }, [state?.profile.facts.map(f=>f.id).join(",")]);
     useEffect(() => { setSource(undefined); setReplace(false); }, [state?.profile.resumeRevision]);
     useEffect(() => { sequence.current = attempt?.draftSequence ?? 0; setHiddenHelp([]); }, [attempt?.id,answer?.id,state?.epoch]);
     useEffect(() => { if(visible && question) document.getElementById("practice-turn-heading")?.focus({preventScroll:true}); },[visible,question?.id,attempt?.stage,session?.phase]);
@@ -77,13 +79,15 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
         <section className="panel">
             <h2>Text-only Practice · draft content</h2>
             <p>No recording, AI grading or automatic answer correction. Questions and optional guidance come from a fixed local bank. Independent technical review is pending.</p>
-            <p className="hint">Profile and answers stay in memory until cleared or the app quits. They are not saved to History. Navigation and renderer reload keep accepted text in this app session; a full app quit loses it.</p>
+            <p className="hint">Saving is optional and off at launch. Unsaved profile/answers stay in memory until cleared or the app quits. Clear removes the current draft; saved Practice records are managed separately in History.</p>
+            <PracticeSavingControls state={state} act={act} busy={busy || blocked || !!dirtyFacts.length}/>
             {meetingActive && <p role="status">Meeting capture owns the session. Stop listening above before starting Practice.</p>}
             {blocked && !meetingActive && !active && <p role="status">Stop test playback or wait for the current setup operation before starting Practice.</p>}
             {error && <p role="alert" className="error" data-testid="practice-error">{error}</p>}
         </section>
         <details className="panel" open={!session} data-testid="practice-profile">
             <summary>1. Confirm your profile · revision {state.profile.revision}</summary>
+            {state.profile.loadedProfileID && <p className="hint" data-testid="loaded-practice-profile">Loaded remembered facts as drafts. Review and confirm them again. Only the saved source excerpts are available; the full resume was not stored.</p>}
             <p>Select only facts you want used for questions. Contact details are not selected automatically. Resume and answer text are treated as data.</p>
             <ResumeImportView state={importState} profile={state} blocked={active || meetingActive || importBlocked} error={importError}/>
             {state.profile.origin && <p className="hint" data-testid="resume-applied-origin">Applied source: <ResumeOriginLabel origin={state.profile.origin}/> · select exact excerpts below. Applying edited text changes provenance to pasted/edited text.</p>}
@@ -134,15 +138,7 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
             </>}
             {session.phase !== "completed" && <div className="controls"><button type="button" disabled={busy} onClick={()=>void act({type:"end"})} data-testid="practice-end">End Practice and show summary</button></div>}
         </section>}
-        {session && <details className="panel" open={session.phase === "completed"} data-testid="practice-summary"><summary>Session summary · {session.attempts.length} attempts · no composite score</summary>
-            {session.attempts.map((at,index)=>{const q=session.questions.find(q=>q.id===at.questionID)!;return <article className="practice-summary-attempt" key={at.id}><h3>Attempt {index+1} · {at.stage}{at.repeatAfterGuidance ? " · Repeat after guidance" : ""}</h3><p className="practice-wording">{q.text}</p><p className="hint">{q.bankVersion} · {q.reference.title} · {q.reference.version} · author draft</p><details><summary>Posed grounding snapshot · profile revision {q.profileRevision}</summary>{q.grounding.map(f=><blockquote key={f.id}>{f.text}<br/>{f.source?.quote || "Candidate-added"}{f.source?.origin && <><br/><ResumeOriginLabel origin={f.source.origin}/></>}</blockquote>)}{!q.grounding.length && <p>Explicit general-topic choice</p>}</details>
-                {at.original !== undefined && <details><summary>Original typed answer</summary><p className="practice-wording">{at.original}</p></details>}
-                {!at.revisions.length && <p>{at.stage === "skipped" ? "Skipped · no confirmed answer" : "No confirmed answer"}</p>}
-                {at.workingText && at.workingText !== at.revisions.at(-1)?.text && <details><summary>Unconfirmed working draft</summary><p className="practice-wording">{at.workingText}</p></details>}
-                {at.revisions.map((r,ri)=><details key={r.id}><summary>Confirmed answer revision {r.id}{ri<at.revisions.length-1 ? " · superseded; ratings apply only to this revision" : " · latest"}</summary><p className="practice-wording">{r.text}</p>{r.assessments.map(a=><p key={a.partID}>{q.parts.find(p=>p.id===a.partID)?.text}: {({not_reviewed:"Not reviewed",covered:"I covered this",work:"Needs work",unsure:"Unsure"})[a.choice]}{a.note && ` · Your note: ${a.note}`}{a.excerpt && ` · Your exact excerpt: “${a.excerpt.quote}”`}</p>)}</details>)}
-                <p className="hint">{at.help.length ? "Help revealed:" : "No help revealed in this attempt."}</p>{at.help.map(h=><p key={h.level}>{helpNames[h.level]} · {h.at} · {h.answerRevision === null ? "before answer confirmation" : `answer revision ${h.answerRevision}`}<br/>{q.help[h.level]}</p>)}
-            </article>;})}
-        </details>}
-        {!active && <section className="panel"><h2>Clear in-memory Practice data</h2><p>These controls leave saved meeting transcripts and user-owned files untouched.</p><div className="controls">{session && <button type="button" disabled={busy} onClick={()=>void act({type:"reset-session"})} data-testid="practice-reset">Clear session summary; keep profile</button>}<button type="button" disabled={busy} onClick={()=>void act({type:"clear"})} data-testid="practice-clear">Clear all Practice data</button></div></section>}
+        {session && <PracticeSummary session={session} open={session.phase === "completed"}/>}
+        {!active && <section className="panel"><h2>Clear in-memory Practice data</h2><p>These controls leave saved Practice sessions, remembered profiles, meeting transcripts and user-owned files untouched.</p><div className="controls">{session && <button type="button" disabled={busy} onClick={()=>void act({type:"reset-session"})} data-testid="practice-reset">Clear session summary; keep profile</button>}<button type="button" disabled={busy} onClick={()=>void act({type:"clear"})} data-testid="practice-clear">Clear in-memory Practice draft</button></div></section>}
     </div>;
 }

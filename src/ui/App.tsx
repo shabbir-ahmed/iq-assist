@@ -11,6 +11,7 @@ import { MeetingHistoryView } from "./MeetingHistory";
 import type { HistoryStatus } from "../meeting-history";
 import { useResumeImport } from "./ResumeImport";
 import { resumeImportPending } from "../resume-import-types";
+import { PracticeLibraryView, usePracticeStorage } from "./PracticeLibrary";
 import { PracticeView, usePractice } from "./Practice";
 import { CompactQuestion } from "./CompactQuestion";
 function CriticalText({ text }: {
@@ -93,6 +94,8 @@ const initial: CaptureState = {
 function App() {
     const [state, setState] = useState(initial);
     const practice = usePractice();
+    const practiceStorage = usePracticeStorage();
+    const [historyTab,setHistoryTab] = useState<"meetings"|"practice">("meetings");
     const resumeImport = useResumeImport();
     const importPending = resumeImportPending(resumeImport.state);
     const practiceActive = practice.state?.session?.phase === "active";
@@ -382,7 +385,7 @@ function App() {
         session: ['Live session', 'A clear view of what they asked.'],
         audio: ['Audio setup', 'Choose your meeting audio and transcription preferences.'],
         practice: ['Practice interview', 'Prepare in your own words, with review under your control.'],
-        history: ['History', 'Review saved meeting transcripts on this Mac.'],
+        history: ['History', 'Review saved meetings and Practice sessions on this Mac.'],
         diagnostics: ['Diagnostics', 'Check your signal before a meeting.'],
     };
     if (view.mode === "compact") return <CompactQuestion state={state} view={view} starting={startingRequest} changing={viewBusy}
@@ -392,7 +395,7 @@ function App() {
             <p>{active ? "Keep listening. Completed question wording will stay visible while new speech arrives." : "Return to the full app to choose audio and start listening."}</p>
         </div>}
     </CompactQuestion>;
-    return <div className="app-shell">
+    return <div className={`app-shell ${page === "history" && !active && !practiceActive && !importPending ? "history-reading" : ""}`}>
         <aside className="sidebar">
             <div className="brand-mark" aria-hidden="true"><img src={appLogo} alt="" width="44" height="44" /></div>
             <div className="brand-name">Interview Question<br />Assistant</div>
@@ -428,6 +431,7 @@ function App() {
                 </div>
                 {!active && !practiceActive && transcribe && !support?.ready && <p className="bar-hint">{preparing ? 'Preparing the English model…' : support ? 'Transcription needs setup.' : 'Checking the English model…'} <button type="button" className="link" onClick={() => setPage('audio')}>Audio setup</button></p>}
                 {missingCount > 0 && <p className="error" role="status">{missingCount} selected process{missingCount === 1 ? ' is' : 'es are'} unavailable. Choose a replacement before Start.</p>}
+                {practiceStorage?.error && <p role="alert" className="error" data-testid="practice-storage-error">{practiceStorage.error}</p>}
                 {historyStatus?.error && <p className="error" role="alert" data-testid="history-save-error">{historyStatus.error}</p>}
                 {historyStatus?.activeID && <p className="bar-hint" data-testid="history-saving">Saving transcript locally · {state.microphone ? 'Meeting audio + your microphone' : 'Meeting audio only'}</p>}
                 {state.microphone && <p className="bar-hint" data-testid="microphone-status">You · microphone: {state.microphone.message} {state.microphone.status === 'listening' && `Level ${state.microphone.rms > 0 ? Math.round(20 * Math.log10(state.microphone.rms)) : '−∞'} dBFS`}</p>}
@@ -564,8 +568,8 @@ function App() {
                         </div>
                     </section>}
                 </div>
-                <div hidden={page !== 'practice'} data-page="practice"><PracticeView state={practice.state} update={practice.update} error={practice.error} setError={practice.setError} meetingActive={active} blocked={importPending || !!tonePID || toneBusy || preparing || pickerOpen || busy} visible={page === 'practice'} importState={resumeImport.state} importError={resumeImport.error} importBlocked={!!tonePID || toneBusy || preparing || pickerOpen || busy} /></div>
-                {page === 'history' && <MeetingHistoryView activeID={historyStatus?.activeID} />}
+                <div hidden={page !== 'practice'} data-page="practice"><PracticeView state={practice.state} update={practice.update} error={practice.error} setError={practice.setError} meetingActive={active} blocked={!!practiceStorage?.busy || importPending || !!tonePID || toneBusy || preparing || pickerOpen || busy} visible={page === 'practice'} importState={resumeImport.state} importError={resumeImport.error} importBlocked={!!practiceStorage?.busy || !!tonePID || toneBusy || preparing || pickerOpen || busy} /></div>
+                {page === "history" && <><div className="controls history-tabs" role="group" aria-label="History type"><button type="button" aria-pressed={historyTab==="meetings"} data-testid="history-meetings" onClick={()=>setHistoryTab("meetings")}>Meetings</button><button type="button" aria-pressed={historyTab==="practice"} data-testid="history-practice" onClick={()=>setHistoryTab("practice")}>Practice</button></div>{historyTab==="meetings"?<MeetingHistoryView activeID={historyStatus?.activeID}/>:<PracticeLibraryView state={practice.state} onProfileLoaded={()=>setPage("practice")}/>}</>}
                 <div hidden={page !== 'audio'} data-page="audio">
                     <section className="panel" aria-labelledby="source-heading">
                         <div className="section-heading">

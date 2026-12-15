@@ -2,7 +2,7 @@
 
 App 0.16.0 (build 19) · 15 December 2026 · P2a development prototype
 
-Practice can now extract text from a local searchable PDF or UTF-8 TXT, preview it and apply it to the in-memory profile. The original document is read only. Import does not create facts, confirm experience or start a question automatically. It extends the [P1 typed Practice flow](PRACTICE_P1.md); persistent Practice profiles/history and speech are later slices.
+Practice can now extract text from a local searchable PDF or UTF-8 TXT, preview it and apply it to the in-memory profile. The original document is read only. Import does not create facts, confirm experience or start a question automatically. It extends the [P1 typed Practice flow](PRACTICE_P1.md); [P2b optional Practice profiles/history](PRACTICE_HISTORY.md) is now implemented; speech is a later slice.
 
 ## Use import
 
@@ -36,9 +36,9 @@ There is no OCR, password entry, cloud parser, source webpage fetch, paid provid
 
 A successful import records only the basename, format, byte count, SHA-256 and (for PDF) page count with the produced text in RAM. Selected facts retain the exact excerpt, UTF-16 offsets, resume revision and document provenance. These snapshots also accompany a posed question. Correcting fact wording does not rewrite its original excerpt. Applying edited/pasted text clears document provenance so edited text cannot masquerade as the untouched extracted source.
 
-A profile/epoch change while choosing/parsing makes its result stale; a change after preview makes Apply fail without overwriting the newer profile. An older request ID cannot apply a different/newer import. Failed commands commit no partial profile replacement. Stop, lock/sleep, renderer failure and quit cancel pending work. Normal renderer reload retains accepted in-memory state; full app quit/relaunch loses the preview/profile. The app copies no original resume file and creates no Practice archive or History entry. Standard OS chooser recents/preferences and Electron preference/cache files can still exist.
+A profile/epoch change while choosing/parsing makes its result stale; a change after preview makes Apply fail without overwriting the newer profile. An older request ID cannot apply a different/newer import. Failed commands commit no partial profile replacement. Stop, lock/sleep, renderer failure and quit cancel pending work. Normal renderer reload retains accepted in-memory state; full app quit/relaunch loses the preview and unsaved applied text. Import itself copies no original resume file and creates no archive. P2b can separately retain confirmed profile facts or opted-in session snapshots; its scope is disclosed before Start. Standard OS chooser recents/preferences and Electron preference/cache files can still exist.
 
-Existing meeting archives and owner files are not changed. P2b will separately add disclosed opt-in profile/session saving and deletion; those behaviors are not implemented or qualified here.
+Existing meeting archives and owner files are not changed. P2b now separately adds [disclosed opt-in profile/session saving and deletion](PRACTICE_HISTORY.md). This P2a guide and its original evidence cover import; current saving qualification is recorded separately.
 
 ## Implementation
 
