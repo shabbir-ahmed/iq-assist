@@ -9,6 +9,7 @@ import { ProcessPicker } from "./ProcessPicker";
 import { availableSelection } from "./source-selection";
 import { MeetingHistoryView } from "./MeetingHistory";
 import type { HistoryStatus } from "../meeting-history";
+import {usePracticeMicrophone,speechBinding} from "./PracticeMicrophone";
 import { useResumeImport } from "./ResumeImport";
 import { resumeImportPending } from "../resume-import-types";
 import { PracticeLibraryView, usePracticeStorage } from "./PracticeLibrary";
@@ -94,6 +95,8 @@ const initial: CaptureState = {
 function App() {
     const [state, setState] = useState(initial);
     const practice = usePractice();
+    const practiceMicrophone=usePracticeMicrophone();
+    useEffect(()=>{if(practiceMicrophone&&["recording","error","stopped"].includes(practiceMicrophone.phase))void window.capture.microphoneSupport().then(s=>setMicrophonePermission(s.authorization)).catch(()=>{});},[practiceMicrophone?.phase]);
     const practiceStorage = usePracticeStorage();
     const [historyTab,setHistoryTab] = useState<"meetings"|"practice">("meetings");
     const resumeImport = useResumeImport();
@@ -410,15 +413,16 @@ function App() {
             <div className="session-bar" aria-label="Listening controls" data-testid="session-bar">
                 <div className="bar-main">
                     <div className="source-summary">
-                        <span className="eyebrow">{importPending ? "RESUME IMPORT" : practiceActive ? 'PRACTICE · TEXT ONLY' : 'LISTENING SOURCE'}</span>
-                        <strong data-testid="selected-source" title={importPending || practiceActive ? "No media opened" : sourceSummary}>{importPending ? "Resume import · no recording" : practiceActive ? "Practice in progress · no recording" : sourceSummary}</strong>
+                        <span className="eyebrow">{importPending ? "RESUME IMPORT" : practiceActive ? 'PRACTICE' : 'LISTENING SOURCE'}</span>
+                        <strong data-testid="selected-source" title={practiceMicrophone?.busy ? "Practice default microphone" : importPending || practiceActive ? "No media opened" : sourceSummary}>{importPending ? "Resume import · no recording" : practiceActive ? practiceMicrophone?.busy ? "Practice microphone · " + practiceMicrophone.phase : "Practice in progress · microphone off" : sourceSummary}</strong>
                         <button type="button" className="link" data-testid="change-source" hidden={practiceActive || importPending} disabled={active || practiceActive || importPending || preparing} aria-haspopup="dialog" onClick={openPicker}>{selected.length || scope === 'system' ? 'Change source' : 'Choose processes…'}</button>
                     </div>
                     <div className="bar-actions">
                         <button type="button" className="secondary" data-testid="open-compact" hidden={practiceActive || importPending} disabled={importPending || practiceActive || pickerOpen || viewBusy} onClick={() => void changeView("compact")}>Compact view</button>
-                        <span className={`badge ${state.phase}`} data-testid="status" role="status">{importPending ? "Resume import" : practiceActive ? "Practice active" : status}</span>
+                        <span className={`badge ${state.phase}`} data-testid="status" role="status">{importPending ? "Resume import" : practiceActive ? practiceMicrophone?.busy ? "Microphone " + practiceMicrophone.phase : "Practice active" : status}</span>
                         <button type="button" className="primary" data-testid="start" hidden={practiceActive || importPending} onClick={() => void start()} disabled={active || practiceActive || importPending || pickerOpen || busy || preparing || (transcribe && !support?.ready) || (scope === 'processes' && (!selected.length || missingCount > 0))}>Start listening</button>
                         <button type="button" className="stop" data-testid="stop" onClick={() => void stop()} disabled={(!active && !practiceActive && !importPending) || state.phase === 'stopping'}>{importPending ? 'Cancel import' : practiceActive ? 'Stop Practice' : 'Stop listening'}</button>
+                        {practiceActive && practiceMicrophone?.phase === "recording" && practice.state && <button type="button" data-testid="practice-toolbar-finish" onClick={()=>void window.practiceSpeech.finish(speechBinding(practice.state!)).catch(e=>setError(e.message))}>Finish answer</button>}
                         {practiceActive && page !== 'practice' && <button type="button" onClick={()=>setPage('practice')}>Return to Practice</button>}
                     </div>
                 </div>
@@ -431,6 +435,7 @@ function App() {
                 </div>
                 {!active && !practiceActive && transcribe && !support?.ready && <p className="bar-hint">{preparing ? 'Preparing the English model…' : support ? 'Transcription needs setup.' : 'Checking the English model…'} <button type="button" className="link" onClick={() => setPage('audio')}>Audio setup</button></p>}
                 {missingCount > 0 && <p className="error" role="status">{missingCount} selected process{missingCount === 1 ? ' is' : 'es are'} unavailable. Choose a replacement before Start.</p>}
+                {practiceActive && practiceMicrophone?.busy && <p className="bar-hint" role="status" data-testid="practice-recording-notice">{practiceMicrophone.message} Finish closes input for review. Stop pauses Practice and rejects late speech.</p>}
                 {practiceStorage?.error && <p role="alert" className="error" data-testid="practice-storage-error">{practiceStorage.error}</p>}
                 {historyStatus?.error && <p className="error" role="alert" data-testid="history-save-error">{historyStatus.error}</p>}
                 {historyStatus?.activeID && <p className="bar-hint" data-testid="history-saving">Saving transcript locally · {state.microphone ? 'Meeting audio + your microphone' : 'Meeting audio only'}</p>}
@@ -568,7 +573,7 @@ function App() {
                         </div>
                     </section>}
                 </div>
-                <div hidden={page !== 'practice'} data-page="practice"><PracticeView state={practice.state} update={practice.update} error={practice.error} setError={practice.setError} meetingActive={active} blocked={!!practiceStorage?.busy || importPending || !!tonePID || toneBusy || preparing || pickerOpen || busy} visible={page === 'practice'} importState={resumeImport.state} importError={resumeImport.error} importBlocked={!!practiceStorage?.busy || !!tonePID || toneBusy || preparing || pickerOpen || busy} /></div>
+                <div hidden={page !== 'practice'} data-page="practice"><PracticeView state={practice.state} update={practice.update} error={practice.error} setError={practice.setError} meetingActive={active} blocked={!!practiceStorage?.busy || importPending || !!tonePID || toneBusy || preparing || pickerOpen || busy} visible={page === 'practice'} speechReady={!!support?.ready} microphonePermission={microphonePermission} importState={resumeImport.state} importError={resumeImport.error} importBlocked={!!practiceStorage?.busy || !!tonePID || toneBusy || preparing || pickerOpen || busy} /></div>
                 {page === "history" && <><div className="controls history-tabs" role="group" aria-label="History type"><button type="button" aria-pressed={historyTab==="meetings"} data-testid="history-meetings" onClick={()=>setHistoryTab("meetings")}>Meetings</button><button type="button" aria-pressed={historyTab==="practice"} data-testid="history-practice" onClick={()=>setHistoryTab("practice")}>Practice</button></div>{historyTab==="meetings"?<MeetingHistoryView activeID={historyStatus?.activeID}/>:<PracticeLibraryView state={practice.state} onProfileLoaded={()=>setPage("practice")}/>}</>}
                 <div hidden={page !== 'audio'} data-page="audio">
                     <section className="panel" aria-labelledby="source-heading">

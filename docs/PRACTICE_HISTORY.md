@@ -2,7 +2,7 @@
 
 App 0.17.0 (build 20) · 15 December 2026 · P2b development prototype
 
-Practice now has independent local saving choices, remembered-profile reuse, read-only session history and explicit deletion. This completes the implemented P2 import/persistence slice alongside [local PDF/TXT import](RESUME_IMPORT.md). Practice remains text-only, with draft templates and candidate-owned self-assessment; it adds no model grading or speech.
+Practice now has independent local saving choices, remembered-profile reuse, read-only session history and explicit deletion. This completes the implemented P2 import/persistence slice alongside [local PDF/TXT import](RESUME_IMPORT.md). This guide records the P2b storage milestone. Current 0.18.0 also supports [P3a microphone answers](PRACTICE_MICROPHONE.md), with original slices/finality and unfinished status preserved separately from corrected/confirmed text. Draft templates and candidate-owned self-assessment remain; no model grading is added.
 
 ## Choose retention before Start
 
@@ -12,7 +12,7 @@ Both options are **off whenever the app launches**, and are fixed for a session 
 |---|---|---|
 | Off | Off | No profile/session record. Current Practice content is memory-only. |
 | On | Off | At Start, save included confirmed facts and their necessary selected source excerpts/provenance. No answers/session archive. |
-| Off | On | Save the exact posed questions, their used facts/excerpts, typed working drafts, original/confirmed answer revisions, references, help use and candidate self-assessments. No reusable profile copy is created. |
+| Off | On | Save the exact posed questions, their used facts/excerpts, typed/recognized working drafts, original microphone slices/finality and capture/unfinished status, original/confirmed answer revisions, references, help use and candidate self-assessments. No reusable profile copy is created. |
 | On | On | Create both a remembered profile and an independently attributable session archive, linked by the saved profile ID. |
 
 Session saving therefore retains **used profile excerpts even when Remember this profile is off**. The full extracted resume, unselected extraction, original PDF/TXT and audio are not copied into these records. If a candidate explicitly includes resume text in an answer or selected fact, that selected/typed content is within the disclosed saving scope.
@@ -92,4 +92,4 @@ npm run qualify:history
 
 Unit tests separately cover all combinations, fixed-before-Start choices, exact source/revision/help preservation, crash/UTF-8-tail recovery, compaction, unsafe paths/files/permissions, errors, active/deleted-session write suppression, changed confirmation scope, durable intents, orphan cleanup, bounded replay and late profile reads. Existing import/meeting regressions qualify those paths separately; these tests do not restart the owner-deferred human study or independently review technical content.
 
-See [project status](../PROJECT_STATUS.md) for exact executed reports/artifact hashes. Physical VoiceOver and fresh participant usability, full-scale 500-record performance, full-disk/host-power-loss durability and a hostile same-user filesystem race audit remain unqualified. Optional Practice speech is P3; autonomous grading remains outside this design.
+See [project status](../PROJECT_STATUS.md) for exact executed reports/artifact hashes. Physical VoiceOver and fresh participant usability, full-scale 500-record performance, full-disk/host-power-loss durability and a hostile same-user filesystem race audit remain unqualified. P3a microphone coverage is recorded separately; question playback remains P3b; autonomous grading remains outside this design.

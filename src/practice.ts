@@ -1,3 +1,5 @@
+import { practiceTakeBusy, type PracticeSpeechBinding, type PracticeSpeechTake, type PracticeSpeechPhase } from "./practice-speech-types";
+import type { TranscriptSegment } from "./transcript";
 import type { RememberedProfile } from "./practice-records";
 import type { ResumeBinding, ResumeImportResult, ResumeOrigin } from "./resume-import-types";
 import { practiceTemplates, practiceBankVersion, type FactKind, type PracticeTopic, type PracticeReference } from "./practice-bank";
@@ -7,7 +9,7 @@ export type SelfChoice = "not_reviewed" | "covered" | "work" | "unsure";
 export interface PracticeAssessment { partID: string; choice: SelfChoice; note: string; excerpt?: PracticeSpan }
 export interface PracticeQuestion { id: string; key: string; templateID: string; bankVersion: string; profileRevision: number; text: string; parts: { id: string; text: string }[]; grounding: PracticeFact[]; reference: PracticeReference; help: [string,string,string,string] }
 export interface PracticeAnswerRevision { id: number; text: string; assessments: PracticeAssessment[]; confirmedAt: string }
-export interface PracticeAttempt { id: string; questionID: string; stage: "answer" | "review" | "guidance" | "complete" | "skipped"; workingText: string; draftSequence: number; original?: string; revisions: PracticeAnswerRevision[]; help: { level: number; at: string; answerRevision: number | null }[]; repeatAfterGuidance: boolean }
+export interface PracticeAttempt { speech?:PracticeSpeechTake; id: string; questionID: string; stage: "answer" | "review" | "guidance" | "complete" | "skipped"; workingText: string; draftSequence: number; original?: string; revisions: PracticeAnswerRevision[]; help: { level: number; at: string; answerRevision: number | null }[]; repeatAfterGuidance: boolean }
 export interface PracticeSession { id: string; phase: "active" | "stopped" | "completed"; topic: PracticeTopic; questions: PracticeQuestion[]; attempts: PracticeAttempt[]; exhausted: boolean; message: string }
 export interface PracticeState { version: number; epoch: number; nextID: number; profile: { revision: number; resumeRevision: number; resumeText: string; loadedProfileID?: string; origin?: ResumeOrigin; facts: PracticeFact[] }; retention: {rememberProfile:boolean;saveSession:boolean}; session?: PracticeSession }
 export interface PracticeCommand { epoch: number; attemptID?: string; answerRevision?: number; profileRevision?: number; action: Record<string, unknown> & { type: string } }
@@ -58,9 +60,31 @@ export class PracticeController {
         next.profile={revision:next.profile.revision+1,resumeRevision:next.profile.resumeRevision+1,resumeText:"",loadedProfileID:profile.id,facts:profile.facts.map(f=>({...structuredClone(f),id:`fact-${next.nextID++}`,confirmed:false,included:true}))};
         next.epoch++; return this.commit(next);
     }
+    private speechTarget(next:PracticeState,b:PracticeSpeechBinding,generation?:number){
+        const {session,attempt}=currentPractice(next);
+        if(!b||next.epoch!==b.epoch||session?.phase!=="active"||session.id!==b.sessionID||!attempt||attempt.id!==b.attemptID||(attempt.revisions.at(-1)?.id??0)!==b.answerRevision)throw Error("This microphone action belongs to an older Practice attempt.");
+        if(generation!==undefined&&(!attempt.speech||attempt.speech.generation!==generation||!practiceTakeBusy(attempt.speech)))throw Error("This microphone take is no longer active.");
+        return attempt;
+    }
+    beginSpeech(binding:PracticeSpeechBinding,generation:number){
+        const next=this.snapshot(),at=this.speechTarget(next,binding);
+        if(at.stage!=="answer"||at.speech||at.original!==undefined||at.workingText.trim()||at.revisions.length)throw Error("Record into an empty new attempt. Review the current answer, or skip/retry before recording again.");
+        at.speech={generation,source:"microphone",status:"starting",recognitionMode:"accurate",segments:[],originalText:"",unfinished:true,truncated:false,message:"Starting the microphone…"};return this.commit(next);
+    }
+    speechRecording(binding:PracticeSpeechBinding,generation:number){const next=this.snapshot(),at=this.speechTarget(next,binding,generation);at.speech!.status="recording";at.speech!.message="Recording your microphone locally.";return this.commit(next);}
+    speechTranscript(binding:PracticeSpeechBinding,generation:number,segments:TranscriptSegment[]){
+        const next=this.snapshot(),at=this.speechTarget(next,binding,generation);at.speech!.segments=structuredClone(segments);at.speech!.originalText=segments.map(s=>s.text).join(" ");at.workingText=at.speech!.originalText;return this.commit(next);
+    }
+    sealSpeech(binding:PracticeSpeechBinding,generation:number,status:PracticeSpeechPhase,message:string,incomplete:boolean,truncated:boolean){
+        const next=this.snapshot(),at=this.speechTarget(next,binding,generation),take=at.speech!;take.status=status;take.message=message;take.unfinished=status==="finishing"||incomplete||take.segments.some(s=>!s.final)||truncated;take.truncated=truncated;
+        if(status!=="finishing"){take.originalText=take.segments.map(s=>s.text).join(" ");at.workingText=take.originalText;if(take.originalText.trim()){at.original??=take.originalText;at.stage="review";}}
+        return this.commit(next);
+    }
     get active() { return this.state.session?.phase === "active"; }
     stop(reason = "Practice stopped. Your accepted draft remains in memory.") {
-        const next = this.snapshot(); next.epoch++;
+        const next = this.snapshot(); const at=currentPractice(next).attempt;
+        if(at?.speech&&practiceTakeBusy(at.speech)){at.speech.status="stopped";at.speech.unfinished=true;at.speech.message="Practice stopped. Recognition is frozen; the tail may be unfinished.";if(at.speech.originalText.trim()){at.original??=at.speech.originalText;at.stage="review";}}
+        next.epoch++;
         if (next.session?.phase === "active") { next.session.phase = "stopped"; next.session.message = reason; }
         return this.commit(next);
     }
@@ -86,6 +110,7 @@ export class PracticeController {
             next.session.attempts.push({ id: id("attempt"), questionID: q.id, stage: "answer", workingText: "", draftSequence: 0, revisions: [], help: [], repeatAfterGuidance: false });
         };
         if (["resume-text", "fact-add", "fact-update", "fact-remove", "profile-confirm", "start"].includes(a.type) && command.profileRevision !== next.profile.revision) throw Error("The profile changed. Review its current facts first.");
+        if(practiceTakeBusy(attempt?.speech)&&!["help","end"].includes(a.type))throw Error("Finish or Stop microphone recording before changing this answer/profile.");
         switch (a.type) {
             case "retention":
                 if(session) throw Error("Saving choices are fixed before Start. Clear the session summary to change them.");
@@ -123,7 +148,7 @@ export class PracticeController {
             }
             case "resume":
                 if (session?.phase !== "stopped" || !this.canStart()) throw Error("Stop other operations before resuming Practice.");
-                next.epoch++; session.phase = "active"; session.message = "Practice resumed. This text-only flow never opens a microphone."; break;
+                next.epoch++; session.phase = "active"; session.message = "Practice resumed. Recording stays off until an explicit Record into a fresh attempt."; break;
             case "draft": {
                 const { attempt } = target(); if (!["answer","review"].includes(attempt.stage)) throw Error("Choose Edit answer before changing confirmed wording.");
                 if (a.stage !== attempt.stage) throw Error("The answer review stage changed.");
@@ -165,7 +190,9 @@ export class PracticeController {
                 if (attempt!.stage === "guidance") attempt!.stage = "complete";
                 session!.attempts.push({ id:id("attempt"),questionID:question.id,stage:"answer",workingText:"",draftSequence:0,revisions:[],help:[],repeatAfterGuidance:session!.attempts.some(at => at.questionID === question.id && at.help.length > 0) }); break;
             }
-            case "end": if (!session || session.phase === "completed") throw Error("There is no unfinished Practice session."); session.phase = "completed"; session.message = "Practice ended. This summary stays in memory until cleared or the app quits."; next.epoch++; break;
+            case "end": if (!session || session.phase === "completed") throw Error("There is no unfinished Practice session.");
+                if(attempt?.speech&&practiceTakeBusy(attempt.speech)){target();attempt.speech.status="stopped";attempt.speech.unfinished=true;attempt.speech.message="Practice ended. Recognition is frozen; the tail may be unfinished.";if(attempt.speech.originalText.trim()){attempt.original??=attempt.speech.originalText;attempt.stage="review";}}
+                session.phase = "completed"; session.message = "Practice ended. This summary stays in memory until cleared or the app quits."; next.epoch++; break;
             case "reset-session": if (session?.phase === "active") throw Error("Stop or end Practice before clearing it."); delete next.session; next.epoch++; break;
             case "clear": if (session?.phase === "active") throw Error("Stop or end Practice before clearing it."); next.profile = initial().profile; next.retention=initial().retention; delete next.session; next.epoch++; break;
             default: throw Error("Unknown Practice action.");

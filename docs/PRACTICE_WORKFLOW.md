@@ -1,6 +1,6 @@
 # Review-controlled Practice interview workflow
 
-Specification v1 · **15 December 2026** · [P1 text-only slice implemented](PRACTICE_P1.md) in **0.15.0 (build 18)**. [P2a local import](RESUME_IMPORT.md) is implemented in 0.16.0 (build 19); [P2b saving/history](PRACTICE_HISTORY.md) is implemented in 0.17.0 (build 20); P3 and full acceptance remain pending.
+Specification v1 · **15 December 2026** · [P1 text-only slice implemented](PRACTICE_P1.md) in **0.15.0 (build 18)**. [P2a local import](RESUME_IMPORT.md) is implemented in 0.16.0 (build 19); [P2b saving/history](PRACTICE_HISTORY.md) is implemented in 0.17.0 (build 20); [P3a microphone answers](PRACTICE_MICROPHONE.md) are implemented in 0.18.0 (build 21); P3b question playback and full acceptance remain pending.
 
 This defines a free, local practice workflow for English software-engineering interviews. It follows the [fixed-evidence comparison benchmark](PRACTICE_COMPARISON_BENCHMARK.md): neither evaluated model qualifies for autonomous correctness grading. The first Practice implementation therefore uses confirmed profile facts, versioned question templates, reference notes and candidate self-assessment. It does not require choosing an LLM or running an experimental comparison engine in the product.
 
@@ -159,4 +159,4 @@ Arbitrary document/model strings cannot become IPC commands, paths, executable m
 | P3 — optional speech | Explicit microphone answer capture, transcript correction/finalization, local question playback and native Stop ownership | Packaged permission/device/cancellation/question-playback exclusion, accessibility and answer-review criteria on the supported Mac. |
 | Pilot qualification | Fresh content/usability cases, independently reviewed questions/notes and declared supported scope | Full v1 acceptance report, with unresolved/deferred gates identified. No autonomous-grading claim follows from completing these slices. |
 
-This specification completes the design task. Implementation, content sign-off, usability work and the proposed test matrix remain future work; none is implied by writing these documents.
+P1/P2/P3a execution is recorded in the linked slice guides. P3b, independent content sign-off, usability and full proposed-product qualification remain open.

@@ -16,9 +16,11 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 
 ## What works today
 
+- [Explicit Practice microphone answers](docs/PRACTICE_MICROPHONE.md): Record, local interim/final recognition, Finish, wording review and explicit confirmation, with Stop and typed fallback.
+
 - [Opt-in Practice saving and history](docs/PRACTICE_HISTORY.md): separate profile/session choices, read-only reopening, fresh profile confirmation and named deletion/recovery.
 - [Local PDF/TXT resume import](docs/RESUME_IMPORT.md): preview bounded extracted text, apply it explicitly, and select source-linked facts without saving a copy.
-- [Text-only Practice interviews](docs/PRACTICE_P1.md): confirm imported, pasted or manual profile facts, answer grounded template questions, review exact wording, reveal optional guidance, and record your own assessment. Practice saving is optional and off at launch.
+- [Practice interviews](docs/PRACTICE_P1.md): confirm imported, pasted or manual profile facts, answer grounded template questions, review exact wording, reveal optional guidance, and record your own assessment. Practice saving is optional and off at launch.
 - Optional [both-side transcripts and local meeting history](docs/MEETING_HISTORY.md): enable your microphone and local saving before Start, then reopen timestamped transcripts in **History**.
 
 - Explicit **Start listening** and **Stop listening**, with macOS audio-permission handling.
@@ -32,13 +34,13 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.17.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.18.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
-**Practice interview research:** [feasibility](docs/LOCAL_MODEL_FEASIBILITY.md), [quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md), [separate evidence/comparison stages](docs/PRACTICE_STAGED_FEEDBACK.md) and a [fixed-evidence Qwen/Mistral benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) are recorded. Neither tested comparison model qualifies for autonomous grading. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. The new P1 flow uses confirmed profile facts and draft templates; spoken interviewing, automatic grading and generated coaching remain unimplemented.
+**Practice interview research:** [feasibility](docs/LOCAL_MODEL_FEASIBILITY.md), [quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md), [separate evidence/comparison stages](docs/PRACTICE_STAGED_FEEDBACK.md) and a [fixed-evidence Qwen/Mistral benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) are recorded. Neither tested comparison model qualifies for autonomous grading. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. The new P1 flow uses confirmed profile facts and draft templates; automatic question playback, automatic grading and generated coaching remain unimplemented.
 
-The [review-controlled Practice workflow](docs/PRACTICE_WORKFLOW.md) and [acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) define the broader product. [P1](docs/PRACTICE_P1.md) and [P2a local import](docs/RESUME_IMPORT.md) are implemented. [P2b saving/history](docs/PRACTICE_HISTORY.md) is also implemented. Speech (P3), independent content review and fresh usability checks remain pending.
+The [review-controlled Practice workflow](docs/PRACTICE_WORKFLOW.md) and [acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) define the broader product. [P1](docs/PRACTICE_P1.md) and [P2a local import](docs/RESUME_IMPORT.md) are implemented. [P2b saving/history](docs/PRACTICE_HISTORY.md) is also implemented. [P3a microphone answers](docs/PRACTICE_MICROPHONE.md) are implemented; P3b question playback, independent content review and fresh usability checks remain pending.
 
 ## Requirements and installation
 
@@ -72,13 +74,13 @@ If you do not use nvm, select a compatible Node.js version before running npm. `
 
 The design targets meeting-output audio from Zoom, Google Meet, Microsoft Teams and similar apps. Capture is based on audio processes, not meeting-provider integrations. **The full live-client/device matrix remains unqualified**, so these targets are not a universal compatibility claim.
 
-The sidebar separates **Live session**, **Audio setup**, **History** and **Diagnostics**. The test tone lives in Diagnostics; its playback notice and Stop test tone control remain visible across views. Source and recognition settings are locked until listening stops. See [navigation and source picker](docs/NAVIGATION_AND_SOURCE_PICKER.md).
+The sidebar separates **Live session**, **Practice interview**, **Audio setup**, **History** and **Diagnostics**. The test tone lives in Diagnostics; its playback notice and Stop test tone control remain visible across views. Source and recognition settings are locked until listening stops. See [navigation and source picker](docs/NAVIGATION_AND_SOURCE_PICKER.md).
 
 ## Local processing and privacy
 
 Meeting-output capture uses the selected output source. **Include my microphone** explicitly adds your input as a separate local transcript track; the meeting app’s mute button does not control that track. **Save full transcript to local history** explicitly persists recognized text. Both options start off. No audio file is saved, and meeting audio is not sent to a transcription server. Model setup and updates are separate from meeting processing. Explicit benchmark and qualification commands write test fixtures and reports to ignored local directories.
 
-Practice saving is separate and off at launch. Remembered profiles retain confirmed facts/excerpts; saved sessions also retain typed drafts/revisions, used grounding, guidance and personal assessments. Saved sessions can contain used profile excerpts even when profile remembering is off. Local Practice files are plaintext; Clear RAM and archive deletion are distinct. See [Practice retention](docs/PRACTICE_HISTORY.md).
+Practice saving is separate and off at launch. Remembered profiles retain confirmed facts/excerpts; saved sessions also retain typed/recognized drafts, original microphone slices and confirmed revisions, used grounding, guidance and personal assessments. Saved sessions can contain used profile excerpts even when profile remembering is off. Local Practice files are plaintext; Clear RAM and archive deletion are distinct. See [Practice retention](docs/PRACTICE_HISTORY.md).
 
 Use meeting audio with participants' permission and follow the meeting's assistance rules. Do not post private recordings, transcripts, permission screenshots or personal information in public issues. The app is intended to help with question comprehension, with visible capture controls.
 
@@ -131,6 +133,7 @@ The [benchmark guide](docs/REALISTIC_SPEECH_BENCHMARK.md) explains the annotated
 | [Practice feedback criteria](docs/PRACTICE_EVALUATION_CRITERIA.md) | Correctness, coverage, evidence, uncertainty and feasibility gates |
 | [Practice saving/history](docs/PRACTICE_HISTORY.md) | Separate opt-ins, read-only records, exact snapshots and deletion/recovery |
 | [Local resume import](docs/RESUME_IMPORT.md) | P2a PDF/TXT selection, bounds, preview, provenance, Cancel and recovery |
+| [Practice microphone guide](docs/PRACTICE_MICROPHONE.md) | Record/Finish/Stop, permissions, exact originals and candidate review |
 | [Text-only Practice guide](docs/PRACTICE_P1.md) | P1 usage, bounds, memory-only behavior and reproducible qualification |
 | [Practice workflow](docs/PRACTICE_WORKFLOW.md) | Resume confirmation, grounded questions, answer review, hints and self-assessment |
 | [Practice acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) | Proposed functional, data, media, accessibility and content-review gates |

@@ -19,6 +19,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { ResumeImporter } from "./resume-import";
 import { readResumeFile } from "./resume-reader";
+import { PracticeSpeech } from "./practice-speech";
 import { PracticeHistory } from "./practice-history";
 import { PracticeController } from "./practice";
 import { practiceReference } from "./practice-bank";
@@ -68,11 +69,21 @@ const startRequests = new StartRequests(controller, () => refreshMenu());
 let tone: ChildProcessWithoutNullStreams | undefined;
 let preparation: ReturnType<typeof execFile> | undefined;
 const practice = new PracticeController(state => { practiceHistory.observe(state); sendToWindow("practice:changed", state); refreshMenu(); },
-    () => !quitting && !practiceHistory.busy && !pickerOpen && !resumeImport.pending && !tone && !preparation && !startRequests.pendingStart &&
+    () => !quitting && !practiceSpeech.busy && !practiceHistory.busy && !pickerOpen && !resumeImport.pending && !tone && !preparation && !startRequests.pendingStart &&
         !["starting", "waiting-audio", "listening", "stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full");
+const practiceSpeech = new PracticeSpeech({
+    spawn:()=>spawn(helper,["--practice-microphone"],{stdio:["pipe","pipe","pipe"]}),
+    canRecord:()=>!quitting&&!pickerOpen&&!resumeImport.pending&&!practiceHistory.busy&&!tone&&!preparation&&!startRequests.pendingStart&&
+        !["starting","waiting-audio","listening","stopping"].includes(capturePhase)&&windowMode?.snapshot().mode==="full",
+    begin:(binding,generation)=>{practice.beginSpeech(binding,generation);},
+    recording:(binding,generation)=>{practice.speechRecording(binding,generation);},
+    transcript:(binding,generation,segments)=>{practice.speechTranscript(binding,generation,segments);},
+    seal:(binding,generation,status,message,incomplete,truncated)=>{practice.sealSpeech(binding,generation,status,message,incomplete,truncated);},
+    changed:state=>sendToWindow("practice-speech:changed",state),
+});
 const resumeParser = app.isPackaged ? path.join(process.resourcesPath, "ResumeTextHelper") : path.join(app.getAppPath(), "build/native/ResumeTextHelper");
 function canImportResume() {
-    return !!window && !quitting && !practiceHistory.busy && !practice.active && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
+    return !!window && !quitting && !practiceSpeech.busy && !practiceHistory.busy && !practice.active && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
         !["starting","waiting-audio","listening","stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full";
 }
 const resumeImport = new ResumeImporter({
@@ -170,13 +181,14 @@ function refreshMenu(): void {
     }
 }
 function stopSession(reason?: string) {
+    practiceSpeech.stop();
     if (resumeImport.pending) resumeImport.cancel();
     practice.stop(reason ? "Practice interrupted. Review your accepted draft, then explicitly Resume when ready." : undefined);
     if (reason) interruptionReason = reason;
     const operation = startRequests.stop();
     // Invalidate renderer-side source validation immediately as well.
     sendToWindow("capture:stop-requested", null);
-    return operation;
+    return Promise.all([operation,practiceSpeech.release()]).then(([state])=>state);
 }
 function runMenuCommand(command: AppCommand): void {
     if (!commandState()[command].enabled) { lastMenuState = ""; refreshMenu(); return; }
@@ -209,7 +221,7 @@ function stopTone(): void {
 }
 async function speechSupport(prepare = false): Promise<SpeechSupport> {
     if (prepare && resumeImport.pending) throw new Error("Apply or cancel the resume import before preparing the speech model.");
-    if (prepare && practice.active) throw new Error("Stop Practice before preparing the speech model.");
+    if (prepare && (practice.active||practiceSpeech.busy)) throw new Error("Stop Practice before preparing the speech model.");
 	if (
 		prepare &&
 		["starting", "waiting-audio", "listening", "stopping"].includes(
@@ -267,15 +279,19 @@ function registerIPC(): void {
     handle("practice-history:plan-delete",(kind,id)=>practiceHistory.planDelete(kind,id));
     handle("practice-history:remove",(token,scope)=>practiceHistory.remove(token,scope));
     handle("practice-history:load-profile",async(id,binding,replace)=>{
-        if(quitting||practice.active||resumeImport.pending||practiceHistory.busy)throw Error("Stop Practice and finish/cancel pending import/storage work before loading a profile.");
+        if(quitting||practice.active||practiceSpeech.busy||resumeImport.pending||practiceHistory.busy)throw Error("Stop Practice and finish/cancel pending import/storage work before loading a profile.");
         if(typeof replace!=="boolean")throw Error("Confirm replacement explicitly.");
         const epoch=practiceHistory.deletionEpoch,profile=await practiceHistory.profile(id);
-        if(epoch!==practiceHistory.deletionEpoch||practiceHistory.busy||resumeImport.pending||quitting)throw Error("Practice history changed. Select the profile again.");
+        if(epoch!==practiceHistory.deletionEpoch||practiceHistory.busy||practiceSpeech.busy||resumeImport.pending||quitting)throw Error("Practice history changed. Select the profile again.");
         practice.loadRememberedProfile(profile,binding,replace);
     });
     handle("practice-history:folder",async()=>{await practiceHistory.flush();const error=await shell.openPath(practiceHistory.directory);if(error)throw Error("Could not open the Practice folder.");});
+    handle("practice-speech:status",()=>practiceSpeech.snapshot());
+    handle("practice-speech:record",binding=>practiceSpeech.record(binding));
+    handle("practice-speech:finish",binding=>practiceSpeech.finish(binding));
+    handle("practice-speech:stop",binding=>practiceSpeech.stop(binding));
     handle("practice:state", () => practice.snapshot());
-    handle("practice:action", command => {if(quitting)throw Error("The app is quitting.");return practice.command(command);});
+    handle("practice:action", command => {if(quitting)throw Error("The app is quitting.");const state=practice.command(command);if(command?.action?.type==="end")practiceSpeech.stop();return state;});
     handle("practice:reference", async id => {
         if (typeof id !== "string") throw new Error("Unknown reference.");
         const reference = practiceReference(id);
@@ -294,7 +310,7 @@ function registerIPC(): void {
     handle("window:state", () => windowMode.snapshot());
     handle("window:mode", mode => {
         if (mode === "compact" && resumeImport.pending) throw new Error("Apply or cancel the resume import before opening Compact view.");
-        if (mode === "compact" && practice.active) throw new Error("Stop Practice before opening the meeting Compact view.");
+        if (mode === "compact" && (practice.active||practiceSpeech.busy)) throw new Error("Stop Practice before opening the meeting Compact view.");
         return windowMode.setMode(mode);
     });
     handle("window:pin", pinned => windowMode.setPinned(pinned));
@@ -308,7 +324,7 @@ function registerIPC(): void {
 	handle("capture:state", () => controller.snapshot());
     handle("capture:begin-start", () => {
         if (resumeImport.pending) throw new Error("Apply or cancel the resume import before starting meeting capture.");
-        if (practice.active) throw new Error("Stop Practice before starting meeting capture.");
+        if (practice.active||practiceSpeech.busy) throw new Error("Stop Practice and wait for microphone teardown before starting meeting capture.");
         if (quitting) throw new Error("The app is quitting.");
         if (preparation) throw new Error("Wait for English model preparation to finish.");
         if (pickerOpen) throw new Error("Close the audio process picker before starting.");
@@ -317,7 +333,7 @@ function registerIPC(): void {
     handle("capture:cancel-start", request => startRequests.cancel(request));
     handle("capture:start", (selection, request) => {
         if (resumeImport.pending) throw new Error("Apply or cancel the resume import before starting meeting capture.");
-        if (practice.active) throw new Error("Stop Practice before starting meeting capture.");
+        if (practice.active||practiceSpeech.busy) throw new Error("Stop Practice and wait for microphone teardown before starting meeting capture.");
         if (preparation) throw new Error("Wait for English model preparation to finish.");
         if (pickerOpen) throw new Error("Close the audio process picker before starting.");
         return startRequests.start(selection, request);
@@ -342,7 +358,7 @@ function registerIPC(): void {
 	handle("question:pause", (value) => controller.setQuestionPause(value));
 	handle("capture:tone", async () => {
         if (resumeImport.pending) throw new Error("Apply or cancel the resume import before test playback.");
-        if (practice.active) throw new Error("Stop Practice before playing a test tone.");
+        if (practice.active||practiceSpeech.busy) throw new Error("Stop Practice before playing a test tone.");
 		if (tone) return { pid: tone.pid };
 		const child = spawn(helper, ["--tone"], {
 			stdio: ["pipe", "pipe", "pipe"],

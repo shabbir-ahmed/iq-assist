@@ -1,6 +1,6 @@
 # Current project stage
 
-Updated 15 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
+Updated 16 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
 
 ## Current evaluation status
 
@@ -14,7 +14,25 @@ The earlier boundary pilot used app **0.11.0**. Its typechecking, **222 JavaScri
 
 The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
-## Opt-in Practice saving/history P2b — current engineering stage
+## Practice microphone answers P3a — current engineering stage
+
+**P3a is implemented in app 0.18.0 (build 21).** Practice now offers explicit **Record answer → Finish answer → wording Review → Confirm answer wording**, with Apple’s free local English recognizer. Questions never start recording. Practice owns only the macOS default microphone through a separate helper command; it creates no meeting-output tap, aggregate output device or playback. Typed entry remains available when permission/assets/input fail. See the [microphone usage, lifecycle and coverage guide](docs/PRACTICE_MICROPHONE.md).
+
+Finish removes input before finalizing queued recognition, with a two-second absolute parent acceptance deadline. Dedicated Stop recording freezes available text immediately; Stop Practice/native ⌘⇧S, lock/sleep, renderer failure and quit invalidate queued work and never restart it. Startup is limited to 30 seconds and each take to five minutes, 16,000 UTF-16 units and 200 source segments. Overflow preserves earlier accepted wording with an explicit incomplete tail; confirmation still requires candidate shortening to 4,000 units. Epoch/session/attempt/answer-revision/helper-generation checks reject stale actions/results, including a stale End request before it can cancel a newer take.
+
+Original microphone slices and final/tentative status remain separate from candidate edits and confirmed revisions. No recognition result confirms, grades or repairs an answer automatically. One take belongs to one attempt; another requires an explicit new attempt. Optional text hints stay attributable during recording. With session saving on, recognized drafts, source slices/capture status and unfinished flags are included in separate Practice history; saving remains off at launch. Reopening archives is read-only and starts no media. Existing typed archives remain compatible; no raw audio file is saved.
+
+Verification: typechecking, **400 JavaScript/TypeScript tests** and **six native groups** passed. Final packaged P3a qualification passed **11 groups** on macOS 26.3/arm64, including actual authorized microphone capture of generated local speech, graceful Finish, actual immediate Stop/release, injected permission/model/format/device/helper errors, late-grant/result rejection, two-second finalization timeout, exact opted-in source/correction history across relaunch and 760×650/actual 200% persistent controls. The final acoustic smoke retained 14 recognizer-final segments, reached unconfirmed review in **111.5 ms** after Finish and observed native Stop/release in **192.6 ms**. The stalled synthetic Finish was handled within its configured deadline plus UI polling overhead. These are local lifecycle observations, not general fidelity, timing or platform SLAs. A separate non-escalated native run exercised an already-denied microphone state, exited without recording and left output-resource inventory unchanged; no permission/TCC setting was modified.
+
+Existing packaged P1 Practice, P2a resume import, P2b history, navigation, native menus, Compact selected-audio capture/ASR, selected-audio meeting history/relaunch/deletion and both-mode synthetic fidelity regressions passed on the same final app/helper artifacts. Existing meeting microphone-specific paths were not rerun. Physical prompt/revocation/device/lock/sleep conditions remain separate unexecuted gates.
+
+Final reports relative to `qualification/local/`: `practice-microphone/2026-12-15T19-02-44-193Z/report.json`; `practice-history/2026-12-15T19-03-08-140Z/report.json`; `practice-p1/2026-12-15T19-03-16-903Z/report.json`; `resume-import/2026-12-15T19-03-23-518Z/report.json`; `navigation-2026-12-15T19-03-40-466Z.json`; `native-menu/packaged-2026-12-15T19-04-15-810Z.json`; `compact-window/packaged-2026-12-15T19-04-22-865Z.json`; `meeting-history/2026-12-15T19-04-59-712Z/report.json`; and `fidelity-ui-2026-12-15T19-05-14-087Z.json`. `practice-microphone/verification-summary.json` binds report/source/artifact hashes and the separate `native-denial.json`. These ignored machine-specific reports are not included in a fresh clone. The preexisting `src/speech-benchmark.ts` edit is preserved byte-for-byte.
+
+The initial packaged P3a run remains a failed report: its final history click occurred while Refresh was busy. The runner now waits for Refresh completion; passing retries are separate evidence. The earlier passing build and regression runs remain distinct from final verification after the stale-End command fix.
+
+P3b question playback, fresh permission prompt/revocation and physical device/lock/sleep qualification, physical VoiceOver/fresh participant usability, independent bank content review and broader audio-device/distribution qualification remain pending. The generated acoustic smoke is not broad fidelity, participant or interview-terminology evidence. The owner-deferred human recording/review-recovery study was not restarted. No commit, push or independent review contact was performed.
+
+## Earlier opt-in Practice saving/history P2b
 
 **P2b is implemented in app 0.17.0 (build 20).** Practice has independent off-at-launch **Remember this profile** and **Save this Practice session** choices, fixed before Start. History now distinguishes **Meetings** and **Practice**. Remembered profiles contain only included confirmed facts and necessary source excerpts/provenance; session archives contain exact posed questions/used grounding, typed working drafts, original/confirmed revisions, guidance/help and candidate self-assessments. Session snapshots include used profile excerpts even when remembering is off. No full raw resume/PDF/audio is automatically copied. See the [retention, recovery and deletion guide](docs/PRACTICE_HISTORY.md).
 
@@ -28,7 +46,7 @@ Verification: typechecking, **382 JavaScript/TypeScript tests** and **five nativ
 
 Final reports: `qualification/local/practice-history/2026-12-15T14-57-29-483Z/report.json`; `qualification/local/practice-p1/2026-12-15T14-57-41-480Z/report.json`; `qualification/local/resume-import/2026-12-15T14-57-47-908Z/report.json`; `qualification/local/navigation-2026-12-15T14-58-04-722Z.json`; `qualification/local/native-menu/packaged-2026-12-15T14-58-40-087Z.json`; `qualification/local/compact-window/packaged-2026-12-15T14-58-47-146Z.json`; and `qualification/local/meeting-history/2026-12-15T14-59-24-155Z/report.json`. `qualification/local/practice-history/verification-summary.json` binds source/report/artifact hashes. Earlier passing P2b runs are retained separately; screenshot review led to the corrected narrow history heading and stronger Refresh-in-viewport check. The preexisting `src/speech-benchmark.ts` edit is preserved byte-for-byte. No commit, push, inference call or external review contact was performed.
 
-P3 Practice speech, physical VoiceOver/fresh participant usability, independent content review, full 500-record performance, hostile same-user filesystem races, full-disk/host-power-loss and broader meeting/device distribution qualification remain pending. The owner-deferred human recording/review-recovery study was not restarted.
+At the P2b milestone, P3 Practice speech and physical VoiceOver/fresh participant usability, independent content review, full 500-record performance, hostile same-user filesystem races, full-disk/host-power-loss and broader meeting/device distribution qualification remain pending. The owner-deferred human recording/review-recovery study was not restarted.
 
 ## Earlier local resume import P2a
 
@@ -225,7 +243,7 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Next development slice: P3a explicit Practice microphone answers.** Define the microphone-only lifecycle and permission contract, then add deliberate Record / Finish answer / Stop with local interim/final transcription, bounded finalization and original/corrected wording review. Never start recording when a question appears, open a meeting-output tap in Practice, overlap question playback, or auto-resume after Stop/lock/failure. Preserve session ownership, epoch/attempt/revision invalidation, optional saving disclosure and unfinished-tail attribution. Run permission/device/failure and typed fallback qualification before adding voice playback. Independent content review and fresh usability remain open gates; no automatic grading is authorized.
+**Next development slice: P3b explicit local question playback.** Define and implement an opt-in Play question/Stop playback path using local macOS speech, with visible playback status and strict microphone/playback/meeting ownership. Never speak automatically when a question appears, Record while playback owns audio, record the app’s readout as an answer, or restart after Stop/late preparation. Preserve typed/microphone review and text hints; qualify unavailable voice, navigation, rapid Stop and stale question/attempt callbacks before claiming spoken interviewing. Independent content review and fresh usability remain open gates; no automatic grading is authorized.
 
 **Open meeting task:** visible session-health guidance and explicit recovery after meeting-audio interruptions. Distinguish quiet audio, a stalled stream and an exited selected process; preserve the last card and Stop; require explicit source replacement/restart. Never broaden capture or restart automatically. This remains unimplemented and is not part of the practice study.
 

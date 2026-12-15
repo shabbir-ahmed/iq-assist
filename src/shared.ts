@@ -98,6 +98,7 @@ declare global {
 	interface Window {
 		capture: CaptureAPI;
         practice: import("./practice").PracticeAPI;
+        practiceSpeech: import("./practice-speech-types").PracticeSpeechAPI;
         practiceHistory: import("./practice-records").PracticeHistoryAPI;
         resumeImport: import("./resume-import-types").ResumeImportAPI;
         presentation: WindowAPI;

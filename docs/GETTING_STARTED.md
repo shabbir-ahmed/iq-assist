@@ -1,6 +1,6 @@
 # Getting started on macOS
 
-This guide covers the v0.17.0 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
+This guide covers the v0.18.0 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
 
 ## 1. Prepare a development Mac
 
@@ -68,7 +68,7 @@ For both sides and later review, enable **Include my microphone** and **Save ful
 
 ```sh
 npm run package
-open "dist/v0.17.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.18.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development, not a qualified public installer. Developer ID signing uses the existing `IQA_SIGN_IDENTITY` build option; notarization and clean-machine distribution checks are separate release work. Do not disable Gatekeeper or reset macOS privacy databases to make a local build appear qualified.
@@ -119,4 +119,4 @@ With Interview Question Assistant active, use **View → Compact view (⌘⇧M)*
 
 ## Practice without meeting audio
 
-Choose **Practice interview** in the sidebar. Choose **Choose PDF or TXT…** for a local [import preview](RESUME_IMPORT.md), paste text, or add facts. Explicitly confirm the included profile, then answer a template question in text. Review/correct your wording before confirmation; optional draft guidance and self-assessment follow. Practice uses no microphone, paid provider or grading model. Stop meeting capture/test playback first. Saving starts off. Before Start, optionally choose Remember this profile and/or Save this Practice session; reopen retained records under History → Practice. See [retention and deletion](PRACTICE_HISTORY.md). Unsaved content is lost when the app quits. See the [P1 guide](PRACTICE_P1.md) for the full journey and limits.
+Choose **Practice interview** in the sidebar. Choose **Choose PDF or TXT…** for a local [import preview](RESUME_IMPORT.md), paste text, or add facts. Explicitly confirm the included profile, then answer a template question in text. Review/correct your wording before confirmation; optional draft guidance and self-assessment follow. Optionally [Record an empty answer attempt](PRACTICE_MICROPHONE.md), Finish, review/correct the original recognition and Confirm. Microphone access and prepared English assets are required only for recording; typed entry stays available. Practice uses no paid provider or grading model. Stop meeting capture/test playback first. Saving starts off. Before Start, optionally choose Remember this profile and/or Save this Practice session; reopen retained records under History → Practice. See [retention and deletion](PRACTICE_HISTORY.md). Unsaved content is lost when the app quits. See the [P1 guide](PRACTICE_P1.md) for the full journey and limits.

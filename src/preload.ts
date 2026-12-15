@@ -106,3 +106,8 @@ const practiceHistory: import("./practice-records").PracticeHistoryAPI = {
     subscribe:callback=>{const listener=(_e:unknown,status:import("./practice-records").PracticeStorageStatus)=>callback(status);ipcRenderer.on("practice-history:changed",listener);return ()=>ipcRenderer.removeListener("practice-history:changed",listener);},
 };
 contextBridge.exposeInMainWorld("practiceHistory",practiceHistory);
+
+const practiceSpeech:import("./practice-speech-types").PracticeSpeechAPI={
+ status:()=>ipcRenderer.invoke("practice-speech:status"),record:b=>ipcRenderer.invoke("practice-speech:record",b),finish:b=>ipcRenderer.invoke("practice-speech:finish",b),stop:b=>ipcRenderer.invoke("practice-speech:stop",b),
+ subscribe:callback=>{const listener=(_e:unknown,s:import("./practice-speech-types").PracticeSpeechStatus)=>callback(s);ipcRenderer.on("practice-speech:changed",listener);return ()=>ipcRenderer.removeListener("practice-speech:changed",listener);},
+};contextBridge.exposeInMainWorld("practiceSpeech",practiceSpeech);

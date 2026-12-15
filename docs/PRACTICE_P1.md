@@ -2,7 +2,7 @@
 
 P1 introduced in app 0.15.0 (build 18) · 15 December 2026 · development prototype
 
-Current app 0.17.0 adds [P2a local PDF/TXT import](RESUME_IMPORT.md) and [P2b optional saving/history](PRACTICE_HISTORY.md). This guide documents the original typed P1 slice; the current project status records new qualification separately.
+Current app 0.18.0 includes [P2a local PDF/TXT import](RESUME_IMPORT.md) and [P2b optional saving/history](PRACTICE_HISTORY.md). [P3a explicit microphone answers](PRACTICE_MICROPHONE.md) are also implemented. This guide documents the original typed P1 slice; the current project status records new qualification separately.
 
 Practice provides a complete typed question → answer review → optional guidance → self-assessment flow. It uses deterministic templates, not an AI interviewer or grading model. All content is labeled **author draft; independent review pending**. This implements the P1 slice of the [workflow](PRACTICE_WORKFLOW.md) and [acceptance criteria](PRACTICE_ACCEPTANCE_CRITERIA.md); it does not qualify the full proposed Practice product.
 
@@ -23,7 +23,7 @@ Profile editing is separate from question answering. Apply fact edits before con
 
 ## Retention and scope
 
-Practice state lives in the main process's memory. Navigation and renderer reload preserve accepted commands; a renderer failure stops Practice without automatically resuming it. Full app quit/relaunch loses unsaved P1 Practice data; P2b archives are managed separately under History → Practice. Unsaved assessment/profile form edits are not durable drafts. No Practice session appears in History. The original P1 slice has no file import. P2a now adds a local import preview; P2b now adds separate default-off profile/session saving and read-only Practice history. Microphone, question voice playback and model integration remain later scope.
+Practice state lives in the main process's memory. Navigation and renderer reload preserve accepted commands; a renderer failure stops Practice without automatically resuming it. Full app quit/relaunch loses unsaved P1 Practice data; P2b archives are managed separately under History → Practice. Unsaved assessment/profile form edits are not durable drafts. The original unsaved P1 slice creates no History record. The original P1 slice has no file import. P2a now adds a local import preview; P2b now adds separate default-off profile/session saving and read-only Practice history. P3a now adds explicit microphone answers. Question voice playback and model integration remain later scope.
 
 Meeting capture and active Practice are mutually exclusive at the main-process boundaries, including pending meeting Start validation. Test tone/model preparation also block Practice Start/Resume. While Practice is active, meeting Start, test tone, preparation and meeting Compact are unavailable. Native Stop, lock/sleep and renderer-failure handling invalidate the Practice epoch. No operation auto-resumes or silently changes capture scope.
 

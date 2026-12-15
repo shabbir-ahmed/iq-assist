@@ -1,6 +1,6 @@
 # Practice interview acceptance criteria
 
-Specification v1 · **15 December 2026** · [P1 execution and remaining coverage](PRACTICE_P1.md#acceptance-coverage-and-remaining-gates) are recorded separately. [P2a local import coverage](RESUME_IMPORT.md#executed-coverage-and-limits) is recorded separately. [P2b saving/history coverage](PRACTICE_HISTORY.md) is also recorded separately. P3 scenarios and independent content/usability gates remain pending; this table specifies required outcomes, not blanket passes.
+Specification v1 · **15 December 2026** · [P1 execution and remaining coverage](PRACTICE_P1.md#acceptance-coverage-and-remaining-gates) are recorded separately. [P2a local import coverage](RESUME_IMPORT.md#executed-coverage-and-limits) is recorded separately. [P2b saving/history coverage](PRACTICE_HISTORY.md) is also recorded separately. [P3a microphone coverage](PRACTICE_MICROPHONE.md) is recorded separately; P3b playback and independent content/usability gates remain pending; this table specifies required outcomes, not blanket passes.
 
 This is the testable companion to the [review-controlled workflow](PRACTICE_WORKFLOW.md). It qualifies the declared Practice scope separately from live meetings and the earlier model benchmarks. Passing deterministic checks cannot complete independent content review, human usability or platform qualification. Existing experimental model labels are not product feedback.
 
