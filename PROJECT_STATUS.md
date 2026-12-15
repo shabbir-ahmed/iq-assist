@@ -1,6 +1,6 @@
 # Current project stage
 
-Updated 14 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
+Updated 15 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
 
 ## Current evaluation status
 
@@ -14,7 +14,17 @@ The earlier boundary pilot used app **0.11.0**. Its typechecking, **222 JavaScri
 
 The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
-## Staged practice feedback — current stage
+## Fixed-evidence alternative-model benchmark — current stage
+
+The [paired local comparison benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) is complete. Qwen3 4B Instruct and free local Mistral 7B Instruct v0.3 received identical request/schema hashes for **30 comparisons** using fixed, author/source-checked candidate quotations. Each also ran **12 zero-call controls**. ABBA blocks, two warmups and five repeats per model produced **74 inference calls / 98 observations**. Both complete model digests and all source/protocol/input hashes were frozen; only one model was resident at a time.
+
+Neither configuration qualifies for autonomous grading. Qwen matched **22/30** author labels versus Mistral **21/30**. False corrections were **5/17** versus **6/17** supported claims; both incorrectly approved **1/11** wrong claims. Qwen abstained on **0/2** ambiguity controls and Mistral on **1/2**, with Mistral also abstaining on one known supported claim. Both retained the f08/C2 cancellation false correction and supported f12/C1 and f13/C1. Mistral therefore did not resolve the measured reliability failures. These are inspected regressions/author-designed controls, not independent or end-to-end accuracy evidence.
+
+All **30/30** first-response contracts and **12/12** no-call controls passed per model; paired input identity passed **30/30**. All source spans matched, and both models repeated all five selected outputs canonically. Warmed comparison median/p95 was **0.44/0.54 s** for Qwen and **0.90/1.01 s** for Mistral on this Mac. The model sizes/templates differ, and the small timing sample is not a hardware-normalized or production-latency ranking.
+
+Typechecking and **323 JavaScript/TypeScript tests** passed, including 12 new benchmark tests. App remains **0.14.1 (build 17)**; production/native files, earlier evidence/blind packet and the preexisting `src/speech-benchmark.ts` edit are unchanged. No production engine is selected. Independent technical review and human speech/recovery evaluation remain owner-deferred. The model download completed before inference; the temporary loopback server was stopped afterward. Local evidence: `qualification/local/practice-comparison/paired-v1/` and parent `verification-summary.json`.
+
+## Earlier staged practice feedback
 
 The [separate evidence-selection and per-criterion comparison prototype](docs/PRACTICE_STAGED_FEEDBACK.md) is implemented. Selection sees candidate units and criterion descriptions without reference answers. Each comparison sees one criterion/reference, fixed validated quotations and full candidate context. Either stage can explicitly abstain, yielding needs_verification / needs_review; uncertain, unaddressed and invalid results are never counted as recovered correct judgments. The exact whole-unit/source-offset checks and zero-call input guards are preserved.
 
@@ -171,7 +181,7 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Diagnose remaining semantic comparison and abstention failures before choosing a production model.** Keep the separated stage contracts, exact quotations, zero-call preconditions and all recorded failures. The current local model still falsely corrects valid wording, approves a wrong ordering claim, credits unaddressed parts and fails both ambiguity controls. Compare alternative local semantic judgment or a reviewer-controlled approach using explicit decision/abstention coverage, without treating a withheld or missing result as correctness. Existing cases are regressions; fresh frozen independently reviewed cases are required before post-tuning quality claims. Independent review and the human speech/recovery study remain owner-deferred. See [staged feedback findings](docs/PRACTICE_STAGED_FEEDBACK.md#remaining-work).
+**Define a review-controlled, source-guided practice feedback contract before a Practice UI or production grader is selected.** Exact candidate wording and technical sources can support review, but neither tested model's correctness verdict should be presented as verified accuracy. Specify candidate confirmation/clarification, clearly labeled suggestions, retention and the handoff to independent review. Keep automatic grading unqualified and distinguish any future question-generation evaluation from this comparison-only benchmark. If another model is investigated, preserve the fixed contract/failures and obtain fresh frozen independently reviewed cases before post-tuning quality or production-engine claims. See [paired benchmark findings](docs/PRACTICE_COMPARISON_BENCHMARK.md#next-decision).
 
 **Open meeting task:** visible session-health guidance and explicit recovery after meeting-audio interruptions. Distinguish quiet audio, a stalled stream and an exited selected process; preserve the last card and Stop; require explicit source replacement/restart. Never broaden capture or restart automatically. This remains unimplemented and is not part of the practice study.
 
