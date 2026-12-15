@@ -16,6 +16,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 
 ## What works today
 
+- [Text-only Practice interviews](docs/PRACTICE_P1.md): confirm pasted/manual profile facts, answer grounded template questions, review exact wording, reveal optional guidance, and record your own assessment. Practice data stays in memory.
 - Optional [both-side transcripts and local meeting history](docs/MEETING_HISTORY.md): enable your microphone and local saving before Start, then reopen timestamped transcripts in **History**.
 
 - Explicit **Start listening** and **Stop listening**, with macOS audio-permission handling.
@@ -29,11 +30,13 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.14.1 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.15.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
-**Practice interview research:** the [local-model feasibility study](docs/LOCAL_MODEL_FEASIBILITY.md), [quotation-grounded prototype](docs/PRACTICE_FEEDBACK.md) and [separate evidence/comparison stages](docs/PRACTICE_STAGED_FEEDBACK.md) are recorded. Exact-source guards are implemented, but semantic grading and model abstention remain unqualified. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. Resume-based practice, spoken interviewing and answer coaching are not shipped features.
+**Practice interview research:** [feasibility](docs/LOCAL_MODEL_FEASIBILITY.md), [quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md), [separate evidence/comparison stages](docs/PRACTICE_STAGED_FEEDBACK.md) and a [fixed-evidence Qwen/Mistral benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) are recorded. Neither tested comparison model qualifies for autonomous grading. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. The new P1 flow uses confirmed profile facts and draft templates; spoken interviewing, automatic grading and generated coaching remain unimplemented.
+
+The [review-controlled Practice workflow](docs/PRACTICE_WORKFLOW.md) and [acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) define the broader product. [P1 is implemented](docs/PRACTICE_P1.md); file import/persistent Practice history (P2), speech (P3), independent content review and fresh usability checks remain pending.
 
 ## Requirements and installation
 
@@ -122,6 +125,10 @@ The [benchmark guide](docs/REALISTIC_SPEECH_BENCHMARK.md) explains the annotated
 | [End-to-end test plan](docs/END_TO_END_TEST_PLAN.md) | Test matrix, measurement contracts and release gates |
 | [Human speech benchmark](docs/REALISTIC_SPEECH_BENCHMARK.md) | Reproducible evaluation procedure |
 | [Practice feedback criteria](docs/PRACTICE_EVALUATION_CRITERIA.md) | Correctness, coverage, evidence, uncertainty and feasibility gates |
+| [Text-only Practice guide](docs/PRACTICE_P1.md) | P1 usage, bounds, memory-only behavior and reproducible qualification |
+| [Practice workflow](docs/PRACTICE_WORKFLOW.md) | Resume confirmation, grounded questions, answer review, hints and self-assessment |
+| [Practice acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) | Proposed functional, data, media, accessibility and content-review gates |
+| [Local comparison-model benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) | Fixed-evidence Qwen/Mistral results, uncertainty and reproduction |
 | [Staged practice feedback](docs/PRACTICE_STAGED_FEEDBACK.md) | Separate selection/comparison, abstention and false-correction regressions |
 | [Quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md) | Experimental pipeline, provisional results and reproduction |
 | [Independent technical review](docs/PRACTICE_FEEDBACK_REVIEW.md) | Blind packet instructions, annotation and adjudication |

@@ -2,6 +2,8 @@
 
 Version 0.11.0 · 7 December 2026 · Proposed
 
+**Planned Practice delivery:** [Practice slices P1–P3 and pilot gates](PRACTICE_WORKFLOW.md#11-delivery-sequence) add a text-first, review-controlled workflow with optional later import/history and speech. This is a design proposal, not another completed meeting milestone or an autonomous-grading approval.
+
 The 0.6.0 recognition configuration and review UI are evaluated separately in [fidelity evidence](FIDELITY_EVALUATION.md). The small synthetic corpus improved but still fails 11 of 50 strict critical checks. This does not close the full fidelity, latency, accessibility, client/device, or release gates.
 
 The 0.7.0 [human speech benchmark](REALISTIC_SPEECH_BENCHMARK.md) implements the next evaluation step: a licensed AMI pilot, strict fidelity scoring and calibrated local streaming latency with missing results retained. It provides measurement infrastructure rather than a release-quality claim.

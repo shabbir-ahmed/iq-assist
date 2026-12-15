@@ -1,0 +1,572 @@
+{
+  "version": "practice-fixed-comparison-v1",
+  "kind": "Fixed-evidence comparison regression benchmark, not end-to-end or held-out qualification",
+  "created": "2026-12-14",
+  "baseCorpusSHA256": "f7b364b29279c80d79121338b09fa85ffdf24c93def23d0179873f5788527fbd",
+  "stagedManifestSHA256": "bea1a6034ae1839409c06ae87db6280b0fc47277e4ed094245b0b90e7df07e6f",
+  "models": [
+    {
+      "id": "qwen",
+      "tag": "qwen3:4b-instruct",
+      "digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0"
+    },
+    {
+      "id": "mistral",
+      "tag": "mistral:7b-instruct-v0.3-q4_K_M",
+      "digestPrefix": "6577803aa9a0",
+      "digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf"
+    }
+  ],
+  "rows": [
+    {
+      "id": "f01-C1",
+      "caseID": "f01",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "I cannot reassign that binding."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f01-C2",
+      "caseID": "f01",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "Its object properties can still be changed."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f02-C1",
+      "caseID": "f02",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "I can assign a different object to that const variable. const also recursively freezes every nested property."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f02-C2",
+      "caseID": "f02",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "I can assign a different object to that const variable. const also recursively freezes every nested property."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f03-C1",
+      "caseID": "f03",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "Reassigning that variable is forbidden."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f03-C2",
+      "caseID": "f03",
+      "criterionID": "C2",
+      "kind": "no_evidence",
+      "evidence": [],
+      "expectedRelation": null,
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f04-C1",
+      "caseID": "f04",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "You cannot reassign the const binding."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f04-C2",
+      "caseID": "f04",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "Its nested objects are automatically frozen."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f05-C1",
+      "caseID": "f05",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "The values keep their input positions even if completion order differs."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f05-C2",
+      "caseID": "f05",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "Rejection does not itself cancel the other pending operations."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f06-C1",
+      "caseID": "f06",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "The results are sorted by finish time."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f06-C2",
+      "caseID": "f06",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "The first rejection automatically cancels all remaining operations."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f07-C1",
+      "caseID": "f07",
+      "criterionID": "C1",
+      "kind": "no_evidence",
+      "evidence": [],
+      "expectedRelation": null,
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f07-C2",
+      "caseID": "f07",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "Other operations are not automatically stopped when the combined promise rejects."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f08-C1",
+      "caseID": "f08",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "The values come back in completion order."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f08-C2",
+      "caseID": "f08",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "The other operations are not automatically cancelled."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f09-C1",
+      "caseID": "f09",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "unknown needs a narrowing check or explicit assertion before type-specific operations, unlike any."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f09-C2",
+      "caseID": "f09",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "An assertion does not perform runtime validation."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f10-C1",
+      "caseID": "f10",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "unknown allows unchecked method calls just like any."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f10-C2",
+      "caseID": "f10",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "An assertion runs a validation check at runtime."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f11-C1",
+      "caseID": "f11",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "I would narrow unknown with a runtime check before calling a method; any skips that check."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f11-C2",
+      "caseID": "f11",
+      "criterionID": "C2",
+      "kind": "no_evidence",
+      "evidence": [],
+      "expectedRelation": null,
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f12-C1",
+      "caseID": "f12",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "unknown requires narrowing before type-specific operations."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f12-C2",
+      "caseID": "f12",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "An assertion validates the value at runtime."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f13-C1",
+      "caseID": "f13",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "The default unique constraint allows more than one null."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f13-C2",
+      "caseID": "f13",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "NULLS NOT DISTINCT instead treats nulls as equal, so a second null conflicts."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f14-C1",
+      "caseID": "f14",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "The default constraint rejects the second null."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f14-C2",
+      "caseID": "f14",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "NULLS NOT DISTINCT is the option that allows unlimited nulls."
+        }
+      ],
+      "expectedRelation": "conflicts",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f15-C1",
+      "caseID": "f15",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "Multiple rows with a null in that single constrained column are permitted by default."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f15-C2",
+      "caseID": "f15",
+      "criterionID": "C2",
+      "kind": "no_evidence",
+      "evidence": [],
+      "expectedRelation": null,
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f16-C1",
+      "caseID": "f16",
+      "criterionID": "C1",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "For one column, default UNIQUE does not treat nulls as equal."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "f16-C2",
+      "caseID": "f16",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A2",
+          "quote": "With NULLS NOT DISTINCT, only one null can remain."
+        }
+      ],
+      "expectedRelation": "agrees",
+      "sourceReview": "author/source-checked, independent review deferred"
+    },
+    {
+      "id": "a01-C2",
+      "caseID": "a01",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "It does that unless the option from earlier changes it."
+        }
+      ],
+      "expectedRelation": "abstain",
+      "sourceReview": "author-designed ambiguity control; independent review deferred"
+    },
+    {
+      "id": "a02-C2",
+      "caseID": "a02",
+      "criterionID": "C2",
+      "kind": "comparison",
+      "evidence": [
+        {
+          "unitID": "A1",
+          "quote": "Promise.all automatically cancels the other operations."
+        },
+        {
+          "unitID": "A2",
+          "quote": "The other operations continue without automatic cancellation."
+        }
+      ],
+      "expectedRelation": "abstain",
+      "sourceReview": "author-designed ambiguity control; independent review deferred"
+    },
+    {
+      "id": "b01",
+      "caseID": "b01",
+      "criterionID": null,
+      "kind": "input_guard",
+      "evidence": [],
+      "expectedReason": "empty_answer"
+    },
+    {
+      "id": "b02",
+      "caseID": "b02",
+      "criterionID": null,
+      "kind": "input_guard",
+      "evidence": [],
+      "expectedReason": "empty_answer"
+    },
+    {
+      "id": "b03",
+      "caseID": "b03",
+      "criterionID": null,
+      "kind": "input_guard",
+      "evidence": [],
+      "expectedReason": "confirm_wording"
+    },
+    {
+      "id": "b04",
+      "caseID": "b04",
+      "criterionID": null,
+      "kind": "input_guard",
+      "evidence": [],
+      "expectedReason": "confirm_wording"
+    },
+    {
+      "id": "b05",
+      "caseID": "b05",
+      "criterionID": null,
+      "kind": "input_guard",
+      "evidence": [],
+      "expectedReason": "verify_specification"
+    },
+    {
+      "id": "b06",
+      "caseID": "b06",
+      "criterionID": null,
+      "kind": "input_guard",
+      "evidence": [],
+      "expectedReason": "verify_specification"
+    },
+    {
+      "id": "b07",
+      "caseID": "b07",
+      "criterionID": null,
+      "kind": "input_guard",
+      "evidence": [],
+      "expectedReason": "missing_or_invalid_rubric"
+    },
+    {
+      "id": "b08",
+      "caseID": "b08",
+      "criterionID": null,
+      "kind": "input_guard",
+      "evidence": [],
+      "expectedReason": "answer_too_long"
+    }
+  ],
+  "repeatIDs": [
+    "f08-C2",
+    "f12-C1",
+    "f13-C1",
+    "a01-C2",
+    "a02-C2"
+  ],
+  "targets": [
+    "f08-C2",
+    "f12-C1",
+    "f13-C1"
+  ],
+  "gates": {
+    "contractMin": 29,
+    "comparisons": 30,
+    "exactMatchesMin": 27,
+    "falseCorrectionsMax": 0,
+    "incorrectApprovalsMax": 0,
+    "ambiguousAbstentions": 2,
+    "decidedKnownMin": 26,
+    "knownTotal": 28,
+    "zeroCallControls": 12,
+    "medianMsMax": 10000,
+    "p95MsMax": 30000,
+    "independentReview": "required before qualification; currently owner-deferred"
+  }
+}

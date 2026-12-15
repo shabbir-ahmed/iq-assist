@@ -71,3 +71,15 @@ const meetings: import("./meeting-history").MeetingHistoryAPI = {
     },
 };
 contextBridge.exposeInMainWorld("meetings", meetings);
+
+const practice: import("./practice").PracticeAPI = {
+    getState: () => ipcRenderer.invoke("practice:state"),
+    act: command => ipcRenderer.invoke("practice:action", command),
+    openReference: id => ipcRenderer.invoke("practice:reference", id),
+    subscribe: callback => {
+        const listener = (_event: unknown, state: import("./practice").PracticeState) => callback(state);
+        ipcRenderer.on("practice:changed", listener);
+        return () => ipcRenderer.removeListener("practice:changed", listener);
+    },
+};
+contextBridge.exposeInMainWorld("practice", practice);

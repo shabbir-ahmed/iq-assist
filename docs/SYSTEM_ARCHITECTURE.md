@@ -2,6 +2,8 @@
 
 Version 0.6.0 · 6 December 2026 · Implemented local transcription and question-turn cards
 
+**Planned Practice architecture:** see the [Practice workflow and component contract](PRACTICE_WORKFLOW.md#10-planned-component-boundaries-and-records). Its proposed controller, confirmed-profile/question bank, microphone-only ownership and typed archives are separate from the implemented live-meeting pipeline below. No generative grader is selected or integrated.
+
 ## 1. Design baseline
 
 The user requires a solution without a paid API or credit card. Capture and English speech recognition run on the Mac. Electron, React, and TypeScript provide the interface and controller; Swift/C handle capture and Apple SpeechAnalyzer/SpeechTranscriber.

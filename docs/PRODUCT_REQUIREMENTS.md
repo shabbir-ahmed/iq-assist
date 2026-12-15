@@ -2,6 +2,8 @@
 
 Version 0.4 · 6 December 2026 · Proposed
 
+**Planned Practice mode:** the separate [review-controlled workflow](PRACTICE_WORKFLOW.md) and [Practice acceptance criteria](PRACTICE_ACCEPTANCE_CRITERIA.md) define resume confirmation, answer review, source guidance and candidate self-assessment. They are not implemented or qualified. This document remains the live-meeting requirements baseline; Practice help does not enable automatic live-interview answers or grading.
+
 The 0.6.0 recognition configuration and review UI are evaluated separately in [fidelity evidence](FIDELITY_EVALUATION.md). The small synthetic corpus improved but still fails 11 of 50 strict critical checks. This does not close the full fidelity, latency, accessibility, client/device, or release gates.
 
 ## Implementation scope at 0.6.0

@@ -97,6 +97,7 @@ export interface CaptureAPI {
 declare global {
 	interface Window {
 		capture: CaptureAPI;
+        practice: import("./practice").PracticeAPI;
         presentation: WindowAPI;
         meetings: import("./meeting-history").MeetingHistoryAPI;
 	}

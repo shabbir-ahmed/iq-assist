@@ -1,6 +1,6 @@
 # Native menus and keyboard shortcuts
 
-App v0.13.0 · 13 December 2026 · macOS development prototype
+App v0.15.0 · 15 December 2026 · macOS development prototype
 
 ## Commands
 
@@ -8,13 +8,13 @@ App v0.13.0 · 13 December 2026 · macOS development prototype
 |---|---|---|
 | View | Compact view | **⌘⇧M** |
 | View | Return to full app | **⌘⇧F** |
-| Session | Stop listening | **⌘⇧S** |
+| Session | Stop session | **⌘⇧S** |
 
 These are app-local shortcuts: Interview Question Assistant must be the active app. No global shortcut is registered. Standard macOS app, File/Close, Edit, zoom/full-screen and Window commands remain available. The menu does not offer Start; choose audio and explicitly start listening in the full app.
 
 The current view is checked in the View menu. Its own command is disabled, and the other view is available. Buttons, native close and menu commands all update the same window state. Returning to full view clears the compact pin as before. View changes are disabled while the audio-process picker is open and while the app is in macOS full screen; close the picker or leave full screen before switching.
 
-Stop is enabled during source validation, native startup, waiting for audio and active listening. It disables once teardown begins or listening is off. A speech-model asset download is not an active capture session. Stop operates on the same session from either view and preserves existing cards. No command changes capture scope, repairs recognized wording or starts another session.
+Stop is enabled during source validation, native startup, waiting for audio, active listening or active text-only Practice. It disables once teardown begins or both modes are stopped. A speech-model asset download is not an active capture session. Stop operates on the same session from either view and preserves existing cards. No command changes capture scope, repairs recognized wording or starts another session.
 
 ## Cancellation and state synchronization
 
@@ -67,3 +67,7 @@ npm run test:native
 For a direct macOS check, open the v0.13 packaged app, start selected generated audio, use each shortcut with the app active, inspect the native View/Session menus, and verify Stop leaves the existing card readable with listening off. App-local shortcuts intentionally do not act while the meeting app has focus. This prototype is ad-hoc signed; broader client/display/Spaces and distribution qualification remain open.
 
 Implementation follows Electron's [native application-menu API](https://www.electronjs.org/docs/latest/api/menu) and [local accelerator behavior](https://www.electronjs.org/docs/latest/tutorial/keyboard-shortcuts#local-shortcuts).
+
+## Practice in v0.15.0
+
+**Session → Stop session (⌘⇧S)** also pauses active text-only Practice and invalidates queued Practice commands. Accepted text stays in memory and Resume requires an explicit action. Compact is disabled during active Practice because it presents meeting cards. The toolbar displays Stop Practice while that mode owns the session; it displays Stop listening for meeting capture. See the [Practice guide](PRACTICE_P1.md). Earlier v0.13 qualification below remains historical; current regression evidence is in project status.
