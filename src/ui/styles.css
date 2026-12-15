@@ -586,3 +586,21 @@ mark {
 .resume-import { margin: 20px 0; border: 1px solid #c7d8d2; border-radius: 10px; padding: 16px; background: #f8fbf9; }
 .resume-preview { margin-top: 20px; border-top: 1px solid #dce3e5; padding-top: 12px; }
 .resume-preview textarea { background: #fff; }
+
+.practice-saving { border: 1px solid #ccdcd5; border-radius: 10px; padding: 16px; margin: 18px 0; background: #f6faf7; }
+.practice-records { list-style: none; padding: 0; }
+.practice-records li { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px 0; border-bottom: 1px solid #dce3e5; }
+.practice-records li button { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.history-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+.history-tabs [aria-pressed="true"] { color: #155b48; background: #e0eee6; border-color: #8cbaaa; }
+
+.session-bar [data-testid="practice-storage-error"] { max-height: 3.2em; overflow-y: auto; }
+
+.practice .section-heading { flex-wrap: wrap; align-items: flex-start; }
+@media (max-width:600px) {
+ .history-reading .source-summary, .history-reading .signal-line { display:none; }
+}
+
+.practice-microphone { margin: 20px 0; padding: 16px; border: 1px solid #b6d2c4; border-radius: 10px; background: #f4faf7; }
+.practice-speech-original { padding: 12px; background:#f5f7f6; border:1px solid #d4dfd9; border-radius:8px; margin:12px 0; }
+.practice-profile-fields { margin:0!important; padding:0!important; border:0!important; }

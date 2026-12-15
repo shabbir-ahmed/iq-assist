@@ -80,8 +80,10 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
     var isRunning: Bool { active }
     private let mode: String
     private let source: String
+    private let practice: Bool
+    private var finishing = false
     var timelineOffsetMs: Double = 0
-    init(mode: String, source: String = "meeting") { self.mode = mode; self.source = source }
+    init(mode: String, source: String = "meeting", practice: Bool = false) { self.mode = mode; self.source = source; self.practice = practice }
     private func report(_ payload: [String: Any]) {
         var event = payload
         if source == "microphone" { event["source"] = source }
@@ -132,11 +134,15 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
                     let start = CMTimeGetSeconds(result.range.start) * 1000
                     let end = CMTimeGetSeconds(CMTimeRangeGetEnd(result.range)) * 1000
                     let text = String(result.text.characters)
-                    guard start.isFinite, end.isFinite, end > start, text.utf16.count <= 16384 else { continue }
+                    guard start.isFinite, end.isFinite, end > start else { continue }
+                    if text.utf16.count > 16384 {
+                        if self.practice { self.fail("A recognized phrase exceeded the input limit. Available wording is incomplete; use typed entry.") }
+                        continue
+                    }
                     report(["type": "transcript", "startMs": max(0, start + self.timelineOffsetMs), "endMs": end + self.timelineOffsetMs, "text": text, "final": result.isFinal,
                           "recognition": recognitionMetadata(text: result.text, alternatives: result.alternatives)])
                 }
-                if let self, self.active { self.fail("On-device recognition ended. Stop and Start again to resume.") }
+                if let self, self.active, !self.finishing { self.fail("On-device recognition ended. Stop and Start again to resume.") }
             } catch {
                 if let self, self.active { self.fail("On-device recognition failed. Stop and Start again to retry.") }
             }
@@ -188,6 +194,19 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
         stop()
         report(["type": "transcription_status", "status": "error", "message": message])
     }
+    // Practice-only graceful finalization; ordinary meeting Stop keeps cancelling.
+    func finish() async -> Bool {
+        guard active, let analyzer else { return false }
+        finishing = true
+        continuation?.finish(); continuation = nil
+        do {
+            try await analyzer.finalizeAndFinishThroughEndOfInput()
+            await resultsTask?.value
+            guard active else { return false }
+            active = false; resultsTask = nil; self.analyzer = nil; converter = nil
+            return true
+        } catch { stop(); return false }
+    }
     func stop() {
         active = false
         continuation?.finish(); continuation = nil
@@ -218,7 +237,7 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
     private var previousCallbacks: UInt64 = 0
     private var stagnantTicks = 0
 
-    func prepare(mode: String) async throws {
+    func prepare(mode: String, practice: Bool = false) async throws {
         emit(["type": "transcription_status", "source": "microphone", "status": "preparing",
               "message": "Allow microphone access to transcribe your answers on this Mac."])
         let allowed: Bool
@@ -244,7 +263,7 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
         guard iq_meter_configure_stream(meter, UInt32(format.sampleRate)) else {
             throw AudioFailure(stage: "microphone_ring", status: -1)
         }
-        let recognizer = LocalSpeech(mode: mode, source: "microphone")
+        let recognizer = LocalSpeech(mode: mode, source: "microphone", practice: practice)
         speech = recognizer
         try await recognizer.prepare(sampleRate: format.sampleRate)
         guard active else { return }
@@ -275,6 +294,20 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
         emit(["type": "microphone_meter", "peak": snapshot.peak, "rms": snapshot.rms])
         return stagnantTicks < 30
     }
+    // Disable/remove input before awaiting recognition. At most two seconds of
+    // ring audio can remain; bounded feeds drain it without any disk IO.
+    func finish() async -> Bool {
+        guard active else { return false }
+        active = false
+        if let meter { iq_meter_disable(meter) }
+        engine?.stop()
+        if tapInstalled { engine?.inputNode.removeTap(onBus: 0); tapInstalled = false }
+        engine = nil
+        if let meter { for _ in 0..<10 { speech?.feed(meter: meter) }; iq_meter_destroy(meter) }
+        meter = nil
+        let recognizer = speech; speech = nil
+        return await recognizer?.finish() ?? false
+    }
     func stop() {
         guard active else { return }
         active = false
@@ -284,6 +317,54 @@ func recognitionMetadata(text: AttributedString, alternatives: [AttributedString
         engine = nil
         speech?.stop(); speech = nil
         if let meter { iq_meter_destroy(meter) }; meter = nil
+    }
+}
+
+// This command owns only a default-input AVAudioEngine. It never constructs
+// Capture, CATapDescription, an aggregate output device, or a playback stream.
+@available(macOS 26.0, *)
+@MainActor final class PracticeMicrophoneRunner {
+    let microphone = LocalMicrophone()
+    var signals: [DispatchSourceSignal] = []
+    private var timer: DispatchSourceTimer?
+    private var finished = false
+    private var finalizing = false
+    private var startTime: UInt64 = 0
+    func start() async {
+        do {
+            try await microphone.prepare(mode: "accurate", practice: true)
+            guard !finished else { return }
+            startTime = DispatchTime.now().uptimeNanoseconds
+            try microphone.start(sessionStart: startTime)
+            emit(["type":"practice_recording", "source":"microphone"])
+            let timer = DispatchSource.makeTimerSource(queue: .main)
+            timer.schedule(deadline: .now(), repeating: .milliseconds(100))
+            timer.setEventHandler { [weak self] in
+                guard let self, !self.finished, !self.finalizing else { return }
+                if DispatchTime.now().uptimeNanoseconds - self.startTime >= 300_000_000_000 {
+                    self.stop(reason: "recording_limit"); return
+                }
+                if !self.microphone.poll() { self.stop(reason:"microphone_unavailable") }
+            }
+            self.timer = timer; timer.resume()
+        } catch { errorEvent(error); stop(reason:"start_failed") }
+    }
+    func finish() {
+        guard !finished, !finalizing, startTime > 0 else { return }
+        finalizing = true; timer?.cancel(); timer = nil
+        Task { @MainActor in
+            let complete = await microphone.finish()
+            guard !finished else { return }
+            finished = true
+            emit(["type":"practice_finished", "source":"microphone", "complete":complete])
+            exit(0)
+        }
+    }
+    func stop(reason:String) {
+        guard !finished else { return }; finished = true
+        timer?.cancel(); timer = nil; microphone.stop()
+        emit(["type":"practice_stopped", "source":"microphone", "reason":reason])
+        exit(0)
     }
 }
 
@@ -670,6 +751,29 @@ if #available(macOS 14.2, *) {
             try playFixture(path: args[index + 1], benchmark: true)
         } else if let index = args.firstIndex(of: "--play-fixture"), args.indices.contains(index + 1) {
             try playFixture(path: args[index + 1])
+        } else if args.contains("--practice-microphone") {
+            // No microphone or permission request before the parent Record handshake.
+            guard readLine() == "record" else { throw AudioFailure(stage:"invalid_practice_command", status:-1) }
+            if #available(macOS 26.0, *) {
+                Task { @MainActor in
+                    let runner = PracticeMicrophoneRunner()
+                    DispatchQueue.global(qos:.userInitiated).async {
+                        while let input = readLine() {
+                            if input == "finish" { DispatchQueue.main.async { runner.finish() } }
+                            else if input == "stop" { DispatchQueue.main.async { runner.stop(reason:"user_stop") }; return }
+                        }
+                        DispatchQueue.main.async { runner.stop(reason:"parent_closed") }
+                    }
+                    signal(SIGTERM,SIG_IGN); signal(SIGINT,SIG_IGN)
+                    let term = DispatchSource.makeSignalSource(signal:SIGTERM,queue:.main)
+                    term.setEventHandler { runner.stop(reason:"terminated") }; term.resume()
+                    let interrupt = DispatchSource.makeSignalSource(signal:SIGINT,queue:.main)
+                    interrupt.setEventHandler { runner.stop(reason:"interrupted") }; interrupt.resume()
+                    runner.signals = [term,interrupt]
+                    await runner.start()
+                }
+                RunLoop.main.run()
+            } else { throw AudioFailure(stage:"speech_unavailable",status:-1) }
         } else if args.contains("--capture") {
             guard let line = readLine(), line.utf8.count <= 8192,
                   let data = line.data(using: .utf8),

@@ -1,5 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { currentPractice, type PracticeState, type PracticeCommand, type PracticeFact, type PracticeAssessment, type PracticeSpan } from "../practice";
+import { PracticeMicrophone } from "./PracticeMicrophone";
+import { practiceTakeBusy } from "../practice-speech-types";
+import { PracticeSummary } from "./PracticeSummary";
+import { PracticeSavingControls } from "./PracticeLibrary";
 import { ResumeImportView, ResumeOriginLabel } from "./ResumeImport";
 import type { ResumeImportState } from "../resume-import-types";
 import type { FactKind } from "../practice-bank";
@@ -51,14 +55,15 @@ function Assessment({ answer, parts, act, busy }: { answer: NonNullable<ReturnTy
         <button type="submit" className="primary" data-testid="practice-save-assessment" disabled={busy}>Save self-assessment</button>
     </form>;
 }
-export function PracticeView({ state, update, error, setError, meetingActive, blocked, visible, importState, importError, importBlocked }: { state?:PracticeState; update:(s:PracticeState)=>void; error:string; setError:(s:string)=>void; meetingActive:boolean; blocked:boolean; visible:boolean; importState?:ResumeImportState; importError:string; importBlocked:boolean }) {
+export function PracticeView({ state, update, error, setError, meetingActive, blocked, visible, importState, importError, importBlocked, speechReady, microphonePermission }: { state?:PracticeState; update:(s:PracticeState)=>void; error:string; setError:(s:string)=>void; meetingActive:boolean; blocked:boolean; visible:boolean; importState?:ResumeImportState; importError:string; importBlocked:boolean; speechReady:boolean; microphonePermission?:number }) {
     const [dirtyFacts,setDirtyFacts] = useState<string[]>([]);
     const dirty = (id:string,value:boolean) => setDirtyFacts(old=>value ? [...new Set([...old,id])] : old.filter(v=>v!==id));
     const [busy,setBusy] = useState(false), [source,setSource] = useState<PracticeSpan & {resumeRevision:number}>(), [replace,setReplace] = useState(false), [hiddenHelp,setHiddenHelp] = useState<number[]>([]);
     const resume = useRef<HTMLTextAreaElement>(null), factText = useRef<HTMLTextAreaElement>(null), answerInput = useRef<HTMLTextAreaElement>(null), sequence = useRef(0);
     const current = state ? currentPractice(state) : { session:undefined, attempt:undefined, question:undefined, answer:undefined }, {session,attempt,question,answer} = current;
     const active = session?.phase === "active";
-    useEffect(() => { if (!state?.profile.facts.length) setDirtyFacts([]); }, [state?.profile.facts.length]);
+    const recording=practiceTakeBusy(attempt?.speech);
+    useEffect(() => { setDirtyFacts(old=>old.filter(id=>state?.profile.facts.some(f=>f.id===id))); }, [state?.profile.facts.map(f=>f.id).join(",")]);
     useEffect(() => { setSource(undefined); setReplace(false); }, [state?.profile.resumeRevision]);
     useEffect(() => { sequence.current = attempt?.draftSequence ?? 0; setHiddenHelp([]); }, [attempt?.id,answer?.id,state?.epoch]);
     useEffect(() => { if(visible && question) document.getElementById("practice-turn-heading")?.focus({preventScroll:true}); },[visible,question?.id,attempt?.stage,session?.phase]);
@@ -75,15 +80,18 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
     };
     return <div className="practice" data-testid="practice-view">
         <section className="panel">
-            <h2>Text-only Practice · draft content</h2>
-            <p>No recording, AI grading or automatic answer correction. Questions and optional guidance come from a fixed local bank. Independent technical review is pending.</p>
-            <p className="hint">Profile and answers stay in memory until cleared or the app quits. They are not saved to History. Navigation and renderer reload keep accepted text in this app session; a full app quit loses it.</p>
+            <h2>Practice · reviewed answers · draft content</h2>
+            <p>Typed entry or explicit microphone Record, followed by your review. No AI grading or automatic answer correction. Questions and optional guidance come from a fixed local bank. Independent technical review is pending.</p>
+            <p className="hint">Saving is optional and off at launch. Unsaved profile/answers stay in memory until cleared or the app quits. Clear removes the current draft; saved Practice records are managed separately in History.</p>
+            <PracticeSavingControls state={state} act={act} busy={busy || blocked || !!dirtyFacts.length}/>
             {meetingActive && <p role="status">Meeting capture owns the session. Stop listening above before starting Practice.</p>}
             {blocked && !meetingActive && !active && <p role="status">Stop test playback or wait for the current setup operation before starting Practice.</p>}
             {error && <p role="alert" className="error" data-testid="practice-error">{error}</p>}
         </section>
         <details className="panel" open={!session} data-testid="practice-profile">
             <summary>1. Confirm your profile · revision {state.profile.revision}</summary>
+            {state.profile.loadedProfileID && <p className="hint" data-testid="loaded-practice-profile">Loaded remembered facts as drafts. Review and confirm them again. Only the saved source excerpts are available; the full resume was not stored.</p>}
+            <fieldset className="practice-profile-fields" disabled={recording}>
             <p>Select only facts you want used for questions. Contact details are not selected automatically. Resume and answer text are treated as data.</p>
             <ResumeImportView state={importState} profile={state} blocked={active || meetingActive || importBlocked} error={importError}/>
             {state.profile.origin && <p className="hint" data-testid="resume-applied-origin">Applied source: <ResumeOriginLabel origin={state.profile.origin}/> · select exact excerpts below. Applying edited text changes provenance to pasted/edited text.</p>}
@@ -108,6 +116,7 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
             {state.profile.facts.map(f => <FactEditor key={f.id+":"+f.revision+":"+f.confirmed} fact={f} act={act} busy={busy} dirty={dirty} />)}
             <p className="hint">{dirtyFacts.length ? "There are unapplied fact edits. " : ""}Apply fact edits before confirming. Editing unconfirms that fact; already posed questions keep their previous wording and grounding.</p>
             <button type="button" className="primary" disabled={busy || !!dirtyFacts.length || !state.profile.facts.some(f=>f.included)} onClick={()=>void act({type:"profile-confirm"})} data-testid="practice-confirm-profile">Confirm included facts</button>
+            </fieldset>
         </details>
         {!session && <section className="panel"><h2>2. Choose your practice context</h2><p>Profile questions support projects, roles, and a skill whose confirmed wording is “JavaScript”. Other skills need a future bank expansion. General JavaScript is an explicit topic choice and makes no resume claim.</p><div className="controls"><button type="button" className="primary" disabled={busy || !!dirtyFacts.length || meetingActive || blocked} onClick={()=>void act({type:"start",topic:"profile"})} data-testid="practice-start-profile">Start with confirmed profile</button><button type="button" disabled={busy || meetingActive || blocked} onClick={()=>void act({type:"start",topic:"general-js"})} data-testid="practice-start-general">Start general JavaScript</button></div></section>}
         {session && <section className="panel" data-testid="practice-turn">
@@ -118,8 +127,9 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
                 <details><summary>Why this question?</summary><p>Template {question.templateID} · {question.bankVersion} · profile revision {question.profileRevision}</p>{question.grounding.length ? question.grounding.map(f=><blockquote key={f.id}>Confirmed by you: {f.text}<br/><small>{f.source ? `Selected source excerpt: ${f.source.quote}` : "Candidate-added fact"}{f.source?.origin && <> · <ResumeOriginLabel origin={f.source.origin}/></>} · fact revision {f.revision}</small></blockquote>) : <p>You explicitly chose general JavaScript. This question is not grounded in your resume.</p>}</details>
                 {active && attempt && <>
                     <p className="hint">Attempt {session.attempts.length} · {attempt.repeatAfterGuidance ? "Repeat after guidance" : attempt.help.length ? "Assisted attempt" : "No help revealed in this attempt"}</p>
-                    {(attempt.stage === "answer" || attempt.stage === "review") && <form key={attempt.id+":"+attempt.stage+":"+(answer?.id??0)+":"+state.epoch} onSubmit={e=>{e.preventDefault();void act({type:attempt.stage === "answer" ? "review" : "confirm",text:answerInput.current!.value});}}>
-                        {attempt.stage === "review" && <><h3>Review the wording</h3><p>Check negation, numbers and technical terms. Confirm only wording you intend to use.</p><details><summary>Original typed answer (unchanged)</summary><p className="practice-wording" data-testid="practice-original">{attempt.original}</p></details>{answer && <p className="hint">Editing revision {answer.id}. Confirming creates a new revision with Not reviewed self-assessments; earlier ratings stay in the summary.</p>}</>}
+                    <PracticeMicrophone state={state} ready={speechReady} permission={microphonePermission} blocked={busy || importBlocked}/>
+                    {!recording && (attempt.stage === "answer" || attempt.stage === "review") && <form key={attempt.id+":"+attempt.stage+":"+(answer?.id??0)+":"+state.epoch} onSubmit={e=>{e.preventDefault();void act({type:attempt.stage === "answer" ? "review" : "confirm",text:answerInput.current!.value});}}>
+                        {attempt.stage === "review" && <><h3>Review the wording</h3><p>Check negation, numbers and technical terms. Confirm only wording you intend to use.</p><details><summary>Original answer wording (unchanged)</summary><p className="practice-wording" data-testid="practice-original">{attempt.original}</p></details>{answer && <p className="hint">Editing revision {answer.id}. Confirming creates a new revision with Not reviewed self-assessments; earlier ratings stay in the summary.</p>}</>}
                         <label>{attempt.stage === "answer" ? "Your typed answer" : "Corrected answer to confirm"}<textarea ref={answerInput} defaultValue={attempt.workingText} rows={7} maxLength={16000} onChange={e=>saveDraft(e.currentTarget.value)} data-testid="practice-answer" /></label>
                         <p className="hint">Submission limit: 4,000 characters. Empty answers cannot be confirmed. Shorten overlong drafts yourself; no automatic truncation.</p>
                         <div className="controls"><button type="submit" className="primary" disabled={busy} data-testid={attempt.stage === "answer" ? "practice-review" : "practice-confirm-answer"}>{attempt.stage === "answer" ? "Review answer" : "Confirm answer wording"}</button>{!answer && <button type="button" disabled={busy} onClick={()=>void act({type:"skip"})} data-testid="practice-skip">Skip question</button>}</div>
@@ -134,15 +144,7 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
             </>}
             {session.phase !== "completed" && <div className="controls"><button type="button" disabled={busy} onClick={()=>void act({type:"end"})} data-testid="practice-end">End Practice and show summary</button></div>}
         </section>}
-        {session && <details className="panel" open={session.phase === "completed"} data-testid="practice-summary"><summary>Session summary · {session.attempts.length} attempts · no composite score</summary>
-            {session.attempts.map((at,index)=>{const q=session.questions.find(q=>q.id===at.questionID)!;return <article className="practice-summary-attempt" key={at.id}><h3>Attempt {index+1} · {at.stage}{at.repeatAfterGuidance ? " · Repeat after guidance" : ""}</h3><p className="practice-wording">{q.text}</p><p className="hint">{q.bankVersion} · {q.reference.title} · {q.reference.version} · author draft</p><details><summary>Posed grounding snapshot · profile revision {q.profileRevision}</summary>{q.grounding.map(f=><blockquote key={f.id}>{f.text}<br/>{f.source?.quote || "Candidate-added"}{f.source?.origin && <><br/><ResumeOriginLabel origin={f.source.origin}/></>}</blockquote>)}{!q.grounding.length && <p>Explicit general-topic choice</p>}</details>
-                {at.original !== undefined && <details><summary>Original typed answer</summary><p className="practice-wording">{at.original}</p></details>}
-                {!at.revisions.length && <p>{at.stage === "skipped" ? "Skipped · no confirmed answer" : "No confirmed answer"}</p>}
-                {at.workingText && at.workingText !== at.revisions.at(-1)?.text && <details><summary>Unconfirmed working draft</summary><p className="practice-wording">{at.workingText}</p></details>}
-                {at.revisions.map((r,ri)=><details key={r.id}><summary>Confirmed answer revision {r.id}{ri<at.revisions.length-1 ? " · superseded; ratings apply only to this revision" : " · latest"}</summary><p className="practice-wording">{r.text}</p>{r.assessments.map(a=><p key={a.partID}>{q.parts.find(p=>p.id===a.partID)?.text}: {({not_reviewed:"Not reviewed",covered:"I covered this",work:"Needs work",unsure:"Unsure"})[a.choice]}{a.note && ` · Your note: ${a.note}`}{a.excerpt && ` · Your exact excerpt: “${a.excerpt.quote}”`}</p>)}</details>)}
-                <p className="hint">{at.help.length ? "Help revealed:" : "No help revealed in this attempt."}</p>{at.help.map(h=><p key={h.level}>{helpNames[h.level]} · {h.at} · {h.answerRevision === null ? "before answer confirmation" : `answer revision ${h.answerRevision}`}<br/>{q.help[h.level]}</p>)}
-            </article>;})}
-        </details>}
-        {!active && <section className="panel"><h2>Clear in-memory Practice data</h2><p>These controls leave saved meeting transcripts and user-owned files untouched.</p><div className="controls">{session && <button type="button" disabled={busy} onClick={()=>void act({type:"reset-session"})} data-testid="practice-reset">Clear session summary; keep profile</button>}<button type="button" disabled={busy} onClick={()=>void act({type:"clear"})} data-testid="practice-clear">Clear all Practice data</button></div></section>}
+        {session && <PracticeSummary session={session} open={session.phase === "completed"}/>}
+        {!active && <section className="panel"><h2>Clear in-memory Practice data</h2><p>These controls leave saved Practice sessions, remembered profiles, meeting transcripts and user-owned files untouched.</p><div className="controls">{session && <button type="button" disabled={busy} onClick={()=>void act({type:"reset-session"})} data-testid="practice-reset">Clear session summary; keep profile</button>}<button type="button" disabled={busy} onClick={()=>void act({type:"clear"})} data-testid="practice-clear">Clear in-memory Practice draft</button></div></section>}
     </div>;
 }

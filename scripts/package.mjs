@@ -8,7 +8,7 @@ execFileSync(process.execPath, ["scripts/install-electron.mjs"], {
 });
 const appPaths = await packager({
 	dir: ".",
-	out: "dist/v0.16.0",
+	out: "dist/v0.18.0",
 	name: "Interview Question Assistant",
 	executableName: "Interview Question Assistant",
 	appBundleId: "io.interviewquestionassistant.desktop",
@@ -17,12 +17,12 @@ const appPaths = await packager({
 	arch: "arm64",
 	overwrite: true,
 	download: { cacheRoot: path.resolve(".cache/electron-download") },
-	appVersion: "0.16.0",
-	buildVersion: "19",
+	appVersion: "0.18.0",
+	buildVersion: "21",
 	darwinDarkModeSupport: true,
 	extendInfo: {
 		LSMinimumSystemVersion: "14.2",
-        NSMicrophoneUsageDescription: "Transcribe your microphone locally only when Include my microphone is enabled and you press Start.",
+        NSMicrophoneUsageDescription: "Transcribe your microphone locally after Record in Practice, or after enabling Include my microphone and pressing Start in a meeting.",
 		NSAudioCaptureUsageDescription:
 			"Capture your selected meeting audio and transcribe it on this Mac after you press Start. Audio is not saved or uploaded.",
 	},
