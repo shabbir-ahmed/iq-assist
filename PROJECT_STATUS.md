@@ -14,7 +14,15 @@ The earlier boundary pilot used app **0.11.0**. Its typechecking, **222 JavaScri
 
 The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
-## Fixed-evidence alternative-model benchmark — current stage
+## Review-controlled Practice specification — current stage
+
+The [Practice workflow](docs/PRACTICE_WORKFLOW.md) and [acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) are defined. The proposed flow is local profile import/confirmation → grounded question → typed or explicitly recorded answer → original/corrected transcript confirmation → reference notes/optional help → candidate self-assessment → retry/next/end. Candidate-confirmed facts and wording are distinct from independently verified truth. Neither experimental comparison model is connected to product feedback, and no automatic correctness/accuracy score is part of the proposed v1.
+
+The specification records **12 requirements and 26 planned E2E scenarios**, with revision/media ownership, whole-source quotation integrity, separate profile/session opt-ins, assistance attribution, typed Practice history, deletion, accessibility and offline/failure behavior. Questions initially come from a versioned template bank; guidance/hints have source/review provenance and hypothetical examples stay separate from candidate experience. Text works without a new LLM or paid service. Independent content/usability gates are pending; the owner-deferred technical review and human speech/recovery study were not restarted.
+
+This is **documentation only**. App remains **0.14.1 (build 17)**; no Practice menu/UI, parser, speech path, archive or grading engine is implemented by this task. Documentation links, requirement/scenario traceability and source-file preservation were checked. Runtime/audio benchmarks were not rerun, and no new functional test result or qualification is claimed. P1 text-only implementation is the next task; P2 import/persistence and P3 speech are later slices.
+
+## Earlier fixed-evidence alternative-model benchmark
 
 The [paired local comparison benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) is complete. Qwen3 4B Instruct and free local Mistral 7B Instruct v0.3 received identical request/schema hashes for **30 comparisons** using fixed, author/source-checked candidate quotations. Each also ran **12 zero-call controls**. ABBA blocks, two warmups and five repeats per model produced **74 inference calls / 98 observations**. Both complete model digests and all source/protocol/input hashes were frozen; only one model was resident at a time.
 
@@ -181,7 +189,7 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Define a review-controlled, source-guided practice feedback contract before a Practice UI or production grader is selected.** Exact candidate wording and technical sources can support review, but neither tested model's correctness verdict should be presented as verified accuracy. Specify candidate confirmation/clarification, clearly labeled suggestions, retention and the handoff to independent review. Keep automatic grading unqualified and distinguish any future question-generation evaluation from this comparison-only benchmark. If another model is investigated, preserve the fixed contract/failures and obtain fresh frozen independently reviewed cases before post-tuning quality or production-engine claims. See [paired benchmark findings](docs/PRACTICE_COMPARISON_BENCHMARK.md#next-decision).
+**Implement P1: the text-only review-controlled Practice vertical slice.** Add a Practice shell, pasted/manual profile facts with explicit confirmation, deterministic grounded question templates, typed original/edit/confirm answer review, source-labeled reference notes, explicit hints and candidate-owned self-assessment/retry. Keep state in memory and use visibly labeled synthetic/draft bank fixtures until content review is complete. No new capture, file parser, persistent profile/history, generative evaluator or automatic correctness score belongs to P1. Follow the [workflow delivery slices](docs/PRACTICE_WORKFLOW.md#11-delivery-sequence) and [P1 acceptance scenarios](docs/PRACTICE_ACCEPTANCE_CRITERIA.md#2-functional-end-to-end-scenarios), with source/revision/mode isolation and offline/keyboard coverage. Independent review remains owner-deferred and cannot be marked complete by implementation tests.
 
 **Open meeting task:** visible session-health guidance and explicit recovery after meeting-audio interruptions. Distinguish quiet audio, a stalled stream and an exited selected process; preserve the last card and Stop; require explicit source replacement/restart. Never broaden capture or restart automatically. This remains unimplemented and is not part of the practice study.
 

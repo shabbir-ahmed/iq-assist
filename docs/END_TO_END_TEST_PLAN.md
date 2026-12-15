@@ -2,6 +2,8 @@
 
 Version 0.4 · 6 December 2026 · Required tests, not executed results
 
+**Planned Practice qualification:** [Practice acceptance criteria](PRACTICE_ACCEPTANCE_CRITERIA.md) use the separate PA-01–PA-26 scenario IDs and PR-01–PR-12 requirements. They have not been executed and do not replace or close the live-meeting scenarios below.
+
 The 0.6.0 recognition configuration and review UI are evaluated separately in [fidelity evidence](FIDELITY_EVALUATION.md). The small synthetic corpus improved but still fails 11 of 50 strict critical checks. This does not close the full fidelity, latency, accessibility, client/device, or release gates.
 
 ## Implementation scope at 0.6.0

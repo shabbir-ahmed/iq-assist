@@ -35,6 +35,8 @@ Use **Compact view** in the listening toolbar after starting your meeting sessio
 
 **Practice interview research:** [feasibility](docs/LOCAL_MODEL_FEASIBILITY.md), [quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md), [separate evidence/comparison stages](docs/PRACTICE_STAGED_FEEDBACK.md) and a [fixed-evidence Qwen/Mistral benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) are recorded. Neither tested comparison model qualifies for autonomous grading. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. Resume-based practice, spoken interviewing and answer coaching are not shipped features.
 
+The proposed [review-controlled Practice workflow](docs/PRACTICE_WORKFLOW.md) and [acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) define the next development scope; these features are not implemented yet.
+
 ## Requirements and installation
 
 | Component | Current requirement |
@@ -122,6 +124,8 @@ The [benchmark guide](docs/REALISTIC_SPEECH_BENCHMARK.md) explains the annotated
 | [End-to-end test plan](docs/END_TO_END_TEST_PLAN.md) | Test matrix, measurement contracts and release gates |
 | [Human speech benchmark](docs/REALISTIC_SPEECH_BENCHMARK.md) | Reproducible evaluation procedure |
 | [Practice feedback criteria](docs/PRACTICE_EVALUATION_CRITERIA.md) | Correctness, coverage, evidence, uncertainty and feasibility gates |
+| [Planned Practice workflow](docs/PRACTICE_WORKFLOW.md) | Resume confirmation, grounded questions, answer review, hints and self-assessment |
+| [Practice acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) | Proposed functional, data, media, accessibility and content-review gates |
 | [Local comparison-model benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) | Fixed-evidence Qwen/Mistral results, uncertainty and reproduction |
 | [Staged practice feedback](docs/PRACTICE_STAGED_FEEDBACK.md) | Separate selection/comparison, abstention and false-correction regressions |
 | [Quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md) | Experimental pipeline, provisional results and reproduction |
