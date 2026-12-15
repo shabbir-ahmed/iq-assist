@@ -1,6 +1,6 @@
 # Getting started on macOS
 
-This guide covers the v0.14.1 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
+This guide covers the v0.15.0 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
 
 ## 1. Prepare a development Mac
 
@@ -68,7 +68,7 @@ For both sides and later review, enable **Include my microphone** and **Save ful
 
 ```sh
 npm run package
-open "dist/v0.14.1/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.15.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development, not a qualified public installer. Developer ID signing uses the existing `IQA_SIGN_IDENTITY` build option; notarization and clean-machine distribution checks are separate release work. Do not disable Gatekeeper or reset macOS privacy databases to make a local build appear qualified.
@@ -115,4 +115,8 @@ If **Possible follow-up · check intent** appears in Live session, read its exac
 
 After starting a session, choose **Compact view** in the listening toolbar for the small question window. Pinning is optional; **Stop listening** controls the same session in either view. See the [compact-window guide](COMPACT_QUESTION_WINDOW.md).
 
-With Interview Question Assistant active, use **View → Compact view (⌘⇧M)**, **View → Return to full app (⌘⇧F)**, or **Session → Stop listening (⌘⇧S)**. Stop also cancels a waiting Start request. See [native menu commands](NATIVE_MENU_COMMANDS.md).
+With Interview Question Assistant active, use **View → Compact view (⌘⇧M)**, **View → Return to full app (⌘⇧F)**, or **Session → Stop session (⌘⇧S)**. Stop also cancels a waiting Start request. See [native menu commands](NATIVE_MENU_COMMANDS.md).
+
+## Practice without meeting audio
+
+Choose **Practice interview** in the sidebar. Paste text or add facts, explicitly confirm the included profile, then answer a template question in text. Review/correct your wording before confirmation; optional draft guidance and self-assessment follow. Practice uses no microphone, paid provider or grading model. Stop meeting capture/test playback first. Data stays in memory and is lost when the app quits. See the [P1 guide](PRACTICE_P1.md) for the full journey and limits.

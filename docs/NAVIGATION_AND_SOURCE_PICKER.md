@@ -1,12 +1,14 @@
 # Navigation and source picker
 
-Version 0.8.0 · 6 December 2026
+Version 0.15.0 · 15 December 2026
 
-The previous single scrolling screen is separated into three sidebar views. Capture controls live outside the page's scroll region, so Start/Stop and source/status information remain visible while navigating or scrolling.
+The app now has five sidebar views (v0.15.0): Live session, Practice interview, Audio setup, History and Diagnostics. Capture controls live outside the page's scroll region, so Start/Stop and source/status information remain visible while navigating or scrolling.
 
 | View | Content |
 |---|---|
 | Live session | The current source-linked question, manual capture, pause control, question history and live transcript |
+| Practice interview | Confirmed pasted/manual facts, typed answer review, optional guidance and personal self-assessment; [P1 scope](PRACTICE_P1.md) |
+| History | Saved meeting transcripts; P1 Practice data is memory-only |
 | Audio setup | Capture scope, selected-process picker, default output information, local-model preparation, recognition mode and privacy-settings link |
 | Diagnostics | Optional generated test tone and signal/capture troubleshooting information |
 
@@ -32,7 +34,7 @@ Tone playback can continue across views so a signal check is possible in Live se
 
 `npm run qualify:navigation` runs against the packaged app. It covers the default view, process modal and search, keyboard focus/Tab containment/Escape restoration, draft cancellation, Apply without capture, pending-Start cancellation, actual generated-tone process capture, locked settings while active, navigation without a capture restart, Stop/cleanup, expired-source handling, and visible controls/no horizontal overflow at the 760×650 minimum layout. It also verifies automatic test-tone expiry and termination. It saves metadata and screenshots under ignored `qualification/local/`.
 
-The existing synthetic qualification scripts now select processes through this modal and use the persistent Stop control. Benchmark text selectors remain stable. The three-view layout changes viewport geometry, so v0.7 visible-render latency figures remain historical measurements of that old build; new visible-layout claims require new evidence. No new transcription-fidelity or question-extraction improvement is claimed by this UI milestone.
+The existing synthetic qualification scripts now select processes through this modal and use the persistent Stop control. Benchmark text selectors remain stable. The original three-view layout changed viewport geometry, so v0.7 visible-render latency figures remain historical measurements of that old build; new visible-layout claims require new evidence. No new transcription-fidelity or question-extraction improvement is claimed by this UI milestone.
 
 ## Recorded v0.8 verification
 

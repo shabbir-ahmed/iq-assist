@@ -1,6 +1,6 @@
 {
 	"name": "interview-question-assistant",
-	"version": "0.14.1",
+	"version": "0.15.0",
 	"private": true,
 	"description": "Free, on-device macOS meeting transcription and stable interview question cards.",
 	"main": "build/main.cjs",
@@ -42,7 +42,8 @@
 		"practice:feedback:review": "node scripts/practice-feedback-review.mjs",
 		"practice:staged": "node scripts/practice-staged-study.mjs",
 		"practice:compare": "node scripts/practice-comparison-benchmark.mjs",
-		"build:icon": "node scripts/build-icon.mjs"
+		"build:icon": "node scripts/build-icon.mjs",
+		"qualify:practice": "node scripts/qualify-practice.mjs"
 	},
 	"engines": {
 		"node": ">=22.12.0"

@@ -1,6 +1,6 @@
 # Practice interview acceptance criteria
 
-Specification v1 · **15 December 2026** · **All scenarios below are planned, not executed.**
+Specification v1 · **15 December 2026** · [P1 execution and remaining coverage](PRACTICE_P1.md#acceptance-coverage-and-remaining-gates) are recorded separately. P2/P3 scenarios and independent content/usability gates remain pending; this table specifies required outcomes, not blanket passes.
 
 This is the testable companion to the [review-controlled workflow](PRACTICE_WORKFLOW.md). It qualifies the declared Practice scope separately from live meetings and the earlier model benchmarks. Passing deterministic checks cannot complete independent content review, human usability or platform qualification. Existing experimental model labels are not product feedback.
 

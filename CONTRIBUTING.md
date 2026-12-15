@@ -62,3 +62,5 @@ For [native commands](docs/NATIVE_MENU_COMMANDS.md), retain a main-process cance
 
 
 For [both-side transcripts and local history](docs/MEETING_HISTORY.md), keep microphone and persistence opt-in, retain independent source tracks, and keep disk IO outside real-time callbacks. Run unit/native checks, packaged history/transcription/fidelity checks and navigation/compact/menu regression suites. Test actual microphone speech only with authorization and record grant/denial/device-routing limits honestly. Never commit recorded microphone content or session folders.
+
+For [text-only Practice P1](docs/PRACTICE_P1.md), run `qualify:practice` after packaging, then meeting navigation/menu/Compact/history regressions. Keep commands guarded by epoch/profile/attempt/answer revisions, candidate/source text separate, and help/self-ratings attributable. No model, media or persistence adapter belongs to this slice. Keep draft content visibly labeled until independently reviewed. Physical VoiceOver/participant usability and P2/P3 scenarios are not covered by controller or CDP tests.

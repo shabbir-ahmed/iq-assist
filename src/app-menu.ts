@@ -2,13 +2,13 @@ import type { MenuItemConstructorOptions } from "electron";
 import type { CapturePhase, WindowView } from "./shared";
 
 export type AppCommand = "compact" | "full" | "stop";
-export function menuState(input: { phase: CapturePhase; pendingStart: boolean; view: WindowView["mode"]; pickerOpen: boolean; fullScreen: boolean; ready: boolean; quitting: boolean }) {
+export function menuState(input: { phase: CapturePhase; pendingStart: boolean; view: WindowView["mode"]; pickerOpen: boolean; fullScreen: boolean; ready: boolean; quitting: boolean; practiceActive?: boolean }) {
     const usable = input.ready && !input.quitting;
     const switchable = usable && !input.pickerOpen && !input.fullScreen;
     return {
-        compact: { enabled: switchable && input.view !== "compact", checked: input.view === "compact" },
+        compact: { enabled: switchable && !input.practiceActive && input.view !== "compact", checked: input.view === "compact" },
         full: { enabled: switchable && input.view !== "full", checked: input.view === "full" },
-        stop: { enabled: usable && input.phase !== "stopping" && (input.pendingStart || ["starting", "waiting-audio", "listening"].includes(input.phase)) },
+        stop: { enabled: usable && input.phase !== "stopping" && (input.practiceActive || input.pendingStart || ["starting", "waiting-audio", "listening"].includes(input.phase)) },
     };
 }
 
@@ -25,7 +25,7 @@ export function appMenuTemplate(run: (command: AppCommand) => void, development 
             ...(development ? [{ type: "separator" as const }, { role: "toggleDevTools" as const }] : []),
         ] },
         { label: "Session", submenu: [
-            { id: "session-stop", label: "Stop listening", accelerator: "CommandOrControl+Shift+S", click: () => run("stop") },
+            { id: "session-stop", label: "Stop session", accelerator: "CommandOrControl+Shift+S", click: () => run("stop") },
         ] },
         { role: "windowMenu" },
     ];

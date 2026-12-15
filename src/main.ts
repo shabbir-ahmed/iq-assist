@@ -16,6 +16,8 @@ import {
 import { mkdirSync, appendFileSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
+import { PracticeController } from "./practice";
+import { practiceReference } from "./practice-bank";
 import { MeetingHistory } from "./meeting-history";
 import { CaptureController } from "./controller";
 import { WindowModeController } from "./window-mode";
@@ -61,6 +63,9 @@ let interruptionReason: string | undefined;
 const startRequests = new StartRequests(controller, () => refreshMenu());
 let tone: ChildProcessWithoutNullStreams | undefined;
 let preparation: ReturnType<typeof execFile> | undefined;
+const practice = new PracticeController(state => { sendToWindow("practice:changed", state); refreshMenu(); },
+    () => !quitting && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
+        !["starting", "waiting-audio", "listening", "stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full");
 const history = new MeetingHistory(path.join(app.getPath("userData"), "meetings"), status => sendToWindow("meetings:changed", status));
 controller.on("session-start", ({ generation, selection }) => { interruptionReason = undefined; history.begin(generation, selection); });
 controller.on("transcript-segment", ({ generation, source, segment }) => history.append(generation, { source, segment }));
@@ -126,7 +131,7 @@ function commandState() {
     const ready = !!window && !window.isDestroyed() && !window.webContents.isDestroyed();
     return menuState({ phase: capturePhase, pendingStart: startRequests.pendingStart,
         view: ready ? windowMode.snapshot().mode : "full", pickerOpen,
-        fullScreen: ready ? window!.isFullScreen() : false, ready, quitting });
+        fullScreen: ready ? window!.isFullScreen() : false, ready, quitting, practiceActive: practice.active });
 }
 function refreshMenu(): void {
     if (!applicationMenu) return;
@@ -144,6 +149,7 @@ function refreshMenu(): void {
     }
 }
 function stopSession(reason?: string) {
+    practice.stop(reason ? "Practice interrupted. Review your accepted draft, then explicitly Resume when ready." : undefined);
     if (reason) interruptionReason = reason;
     const operation = startRequests.stop();
     // Invalidate renderer-side source validation immediately as well.
@@ -180,6 +186,7 @@ function stopTone(): void {
 	tone = undefined;
 }
 async function speechSupport(prepare = false): Promise<SpeechSupport> {
+    if (prepare && practice.active) throw new Error("Stop Practice before preparing the speech model.");
 	if (
 		prepare &&
 		["starting", "waiting-audio", "listening", "stopping"].includes(
@@ -226,6 +233,14 @@ function registerIPC(): void {
 			return fn(...args);
 		});
 	};
+    handle("practice:state", () => practice.snapshot());
+    handle("practice:action", command => practice.command(command));
+    handle("practice:reference", async id => {
+        if (typeof id !== "string") throw new Error("Unknown reference.");
+        const reference = practiceReference(id);
+        if (!reference?.url || !reference.url.startsWith("https://")) throw new Error("This note has no external source.");
+        await shell.openExternal(reference.url);
+    });
     handle("meetings:list", () => history.list());
     handle("meetings:get", id => history.get(id));
     handle("meetings:remove", id => history.remove(id));
@@ -236,7 +251,10 @@ function registerIPC(): void {
         if (error) throw new Error("Could not open the local meeting folder.");
     });
     handle("window:state", () => windowMode.snapshot());
-    handle("window:mode", mode => windowMode.setMode(mode));
+    handle("window:mode", mode => {
+        if (mode === "compact" && practice.active) throw new Error("Stop Practice before opening the meeting Compact view.");
+        return windowMode.setMode(mode);
+    });
     handle("window:pin", pinned => windowMode.setPinned(pinned));
     handle("window:picker", open => {
         if (typeof open !== "boolean") throw new Error("Invalid picker state.");
@@ -246,6 +264,7 @@ function registerIPC(): void {
 	handle("capture:sources", listSources);
 	handle("capture:state", () => controller.snapshot());
     handle("capture:begin-start", () => {
+        if (practice.active) throw new Error("Stop Practice before starting meeting capture.");
         if (quitting) throw new Error("The app is quitting.");
         if (preparation) throw new Error("Wait for English model preparation to finish.");
         if (pickerOpen) throw new Error("Close the audio process picker before starting.");
@@ -253,6 +272,7 @@ function registerIPC(): void {
     });
     handle("capture:cancel-start", request => startRequests.cancel(request));
     handle("capture:start", (selection, request) => {
+        if (practice.active) throw new Error("Stop Practice before starting meeting capture.");
         if (preparation) throw new Error("Wait for English model preparation to finish.");
         if (pickerOpen) throw new Error("Close the audio process picker before starting.");
         return startRequests.start(selection, request);
@@ -276,6 +296,7 @@ function registerIPC(): void {
 	handle("question:dismiss-review", (id) => controller.dismissFollowUpReview(id));
 	handle("question:pause", (value) => controller.setQuestionPause(value));
 	handle("capture:tone", async () => {
+        if (practice.active) throw new Error("Stop Practice before playing a test tone.");
 		if (tone) return { pid: tone.pid };
 		const child = spawn(helper, ["--tone"], {
 			stdio: ["pipe", "pipe", "pipe"],
