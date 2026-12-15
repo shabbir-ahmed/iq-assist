@@ -582,3 +582,7 @@ mark {
     .panel { padding: 16px; }
     .source-summary { min-width: 0; }
 }
+
+.resume-import { margin: 20px 0; border: 1px solid #c7d8d2; border-radius: 10px; padding: 16px; background: #f8fbf9; }
+.resume-preview { margin-top: 20px; border-top: 1px solid #dce3e5; padding-top: 12px; }
+.resume-preview textarea { background: #fff; }

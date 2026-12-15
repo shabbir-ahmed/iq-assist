@@ -59,3 +59,5 @@ assert.deepEqual(
 console.log(
 	"PASS: actual Core Audio source discovery, inventory, invalid Start, and no pre-Start resources.",
 );
+
+execFileSync(process.execPath,["--import","tsx","scripts/test-resume-import.mjs"],{stdio:"inherit",timeout:60000});

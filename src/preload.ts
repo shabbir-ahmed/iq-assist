@@ -83,3 +83,16 @@ const practice: import("./practice").PracticeAPI = {
     },
 };
 contextBridge.exposeInMainWorld("practice", practice);
+
+const resumeImport: import("./resume-import-types").ResumeImportAPI = {
+    getState:()=>ipcRenderer.invoke("resume-import:state"),
+    choose:binding=>ipcRenderer.invoke("resume-import:choose",binding),
+    cancel:()=>ipcRenderer.invoke("resume-import:cancel"),
+    apply:(requestID,replace)=>ipcRenderer.invoke("resume-import:apply",requestID,replace),
+    subscribe:callback=>{
+        const listener=(_event:unknown,state:import("./resume-import-types").ResumeImportState)=>callback(state);
+        ipcRenderer.on("resume-import:changed",listener);
+        return ()=>ipcRenderer.removeListener("resume-import:changed",listener);
+    },
+};
+contextBridge.exposeInMainWorld("resumeImport",resumeImport);

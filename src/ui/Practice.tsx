@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { currentPractice, type PracticeState, type PracticeCommand, type PracticeFact, type PracticeAssessment, type PracticeSpan } from "../practice";
+import { ResumeImportView, ResumeOriginLabel } from "./ResumeImport";
+import type { ResumeImportState } from "../resume-import-types";
 import type { FactKind } from "../practice-bank";
 export function usePractice() {
     const [state, setState] = useState<PracticeState>();
@@ -20,7 +22,7 @@ function FactEditor({ fact, act, busy, dirty }: { fact: PracticeFact; act: Act; 
         void act({ type:"fact-update", id:fact.id, kind:data.get("kind"), text:data.get("fact"), included:data.has("included") }).then(ok=>{if(ok)dirty(fact.id,false);});
     }}>
         <p><strong>{fact.confirmed ? "Confirmed by you" : "Draft · confirmation needed"}</strong> · {fact.source ? "Candidate-selected resume excerpt; wording may be edited" : "Candidate-added fact"}</p>
-        {fact.source && <details><summary>Original source excerpt · resume revision {fact.source.resumeRevision}</summary><blockquote>{fact.source.quote}</blockquote></details>}
+        {fact.source && <details><summary>Original source excerpt · resume revision {fact.source.resumeRevision}</summary><blockquote>{fact.source.quote}{fact.source.origin && <><br/><small><ResumeOriginLabel origin={fact.source.origin}/></small></>}</blockquote></details>}
         <label>Fact type<select name="kind" defaultValue={fact.kind} disabled={busy}><option value="project">Project</option><option value="skill">Skill</option><option value="role">Role</option></select></label>
         <label>Fact wording<textarea name="fact" defaultValue={fact.text} maxLength={500} rows={2} disabled={busy} required /></label>
         <label className="practice-check"><input type="checkbox" name="included" defaultChecked={fact.included} disabled={busy} /> Include in profile</label>
@@ -49,7 +51,7 @@ function Assessment({ answer, parts, act, busy }: { answer: NonNullable<ReturnTy
         <button type="submit" className="primary" data-testid="practice-save-assessment" disabled={busy}>Save self-assessment</button>
     </form>;
 }
-export function PracticeView({ state, update, error, setError, meetingActive, blocked, visible }: { state?:PracticeState; update:(s:PracticeState)=>void; error:string; setError:(s:string)=>void; meetingActive:boolean; blocked:boolean; visible:boolean }) {
+export function PracticeView({ state, update, error, setError, meetingActive, blocked, visible, importState, importError, importBlocked }: { state?:PracticeState; update:(s:PracticeState)=>void; error:string; setError:(s:string)=>void; meetingActive:boolean; blocked:boolean; visible:boolean; importState?:ResumeImportState; importError:string; importBlocked:boolean }) {
     const [dirtyFacts,setDirtyFacts] = useState<string[]>([]);
     const dirty = (id:string,value:boolean) => setDirtyFacts(old=>value ? [...new Set([...old,id])] : old.filter(v=>v!==id));
     const [busy,setBusy] = useState(false), [source,setSource] = useState<PracticeSpan & {resumeRevision:number}>(), [replace,setReplace] = useState(false), [hiddenHelp,setHiddenHelp] = useState<number[]>([]);
@@ -83,7 +85,9 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
         <details className="panel" open={!session} data-testid="practice-profile">
             <summary>1. Confirm your profile · revision {state.profile.revision}</summary>
             <p>Select only facts you want used for questions. Contact details are not selected automatically. Resume and answer text are treated as data.</p>
-            <label>Pasted resume text (optional · 30,000 characters)<textarea key={state.profile.resumeRevision} ref={resume} rows={5} defaultValue={state.profile.resumeText} maxLength={30001} data-testid="practice-resume" /></label>
+            <ResumeImportView state={importState} profile={state} blocked={active || meetingActive || importBlocked} error={importError}/>
+            {state.profile.origin && <p className="hint" data-testid="resume-applied-origin">Applied source: <ResumeOriginLabel origin={state.profile.origin}/> · select exact excerpts below. Applying edited text changes provenance to pasted/edited text.</p>}
+            <label>Applied / pasted resume text (optional · 30,000 characters)<textarea key={state.profile.resumeRevision} ref={resume} rows={5} defaultValue={state.profile.resumeText} maxLength={30001} data-testid="practice-resume" /></label>
             <button type="button" disabled={busy} data-testid="practice-apply-resume" onClick={() => { if(state.profile.facts.length) setReplace(true); else void act({type:"resume-text",text:resume.current!.value}).then(ok=>{if(ok)setSource(undefined);}); }}>Apply pasted text{state.profile.facts.length ? "…" : ""}</button>
             {replace && <div role="group" aria-label="Confirm resume replacement"><p>Replacing pasted text removes all current profile facts. Already posed questions keep their original snapshots.</p><button type="button" disabled={busy} onClick={() => void act({type:"resume-text",text:resume.current!.value}).then(ok=>{if(ok){setSource(undefined);setReplace(false);setDirtyFacts([]);}})}>Replace text and reset profile facts</button> <button type="button" onClick={()=>setReplace(false)}>Cancel replacement</button></div>}
             <form className="practice-add-fact" onSubmit={e => {
@@ -111,7 +115,7 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
             <p role="status" data-testid="practice-status">{session.message}</p>
             {session.phase === "stopped" && <button type="button" className="primary" disabled={busy || meetingActive || blocked} onClick={()=>void act({type:"resume"})} data-testid="practice-resume-session">Resume Practice</button>}
             {question && <><p className="practice-question" data-testid="practice-question">{question.text}</p><ul>{question.parts.map(p=><li key={p.id}>{p.text}</li>)}</ul>
-                <details><summary>Why this question?</summary><p>Template {question.templateID} · {question.bankVersion} · profile revision {question.profileRevision}</p>{question.grounding.length ? question.grounding.map(f=><blockquote key={f.id}>Confirmed by you: {f.text}<br/><small>{f.source ? `Selected source excerpt: ${f.source.quote}` : "Candidate-added fact"} · fact revision {f.revision}</small></blockquote>) : <p>You explicitly chose general JavaScript. This question is not grounded in your resume.</p>}</details>
+                <details><summary>Why this question?</summary><p>Template {question.templateID} · {question.bankVersion} · profile revision {question.profileRevision}</p>{question.grounding.length ? question.grounding.map(f=><blockquote key={f.id}>Confirmed by you: {f.text}<br/><small>{f.source ? `Selected source excerpt: ${f.source.quote}` : "Candidate-added fact"}{f.source?.origin && <> · <ResumeOriginLabel origin={f.source.origin}/></>} · fact revision {f.revision}</small></blockquote>) : <p>You explicitly chose general JavaScript. This question is not grounded in your resume.</p>}</details>
                 {active && attempt && <>
                     <p className="hint">Attempt {session.attempts.length} · {attempt.repeatAfterGuidance ? "Repeat after guidance" : attempt.help.length ? "Assisted attempt" : "No help revealed in this attempt"}</p>
                     {(attempt.stage === "answer" || attempt.stage === "review") && <form key={attempt.id+":"+attempt.stage+":"+(answer?.id??0)+":"+state.epoch} onSubmit={e=>{e.preventDefault();void act({type:attempt.stage === "answer" ? "review" : "confirm",text:answerInput.current!.value});}}>
@@ -131,7 +135,7 @@ export function PracticeView({ state, update, error, setError, meetingActive, bl
             {session.phase !== "completed" && <div className="controls"><button type="button" disabled={busy} onClick={()=>void act({type:"end"})} data-testid="practice-end">End Practice and show summary</button></div>}
         </section>}
         {session && <details className="panel" open={session.phase === "completed"} data-testid="practice-summary"><summary>Session summary · {session.attempts.length} attempts · no composite score</summary>
-            {session.attempts.map((at,index)=>{const q=session.questions.find(q=>q.id===at.questionID)!;return <article className="practice-summary-attempt" key={at.id}><h3>Attempt {index+1} · {at.stage}{at.repeatAfterGuidance ? " · Repeat after guidance" : ""}</h3><p className="practice-wording">{q.text}</p><p className="hint">{q.bankVersion} · {q.reference.title} · {q.reference.version} · author draft</p><details><summary>Posed grounding snapshot · profile revision {q.profileRevision}</summary>{q.grounding.map(f=><blockquote key={f.id}>{f.text}<br/>{f.source?.quote || "Candidate-added"}</blockquote>)}{!q.grounding.length && <p>Explicit general-topic choice</p>}</details>
+            {session.attempts.map((at,index)=>{const q=session.questions.find(q=>q.id===at.questionID)!;return <article className="practice-summary-attempt" key={at.id}><h3>Attempt {index+1} · {at.stage}{at.repeatAfterGuidance ? " · Repeat after guidance" : ""}</h3><p className="practice-wording">{q.text}</p><p className="hint">{q.bankVersion} · {q.reference.title} · {q.reference.version} · author draft</p><details><summary>Posed grounding snapshot · profile revision {q.profileRevision}</summary>{q.grounding.map(f=><blockquote key={f.id}>{f.text}<br/>{f.source?.quote || "Candidate-added"}{f.source?.origin && <><br/><ResumeOriginLabel origin={f.source.origin}/></>}</blockquote>)}{!q.grounding.length && <p>Explicit general-topic choice</p>}</details>
                 {at.original !== undefined && <details><summary>Original typed answer</summary><p className="practice-wording">{at.original}</p></details>}
                 {!at.revisions.length && <p>{at.stage === "skipped" ? "Skipped · no confirmed answer" : "No confirmed answer"}</p>}
                 {at.workingText && at.workingText !== at.revisions.at(-1)?.text && <details><summary>Unconfirmed working draft</summary><p className="practice-wording">{at.workingText}</p></details>}

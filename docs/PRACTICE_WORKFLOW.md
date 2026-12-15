@@ -1,6 +1,6 @@
 # Review-controlled Practice interview workflow
 
-Specification v1 · **15 December 2026** · [P1 text-only slice implemented](PRACTICE_P1.md) in **0.15.0 (build 18)**. P2/P3 and full acceptance remain pending.
+Specification v1 · **15 December 2026** · [P1 text-only slice implemented](PRACTICE_P1.md) in **0.15.0 (build 18)**. [P2a local import](RESUME_IMPORT.md) is implemented in 0.16.0 (build 19); P2b/P3 and full acceptance remain pending.
 
 This defines a free, local practice workflow for English software-engineering interviews. It follows the [fixed-evidence comparison benchmark](PRACTICE_COMPARISON_BENCHMARK.md): neither evaluated model qualifies for autonomous correctness grading. The first Practice implementation therefore uses confirmed profile facts, versioned question templates, reference notes and candidate self-assessment. It does not require choosing an LLM or running an experimental comparison engine in the product.
 
