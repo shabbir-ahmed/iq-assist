@@ -40,6 +40,10 @@ Use **Compact view** in the listening toolbar after starting your meeting sessio
 
 **Practice interview research:** [feasibility](docs/LOCAL_MODEL_FEASIBILITY.md), [quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md), [separate evidence/comparison stages](docs/PRACTICE_STAGED_FEEDBACK.md) and a [fixed-evidence Qwen/Mistral benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) are recorded. Neither tested comparison model qualifies for autonomous grading. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. The new P1 flow uses confirmed profile facts and draft templates; automatic question playback, automatic grading and generated coaching remain unimplemented.
 
+An isolated [guided-interview contract and local feasibility study](docs/GUIDED_INTERVIEW_FEASIBILITY.md) now explores the simpler CV → 15-minute spoken interview journey. Local voice rendering/playback worked; both tested question generators failed the full follow-up attribution contract. This is research tooling, with no guided UI or automatic ratings enabled.
+
+A [constrained source-bound question planner](docs/GUIDED_QUESTION_PLANNER.md) now chooses fixed questions/clarifications and attaches exact evidence in application code. Its deterministic policy tests pass; integration into a guided interview UI and independent usefulness review remain pending.
+
 The [review-controlled Practice workflow](docs/PRACTICE_WORKFLOW.md) and [acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) define the broader product. [P1](docs/PRACTICE_P1.md) and [P2a local import](docs/RESUME_IMPORT.md) are implemented. [P2b saving/history](docs/PRACTICE_HISTORY.md) is also implemented. [P3a microphone answers](docs/PRACTICE_MICROPHONE.md) are implemented; P3b question playback, independent content review and fresh usability checks remain pending.
 
 ## Requirements and installation
