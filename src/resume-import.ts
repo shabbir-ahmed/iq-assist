@@ -86,11 +86,16 @@ export class ResumeImporter {
         return this.snapshot();
     }
     apply(requestID: unknown, replaceConfirmed: unknown) {
-        if (!Number.isSafeInteger(requestID) || requestID !== this.state.requestID || this.state.phase !== "ready" || !this.state.result || !this.sourceBinding) throw Error("This import is no longer ready. Choose the file again.");
         if (typeof replaceConfirmed !== "boolean") throw Error("Confirm whether the existing profile may be replaced.");
+        this.consume(requestID,(result,binding)=>this.dependencies.apply(result,binding,replaceConfirmed));
+    }
+    /** Trusted main-process commit, so a single reviewed screen can consume a preview. */
+    consume(requestID: unknown, commit:(result:ResumeImportResult,binding:ResumeBinding)=>void) {
+        if (!Number.isSafeInteger(requestID) || requestID !== this.state.requestID || this.state.phase !== "ready" || !this.state.result || !this.sourceBinding) throw Error("This import is no longer ready. Choose the file again.");
+        if (typeof commit !== "function") throw Error("A trusted import commit is required.");
         if (!this.matching(this.sourceBinding)) { this.fail("stale", "The profile changed after this preview. Nothing was replaced. Choose the file again."); throw Error(this.state.message); }
         if (!this.dependencies.canChoose()) throw Error("Stop other operations before applying imported text.");
-        this.dependencies.apply(structuredClone(this.state.result), { ...this.sourceBinding }, replaceConfirmed);
+        commit(structuredClone(this.state.result), { ...this.sourceBinding });
         ++this.token; this.release(); this.sourceBinding = undefined;
         this.publish({ phase: "idle", result: undefined, code: undefined, message: "Imported text applied. Select excerpts or add facts, then explicitly confirm the included profile." });
     }

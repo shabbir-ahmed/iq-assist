@@ -20,6 +20,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 
 - [Opt-in Practice saving and history](docs/PRACTICE_HISTORY.md): separate profile/session choices, read-only reopening, fresh profile confirmation and named deletion/recovery.
 - [Local PDF/TXT resume import](docs/RESUME_IMPORT.md): preview bounded extracted text, apply it explicitly, and select source-linked facts without saving a copy.
+- [Guided text interview](docs/GUIDED_TEXT_INTERVIEW.md): confirm selected CV facts on one screen, then Start a 15-minute active-time session with evidence-backed prompts, Pause/Resume, End and Stop. Guided data is RAM-only.
 - [Practice interviews](docs/PRACTICE_P1.md): confirm imported, pasted or manual profile facts, answer grounded template questions, review exact wording, reveal optional guidance, and record your own assessment. Practice saving is optional and off at launch.
 - Optional [both-side transcripts and local meeting history](docs/MEETING_HISTORY.md): enable your microphone and local saving before Start, then reopen timestamped transcripts in **History**.
 
@@ -34,15 +35,15 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.18.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.19.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
 **Practice interview research:** [feasibility](docs/LOCAL_MODEL_FEASIBILITY.md), [quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md), [separate evidence/comparison stages](docs/PRACTICE_STAGED_FEEDBACK.md) and a [fixed-evidence Qwen/Mistral benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) are recorded. Neither tested comparison model qualifies for autonomous grading. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. The new P1 flow uses confirmed profile facts and draft templates; automatic question playback, automatic grading and generated coaching remain unimplemented.
 
-An isolated [guided-interview contract and local feasibility study](docs/GUIDED_INTERVIEW_FEASIBILITY.md) now explores the simpler CV → 15-minute spoken interview journey. Local voice rendering/playback worked; both tested question generators failed the full follow-up attribution contract. This is research tooling, with no guided UI or automatic ratings enabled.
+An isolated [guided-interview contract and local feasibility study](docs/GUIDED_INTERVIEW_FEASIBILITY.md) now explores the simpler CV → 15-minute spoken interview journey. Local voice rendering/playback worked; both tested question generators failed the full follow-up attribution contract. This research remains separate from the new text-only guided UI; automatic ratings are unavailable.
 
-A [constrained source-bound question planner](docs/GUIDED_QUESTION_PLANNER.md) now chooses fixed questions/clarifications and attaches exact evidence in application code. Its deterministic policy tests pass; integration into a guided interview UI and independent usefulness review remain pending.
+A [constrained source-bound question planner](docs/GUIDED_QUESTION_PLANNER.md) now chooses fixed questions/clarifications and attaches exact evidence in application code. It now powers the [guided text interview](docs/GUIDED_TEXT_INTERVIEW.md). Independent usefulness review remains pending.
 
 The [review-controlled Practice workflow](docs/PRACTICE_WORKFLOW.md) and [acceptance criteria](docs/PRACTICE_ACCEPTANCE_CRITERIA.md) define the broader product. [P1](docs/PRACTICE_P1.md) and [P2a local import](docs/RESUME_IMPORT.md) are implemented. [P2b saving/history](docs/PRACTICE_HISTORY.md) is also implemented. [P3a microphone answers](docs/PRACTICE_MICROPHONE.md) are implemented; P3b question playback, independent content review and fresh usability checks remain pending.
 

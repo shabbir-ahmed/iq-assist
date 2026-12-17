@@ -19,6 +19,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { ResumeImporter } from "./resume-import";
 import { readResumeFile } from "./resume-reader";
+import { GuidedInterviewController } from "./guided-interview";
 import { PracticeSpeech } from "./practice-speech";
 import { PracticeHistory } from "./practice-history";
 import { PracticeController } from "./practice";
@@ -69,11 +70,11 @@ const startRequests = new StartRequests(controller, () => refreshMenu());
 let tone: ChildProcessWithoutNullStreams | undefined;
 let preparation: ReturnType<typeof execFile> | undefined;
 const practice = new PracticeController(state => { practiceHistory.observe(state); sendToWindow("practice:changed", state); refreshMenu(); },
-    () => !quitting && !practiceSpeech.busy && !practiceHistory.busy && !pickerOpen && !resumeImport.pending && !tone && !preparation && !startRequests.pendingStart &&
+    () => !quitting && !guided.ownsSession && !guidedResume.pending && !practiceSpeech.busy && !practiceHistory.busy && !pickerOpen && !resumeImport.pending && !tone && !preparation && !startRequests.pendingStart &&
         !["starting", "waiting-audio", "listening", "stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full");
 const practiceSpeech = new PracticeSpeech({
     spawn:()=>spawn(helper,["--practice-microphone"],{stdio:["pipe","pipe","pipe"]}),
-    canRecord:()=>!quitting&&!pickerOpen&&!resumeImport.pending&&!practiceHistory.busy&&!tone&&!preparation&&!startRequests.pendingStart&&
+    canRecord:()=>!quitting&&!guided.ownsSession&&!guidedResume.pending&&!pickerOpen&&!resumeImport.pending&&!practiceHistory.busy&&!tone&&!preparation&&!startRequests.pendingStart&&
         !["starting","waiting-audio","listening","stopping"].includes(capturePhase)&&windowMode?.snapshot().mode==="full",
     begin:(binding,generation)=>{practice.beginSpeech(binding,generation);},
     recording:(binding,generation)=>{practice.speechRecording(binding,generation);},
@@ -83,7 +84,7 @@ const practiceSpeech = new PracticeSpeech({
 });
 const resumeParser = app.isPackaged ? path.join(process.resourcesPath, "ResumeTextHelper") : path.join(app.getAppPath(), "build/native/ResumeTextHelper");
 function canImportResume() {
-    return !!window && !quitting && !practiceSpeech.busy && !practiceHistory.busy && !practice.active && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
+    return !!window && !quitting && !guided.ownsSession && !guidedResume.pending && !practiceSpeech.busy && !practiceHistory.busy && !practice.active && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
         !["starting","waiting-audio","listening","stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full";
 }
 const resumeImport = new ResumeImporter({
@@ -97,6 +98,19 @@ const resumeImport = new ResumeImporter({
     apply:(result,binding,replace)=>{practice.applyImportedResume(result,binding,replace);},
     changed:state=>{sendToWindow("resume-import:changed",state);refreshMenu();},
 });
+function guidedFree() {
+    return !quitting && !practice.active && !practiceSpeech.busy && !practiceHistory.busy && !resumeImport.pending && !pickerOpen && !tone && !preparation && !startRequests.pendingStart &&
+        !["starting","waiting-audio","listening","stopping"].includes(capturePhase) && windowMode?.snapshot().mode === "full";
+}
+const guided = new GuidedInterviewController(state=>{sendToWindow("guided:changed",state);refreshMenu();},guidedFree);
+const guidedResume = new ResumeImporter({
+    chooseFile:async()=>{const selection=await dialog.showOpenDialog(window!,{title:"Import CV for guided interview",buttonLabel:"Review CV",properties:["openFile"],filters:[{name:"Resume documents",extensions:["pdf","txt"]}]});return selection.canceled?undefined:selection.filePaths[0];},
+    extract:(file,signal)=>readResumeFile(file,resumeParser,signal),
+    binding:()=>guided.binding(),canChoose:()=>!guided.hasSession&&guidedFree(),
+    apply:()=>{throw Error("Use the guided one-screen confirmation.");},
+    changed:state=>{sendToWindow("guided-import:changed",state);refreshMenu();}
+});
+const guidedTimer=setInterval(()=>guided.tick(),250);guidedTimer.unref();
 const practiceHistory = new PracticeHistory(path.join(app.getPath("userData"),"practice"),status=>sendToWindow("practice-history:changed",status));
 const history = new MeetingHistory(path.join(app.getPath("userData"), "meetings"), status => sendToWindow("meetings:changed", status));
 controller.on("session-start", ({ generation, selection }) => { interruptionReason = undefined; history.begin(generation, selection); });
@@ -162,8 +176,8 @@ controller.on("state", (state) => {
 function commandState() {
     const ready = !!window && !window.isDestroyed() && !window.webContents.isDestroyed();
     return menuState({ phase: capturePhase, pendingStart: startRequests.pendingStart,
-        view: ready ? windowMode.snapshot().mode : "full", pickerOpen:pickerOpen || resumeImport.pending,
-        fullScreen: ready ? window!.isFullScreen() : false, ready, quitting, practiceActive: practice.active, importPending:resumeImport.pending });
+        view: ready ? windowMode.snapshot().mode : "full", pickerOpen:pickerOpen || resumeImport.pending || guidedResume.pending,
+        fullScreen: ready ? window!.isFullScreen() : false, ready, quitting, practiceActive: practice.active || guided.ownsSession, importPending:resumeImport.pending || guidedResume.pending });
 }
 function refreshMenu(): void {
     if (!applicationMenu) return;
@@ -181,6 +195,8 @@ function refreshMenu(): void {
     }
 }
 function stopSession(reason?: string) {
+    guided.stop(reason ? "Guided interview interrupted. Accepted wording is frozen; start a new interview explicitly." : undefined);
+    if (guidedResume.pending) guidedResume.cancel();
     practiceSpeech.stop();
     if (resumeImport.pending) resumeImport.cancel();
     practice.stop(reason ? "Practice interrupted. Review your accepted draft, then explicitly Resume when ready." : undefined);
@@ -220,6 +236,7 @@ function stopTone(): void {
 	tone = undefined;
 }
 async function speechSupport(prepare = false): Promise<SpeechSupport> {
+    if (prepare && (guided.ownsSession||guidedResume.pending)) throw Error("End the guided interview or discard its CV preview before preparing assets.");
     if (prepare && resumeImport.pending) throw new Error("Apply or cancel the resume import before preparing the speech model.");
     if (prepare && (practice.active||practiceSpeech.busy)) throw new Error("Stop Practice before preparing the speech model.");
 	if (
@@ -268,6 +285,23 @@ function registerIPC(): void {
 			return fn(...args);
 		});
 	};
+    handle("guided:state",()=>guided.snapshot());
+    handle("guided:action",command=>{
+        if(quitting)throw Error("The app is quitting.");
+        if(["start","resume"].includes(command?.action?.type)&&guidedResume.pending)throw Error("Confirm or discard the guided CV preview first.");
+        return guided.act(command);
+    });
+    handle("guided:confirm-pasted",(binding,text,review)=>{
+        if(guidedResume.pending)throw Error("Discard the import preview before confirming pasted text.");
+        return guided.confirmSource({text},binding,review);
+    });
+    handle("guided-import:state",()=>guidedResume.snapshot());
+    handle("guided-import:choose",binding=>guidedResume.choose(binding));
+    handle("guided-import:cancel",()=>guidedResume.cancel());
+    handle("guided-import:confirm",(requestID,review)=>{
+        guidedResume.consume(requestID,(result,binding)=>{guided.confirmSource(result,binding,review);});
+        return guided.snapshot();
+    });
     handle("resume-import:state",()=>resumeImport.snapshot());
     handle("resume-import:choose",binding=>resumeImport.choose(binding));
     handle("resume-import:cancel",()=>resumeImport.cancel());
@@ -279,10 +313,10 @@ function registerIPC(): void {
     handle("practice-history:plan-delete",(kind,id)=>practiceHistory.planDelete(kind,id));
     handle("practice-history:remove",(token,scope)=>practiceHistory.remove(token,scope));
     handle("practice-history:load-profile",async(id,binding,replace)=>{
-        if(quitting||practice.active||practiceSpeech.busy||resumeImport.pending||practiceHistory.busy)throw Error("Stop Practice and finish/cancel pending import/storage work before loading a profile.");
+        if(quitting||guided.ownsSession||guidedResume.pending||practice.active||practiceSpeech.busy||resumeImport.pending||practiceHistory.busy)throw Error("Stop Practice and finish/cancel pending import/storage work before loading a profile.");
         if(typeof replace!=="boolean")throw Error("Confirm replacement explicitly.");
         const epoch=practiceHistory.deletionEpoch,profile=await practiceHistory.profile(id);
-        if(epoch!==practiceHistory.deletionEpoch||practiceHistory.busy||practiceSpeech.busy||resumeImport.pending||quitting)throw Error("Practice history changed. Select the profile again.");
+        if(epoch!==practiceHistory.deletionEpoch||practiceHistory.busy||practiceSpeech.busy||guided.ownsSession||guidedResume.pending||resumeImport.pending||quitting)throw Error("Practice history changed. Select the profile again.");
         practice.loadRememberedProfile(profile,binding,replace);
     });
     handle("practice-history:folder",async()=>{await practiceHistory.flush();const error=await shell.openPath(practiceHistory.directory);if(error)throw Error("Could not open the Practice folder.");});
@@ -291,7 +325,7 @@ function registerIPC(): void {
     handle("practice-speech:finish",binding=>practiceSpeech.finish(binding));
     handle("practice-speech:stop",binding=>practiceSpeech.stop(binding));
     handle("practice:state", () => practice.snapshot());
-    handle("practice:action", command => {if(quitting)throw Error("The app is quitting.");const state=practice.command(command);if(command?.action?.type==="end")practiceSpeech.stop();return state;});
+    handle("practice:action", command => {if(quitting)throw Error("The app is quitting.");if(guided.ownsSession||guidedResume.pending)throw Error("End the guided interview or discard its import before changing manual Practice.");const state=practice.command(command);if(command?.action?.type==="end")practiceSpeech.stop();return state;});
     handle("practice:reference", async id => {
         if (typeof id !== "string") throw new Error("Unknown reference.");
         const reference = practiceReference(id);
@@ -309,6 +343,7 @@ function registerIPC(): void {
     });
     handle("window:state", () => windowMode.snapshot());
     handle("window:mode", mode => {
+        if (mode === "compact" && (guided.ownsSession||guidedResume.pending)) throw Error("End the guided interview or discard its CV preview before Compact view.");
         if (mode === "compact" && resumeImport.pending) throw new Error("Apply or cancel the resume import before opening Compact view.");
         if (mode === "compact" && (practice.active||practiceSpeech.busy)) throw new Error("Stop Practice before opening the meeting Compact view.");
         return windowMode.setMode(mode);
@@ -316,6 +351,7 @@ function registerIPC(): void {
     handle("window:pin", pinned => windowMode.setPinned(pinned));
     handle("window:picker", open => {
         if (typeof open !== "boolean") throw new Error("Invalid picker state.");
+        if (open && (guided.ownsSession||guidedResume.pending)) throw Error("End the guided interview or discard its CV preview before selecting audio processes.");
         if (open && resumeImport.pending) throw new Error("Apply or cancel the resume import before choosing audio processes.");
         pickerOpen = open;
         refreshMenu();
@@ -323,6 +359,7 @@ function registerIPC(): void {
 	handle("capture:sources", listSources);
 	handle("capture:state", () => controller.snapshot());
     handle("capture:begin-start", () => {
+        if (guided.ownsSession||guidedResume.pending) throw new Error("End the guided interview or discard its CV preview before meeting capture.");
         if (resumeImport.pending) throw new Error("Apply or cancel the resume import before starting meeting capture.");
         if (practice.active||practiceSpeech.busy) throw new Error("Stop Practice and wait for microphone teardown before starting meeting capture.");
         if (quitting) throw new Error("The app is quitting.");
@@ -332,6 +369,7 @@ function registerIPC(): void {
     });
     handle("capture:cancel-start", request => startRequests.cancel(request));
     handle("capture:start", (selection, request) => {
+        if (guided.ownsSession||guidedResume.pending) throw new Error("End the guided interview or discard its CV preview before meeting capture.");
         if (resumeImport.pending) throw new Error("Apply or cancel the resume import before starting meeting capture.");
         if (practice.active||practiceSpeech.busy) throw new Error("Stop Practice and wait for microphone teardown before starting meeting capture.");
         if (preparation) throw new Error("Wait for English model preparation to finish.");
@@ -357,6 +395,7 @@ function registerIPC(): void {
 	handle("question:dismiss-review", (id) => controller.dismissFollowUpReview(id));
 	handle("question:pause", (value) => controller.setQuestionPause(value));
 	handle("capture:tone", async () => {
+        if (guided.ownsSession||guidedResume.pending) throw new Error("End the guided interview or discard its CV preview before test playback.");
         if (resumeImport.pending) throw new Error("Apply or cancel the resume import before test playback.");
         if (practice.active||practiceSpeech.busy) throw new Error("Stop Practice before playing a test tone.");
 		if (tone) return { pid: tone.pid };
@@ -445,6 +484,7 @@ else {
 		if (quitting) return;
 		event.preventDefault();
 		quitting = true;
+        clearInterval(guidedTimer);
 		stopTone();
 		preparation?.kill("SIGTERM");
 		preparation = undefined;

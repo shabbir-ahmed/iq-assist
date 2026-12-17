@@ -111,3 +111,14 @@ const practiceSpeech:import("./practice-speech-types").PracticeSpeechAPI={
  status:()=>ipcRenderer.invoke("practice-speech:status"),record:b=>ipcRenderer.invoke("practice-speech:record",b),finish:b=>ipcRenderer.invoke("practice-speech:finish",b),stop:b=>ipcRenderer.invoke("practice-speech:stop",b),
  subscribe:callback=>{const listener=(_e:unknown,s:import("./practice-speech-types").PracticeSpeechStatus)=>callback(s);ipcRenderer.on("practice-speech:changed",listener);return ()=>ipcRenderer.removeListener("practice-speech:changed",listener);},
 };contextBridge.exposeInMainWorld("practiceSpeech",practiceSpeech);
+
+const guided:import("./guided-interview").GuidedAPI={
+ getState:()=>ipcRenderer.invoke("guided:state"),act:command=>ipcRenderer.invoke("guided:action",command),
+ confirmPasted:(binding,text,review)=>ipcRenderer.invoke("guided:confirm-pasted",binding,text,review),
+ subscribe:callback=>{const listener=(_e:unknown,state:import("./guided-interview").GuidedState)=>callback(state);ipcRenderer.on("guided:changed",listener);return()=>ipcRenderer.removeListener("guided:changed",listener);}
+};contextBridge.exposeInMainWorld("guided",guided);
+const guidedImport={
+ getState:()=>ipcRenderer.invoke("guided-import:state"),choose:(binding:import("./resume-import-types").ResumeBinding)=>ipcRenderer.invoke("guided-import:choose",binding),cancel:()=>ipcRenderer.invoke("guided-import:cancel"),
+ confirm:(requestID:number,review:import("./guided-interview").GuidedProfileReview)=>ipcRenderer.invoke("guided-import:confirm",requestID,review),
+ subscribe:(callback:(state:import("./resume-import-types").ResumeImportState)=>void)=>{const listener=(_e:unknown,state:import("./resume-import-types").ResumeImportState)=>callback(state);ipcRenderer.on("guided-import:changed",listener);return()=>ipcRenderer.removeListener("guided-import:changed",listener);}
+};contextBridge.exposeInMainWorld("guidedImport",guidedImport);
