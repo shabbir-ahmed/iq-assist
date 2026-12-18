@@ -81,3 +81,5 @@ if([1,2].includes(microphoneBefore.authorization)){
  assert.match(result,/microphone_permission/);assert.doesNotMatch(result,/practice_recording/);assert.deepEqual(run("--inventory"),before);
  console.log("PASS: actual preexisting microphone denial releases Practice helper without recording or output resources.");
 }else console.log("NOT RUN: actual microphone denial; existing permission is not denied/restricted (no TCC modification).");
+
+execFileSync(process.execPath,["scripts/test-guided-voice.mjs"],{stdio:"inherit",timeout:120000});

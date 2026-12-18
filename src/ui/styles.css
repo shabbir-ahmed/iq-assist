@@ -604,3 +604,22 @@ mark {
 .practice-microphone { margin: 20px 0; padding: 16px; border: 1px solid #b6d2c4; border-radius: 10px; background: #f4faf7; }
 .practice-speech-original { padding: 12px; background:#f5f7f6; border:1px solid #d4dfd9; border-radius:8px; margin:12px 0; }
 .practice-profile-fields { margin:0!important; padding:0!important; border:0!important; }
+
+/* Guided text interview: persistent timer/controls, exact plain-text evidence. */
+.guided-timer { display:inline-flex; align-items:center; gap:8px; font-variant-numeric:tabular-nums; font-size:24px; font-weight:750; color:#155b48; white-space:nowrap; }
+.guided-timer small { font-size:11px; font-weight:500; white-space:normal; max-width:80px; }
+.guided-timer.warning { color:#8d3328; }
+.guided-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
+.guided-bar strong { display:block; font-size:14px; }
+.guided-bar .controls { margin:0; flex-wrap:wrap; }
+.guided-bar button { padding:8px 10px; font-size:12px; }
+.guided-fact { margin:14px 0; padding:12px; border:1px solid #dce5df; border-radius:10px; }
+.guided .practice-question { white-space:pre-wrap; }
+.guided textarea { max-width:100%; }
+@media (max-width:600px) {
+ .guided-bar { gap:6px; }
+ .guided-bar > div:first-child { display:none; }
+ .guided-bar .guided-timer { font-size:19px; }
+ .guided-bar .controls { gap:5px; }
+ .guided-bar button { padding:8px; font-size:11px; }
+}

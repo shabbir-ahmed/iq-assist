@@ -133,6 +133,8 @@ execFileSync(
 execFileSync("xcrun", ["swiftc", ...swiftOverlay, "-swift-version", "5", "-O", "-target", "arm64-apple-macos14.2", "-sdk", sdk,
     "-module-cache-path", path.join(root,".cache/swift"), "native/ResumeTextHelper.swift", "-framework", "PDFKit", "-o", "build/native/ResumeTextHelper"], {stdio:"inherit"});
 execFileSync("codesign", ["--force", "--sign", "-", "build/native/ResumeTextHelper"], {stdio:"inherit"});
+execFileSync("xcrun",["swiftc",...swiftOverlay,"-parse-as-library","-swift-version","5","-warnings-as-errors","-O","-target","arm64-apple-macos14.2","-sdk",sdk,"-module-cache-path",path.join(root,".cache/swift"),"native/GuidedVoiceHelper.swift","-framework","AVFAudio","-o","build/native/GuidedVoiceHelper"],{stdio:"inherit"});
+execFileSync("codesign",["--force","--sign","-","build/native/GuidedVoiceHelper"],{stdio:"inherit"});
 await copyFile("native/Info.plist", path.join(native, "Info.plist"));
 for (const attribute of ["com.apple.FinderInfo", "com.apple.ResourceFork"]) {
 	// Strip build-artifact Finder metadata only; preserve quarantine/security attributes.
@@ -179,7 +181,7 @@ await writeFile(
 	"build/build-info.json",
 	JSON.stringify(
 		{
-			version: "0.18.0",
+			version: "0.20.0",
 			arch: process.arch,
 			builtAt: new Date().toISOString(),
 			sdk,

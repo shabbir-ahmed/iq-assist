@@ -104,14 +104,14 @@ try{
  record('Stop cleans up; an exited selected process blocks Start and never broadens to system audio',{stopDurationMs:stopped.stopDurationMs});
  report.audioScreenshot=await screenshot('audio');
  await call('Emulation.setDeviceMetricsOverride',{width:760,height:650,deviceScaleFactor:1,mobile:false});
- for(const page of ['session','practice','audio','history','diagnostics']){
-  await click('nav-'+page);assert.equal(await visible('[data-testid=start]'),true);assert.equal(await visible('[data-testid=stop]'),true);
+ for(const page of ['session','guided','practice','audio','history','diagnostics']){
+  await click('nav-'+page);if(page==='guided'){assert.equal(await visible('[data-testid=guided-setup-bar]'),true);}else{assert.equal(await visible('[data-testid=start]'),true);assert.equal(await visible('[data-testid=stop]'),true);}
   assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true);
-  await evaluate('document.getElementById("main-content").scrollTo(0,10000)');assert.equal(await visible('[data-testid=stop]'),true);
+  await evaluate('document.getElementById("main-content").scrollTo(0,10000)');assert.equal(await visible(page==='guided'?'[data-testid=guided-setup-bar]':'[data-testid=stop]'),true);
  }
  report.compactScreenshot=await screenshot('compact');
  await call('Emulation.clearDeviceMetricsOverride');
- record('All five views keep Start/Stop visible at 760×650 without horizontal overflow');
+ record('All six views keep appropriate session controls or text-only guided setup visible at 760×650 without horizontal overflow');
  await click('nav-diagnostics');
  await evaluate('document.getElementById("main-content").scrollTo(0,0)');
  await click('play-test-tone');
