@@ -4,7 +4,7 @@ import {createServer} from 'node:net';
 import {readFile,writeFile,mkdir,readdir,stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
-import {openDesktop,waitFor} from './desktop-test.mjs';
+import {openDesktop,waitFor,settleNativeZoom} from './desktop-test.mjs';
 const root=process.cwd(),version=JSON.parse(await readFile('package.json')).version;
 const bundle=path.join(root,`dist/v${version}/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app`);
 const run=new Date().toISOString().replace(/[:.]/g,'-'),out=path.join(root,'qualification/local/practice-p1',run),runtime=path.join(root,'.cache/practice-p1',run);
@@ -77,19 +77,23 @@ try{
  const tone=await evaluate('window.capture.playTestTone()');assert.ok(tone.pid);assert.ok(await rejected('(async()=>{const s=await window.practice.getState();return window.practice.act({epoch:s.epoch,profileRevision:s.profile.revision,action:{type:"start",topic:"general-js"}})})()'));await evaluate('window.capture.stopTestTone()');
  const captureAfterCompeting = await capture();
  record('PA-01/21: pending meeting Start and active test playback block Practice; stopping them never auto-starts it',{pendingTicket:ticket});
+ await inspector.evaluate(`${win}.show();${win}.focus()`);await call('Page.bringToFront');
+ report.renderPreflight=await evaluate('({visibility:document.visibilityState,focused:document.hasFocus()})');
+ assert.equal(report.renderPreflight.visibility,'visible');assert.equal(report.renderPreflight.focused,true);
  // UI transitions include IPC, state publication, React commit and two render opportunities.
  const times=[];
  for(let i=0;i<15;i++){
   if((await state()).session){await action({type:'end'});await action({type:'reset-session'});}
   await settled();
+  await waitFor(()=>evaluate('(()=>{const b=document.querySelector("[data-testid=practice-start-general]");return !!b&&!b.disabled&&b.getClientRects().length&&!document.querySelector("[data-testid=practice-question]")})()'),4000,'Previous Practice question did not clear before timing');
   for(const first of [true,false]){
-   if(!first){await click('practice-skip');}
+   if(!first){await click('practice-skip');await waitFor(()=>evaluate('(()=>{const b=document.querySelector("[data-testid=practice-next]");return !!b&&!b.disabled&&b.getClientRects().length})()'),4000,'Next Practice question was not ready before timing');}
    const ms=await evaluate(`new Promise(resolve=>{const start=performance.now(),old=document.querySelector('[data-testid=practice-question]')?.textContent;const poll=()=>{const el=document.querySelector('[data-testid=practice-question]');if(el&&el.textContent!==old){requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(performance.now()-start)));}else setTimeout(poll,0);};document.querySelector('[data-testid=${first?'practice-start-general':'practice-next'}]').click();poll();})`);times.push(ms);
   }
  }
  const sorted=[...times].sort((a,b)=>a-b),p95=sorted[Math.ceil(times.length*.95)-1];report.questionLatency={samplesMs:times,count:times.length,p95Ms:p95,limitMs:500,misses:times.filter(v=>v>=500).length};assert.ok(p95<500);
  record('PA-25: 30 UI question transitions meet the proposed p95 readability target (render opportunities, not hardware paint)',report.questionLatency);
- await inspector.evaluate(`${win}.setSize(760,650)`);await inspector.evaluate(`${win}.webContents.setZoomFactor(2)`);await waitFor(()=>evaluate('innerWidth === 380'),3000,'200% zoom not applied');await click('nav-practice');await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
+ await inspector.evaluate(`${win}.setSize(760,650)`);await inspector.evaluate(`${win}.webContents.setZoomFactor(2)`);await settleNativeZoom(desktop);await click('nav-practice');await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
  const layout=await evaluate('({width:innerWidth,scrollWidth:document.documentElement.scrollWidth,stopVisible:(()=>{const r=document.querySelector("[data-testid=stop]").getBoundingClientRect();return r.width>0&&r.height>0&&r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth;})(),stopEnabled:!document.querySelector("[data-testid=stop]").disabled})');assert.ok(layout.scrollWidth<=layout.width+1);assert.ok(layout.stopVisible&&layout.stopEnabled);report.screenshots.zoom=await screenshot('zoom-200');
  await call('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});await call('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
  await evaluate('document.querySelector("[data-testid=practice-skip]").scrollIntoView({block:"center"})');await evaluate('new Promise(resolve=>requestAnimationFrame(resolve))');assert.ok(await evaluate('(()=>{const r=document.querySelector("[data-testid=practice-skip]").getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()'));report.screenshots.zoomTurn=await screenshot('zoom-200-turn');

@@ -97,6 +97,7 @@ export interface CaptureAPI {
 declare global {
 	interface Window {
 		capture: CaptureAPI;
+        guidedVoice: import("./guided-voice-types").GuidedVoiceAPI;
         guided: import("./guided-interview").GuidedAPI;
         guidedImport: Pick<import("./resume-import-types").ResumeImportAPI,"getState"|"choose"|"cancel"|"subscribe"> & {confirm(requestID:number,review:import("./guided-interview").GuidedProfileReview):Promise<import("./guided-interview").GuidedState>};
         practice: import("./practice").PracticeAPI;

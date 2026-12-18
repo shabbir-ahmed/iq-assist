@@ -4,7 +4,7 @@ import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-import {openDesktop,waitFor,chooseProcess} from './desktop-test.mjs';
+import {openDesktop,waitFor,chooseProcess,nativeLayoutOpportunity} from './desktop-test.mjs';
 
 const root=process.cwd(),version=JSON.parse(await readFile('package.json')).version;
 const bundle=path.join(root,`dist/v${version}/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app`);
@@ -37,8 +37,8 @@ with wave.open(sys.argv[1],'wb') as dest:
  const {evaluate,call}=desktop,click=id=>evaluate(`document.querySelector('[data-testid="${id}"]').click()`);
  const state=()=>evaluate('window.capture.getState()'),view=()=>evaluate('window.presentation.getState()');
  const bounds=()=>evaluate('({x:screenX,y:screenY,width:outerWidth,height:outerHeight})');
- const compact=async()=>{await click('open-compact');await waitFor(()=>evaluate('!!document.querySelector("[data-testid=compact-view]") && outerWidth<=500'),4000,'Compact view did not open');};
- const full=async()=>{await click('return-full');await waitFor(()=>evaluate('!!document.querySelector("[data-testid=open-compact]") && outerWidth>=760'),4000,'Full view did not return');};
+ const compact=async()=>{await click('open-compact');await waitFor(async()=>(await view()).mode==='compact',4000,'Native compact command did not complete');await nativeLayoutOpportunity(desktop);await waitFor(()=>evaluate('!!document.querySelector("[data-testid=compact-view]") && outerWidth<=500'),4000,'Compact view did not open');};
+ const full=async()=>{await click('return-full');await waitFor(async()=>(await view()).mode==='full',4000,'Native full command did not complete');await nativeLayoutOpportunity(desktop);await waitFor(()=>evaluate('!!document.querySelector("[data-testid=open-compact]") && outerWidth>=760'),4000,'Full view did not return');};
  const visible=selector=>evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return false;const r=e.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=0&&r.right<=innerWidth&&r.top>=0&&r.bottom<=innerHeight;})()`);
  const shot=async name=>{const result=await call('Page.captureScreenshot',{format:'png'}),file=path.join(out,`compact-${run}-${name}.png`);await writeFile(file,Buffer.from(result.data,'base64'));return file;};
  execFileSync(helper,['--benchmark-activate='+desktop.pid]);await call('Page.bringToFront');

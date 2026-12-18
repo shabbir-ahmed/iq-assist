@@ -122,3 +122,9 @@ const guidedImport={
  confirm:(requestID:number,review:import("./guided-interview").GuidedProfileReview)=>ipcRenderer.invoke("guided-import:confirm",requestID,review),
  subscribe:(callback:(state:import("./resume-import-types").ResumeImportState)=>void)=>{const listener=(_e:unknown,state:import("./resume-import-types").ResumeImportState)=>callback(state);ipcRenderer.on("guided-import:changed",listener);return()=>ipcRenderer.removeListener("guided-import:changed",listener);}
 };contextBridge.exposeInMainWorld("guidedImport",guidedImport);
+
+const guidedVoice:import("./guided-voice-types").GuidedVoiceAPI={
+ getState:()=>ipcRenderer.invoke("guided-voice:state"),refresh:version=>ipcRenderer.invoke("guided-voice:refresh",version),select:(version,id)=>ipcRenderer.invoke("guided-voice:select",version,id),
+ play:(version,binding,purpose)=>ipcRenderer.invoke("guided-voice:play",version,binding,purpose),stop:generation=>ipcRenderer.invoke("guided-voice:stop",generation),
+ subscribe:callback=>{const listener=(_e:unknown,state:import("./guided-voice-types").GuidedVoiceState)=>callback(state);ipcRenderer.on("guided-voice:changed",listener);return()=>ipcRenderer.removeListener("guided-voice:changed",listener);}
+};contextBridge.exposeInMainWorld("guidedVoice",guidedVoice);

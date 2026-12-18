@@ -104,6 +104,7 @@ export async function openDesktop(bundle, runtimeDirectory, extraArgs = []) {
 			);
 		return result.result.value;
 	};
+	await call("Page.bringToFront");
 	await waitFor(
 		() =>
 			evaluate(
@@ -150,4 +151,17 @@ export async function setRecognitionMode({ evaluate }, mode) {
     await evaluate('document.querySelector("[data-testid=nav-audio]").click()');
     await evaluate(`(()=>{const select=document.querySelector('[data-testid=recognition-mode]');select.value=${JSON.stringify(mode)};select.dispatchEvent(new Event('change',{bubbles:true}));})()`);
     await evaluate('document.querySelector("[data-testid=nav-session]").click()');
+}
+
+// Native zoom/resize is asynchronous. Force a render/layout opportunity before
+// checking CSS viewport dimensions; this is not hardware-paint evidence.
+export async function settleNativeZoom(desktop, width=380) {
+    await nativeLayoutOpportunity(desktop);
+    await waitFor(()=>desktop.evaluate(`innerWidth === ${width}`),4000,"Native zoom layout was not acknowledged");
+}
+
+export async function nativeLayoutOpportunity(desktop) {
+    await desktop.call("Page.bringToFront");
+    await desktop.call("Page.getLayoutMetrics");
+    await desktop.call("Page.captureScreenshot",{format:"png"});
 }

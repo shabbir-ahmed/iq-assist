@@ -1,3 +1,4 @@
+import {useGuidedVoice} from "./GuidedVoice";
 import React, { useEffect, useState, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import type { AudioSource, CaptureState, SourceList, SpeechSupport, WindowView } from "../shared";
@@ -97,6 +98,8 @@ function App() {
     const [state, setState] = useState(initial);
     const practice = usePractice();
     const guided = useGuidedInterview();
+    const voice=useGuidedVoice();
+    const voiceBusy=!!voice.state?.busy;
     const guidedImport = useGuidedImport();
     const guidedOwned = ["active","paused"].includes(guided.state?.session?.phase??"");
     const guidedPending = resumeImportPending(guidedImport);
@@ -222,14 +225,14 @@ function App() {
         document.getElementById(`${page}-heading`)?.focus({ preventScroll: true });
     }, [page]);
     function openPicker(event?: React.MouseEvent<HTMLButtonElement>) {
-        if (active || practiceActive || guidedOwned || importPending || preparing)
+        if (active || practiceActive || voiceBusy || guidedOwned || importPending || preparing)
             return;
         event?.currentTarget.focus({preventScroll:true});
         setPickerOpen(true);
         void refresh();
     }
     async function start() {
-        if (active || practiceActive || guidedOwned || importPending || pickerOpen || preparing || busy)
+        if (active || practiceActive || voiceBusy || guidedOwned || importPending || pickerOpen || preparing || busy)
             return;
         setError('');
         setStartingRequest(true);
@@ -293,7 +296,7 @@ function App() {
         }
     }
     async function testTone() {
-        if (active || practiceActive || guidedOwned || importPending || tonePID || toneBusy)
+        if (active || practiceActive || voiceBusy || guidedOwned || importPending || tonePID || toneBusy)
             return;
         setToneBusy(true);
         try {
@@ -389,7 +392,7 @@ function App() {
     const validSelected = availableSelection(selected, list?.sources ?? []);
     const missingCount = scope === 'processes' ? selected.length - validSelected.length : 0;
     const sourceSummary = scope === 'system' ? 'All system audio' : selected.length ? selected.map(s => s.name).join(', ') : 'No audio source selected';
-    const guidedSetupOnly=page==="guided"&&!active&&!practiceActive&&!importPending&&!guidedOwned;
+    const guidedSetupOnly=page==="guided"&&!active&&!practiceActive&&!importPending&&!guidedOwned&&!voiceBusy;
     const pageCopy = {
         session: ['Live session', 'A clear view of what they asked.'],
         audio: ['Audio setup', 'Choose your meeting audio and transcription preferences.'],
@@ -405,7 +408,7 @@ function App() {
             <p>{active ? "Keep listening. Completed question wording will stay visible while new speech arrives." : "Return to the full app to choose audio and start listening."}</p>
         </div>}
     </CompactQuestion>;
-    return <div className={`app-shell ${page === "history" && !active && !practiceActive && !guidedOwned && !importPending ? "history-reading" : ""}`}>
+    return <div className={`app-shell ${page === "history" && !active && !practiceActive && !voiceBusy && !guidedOwned && !importPending ? "history-reading" : ""}`}>
         <aside className="sidebar">
             <div className="brand-mark" aria-hidden="true"><img src={appLogo} alt="" width="44" height="44" /></div>
             <div className="brand-name">Interview Question<br />Assistant</div>
@@ -418,32 +421,33 @@ function App() {
         </aside>
         <div className="workspace">
             <div className="session-bar" aria-label="Listening controls" data-testid="session-bar">
-                {guidedOwned&&guided.state&&<div className="guided-bar" data-testid="guided-session-bar"><div><span className="eyebrow">GUIDED INTERVIEW · TEXT ONLY</span><strong>{guided.state.session?.phase==="paused"?"Paused · draft retained":"Answer in your own words"}</strong></div><GuidedTimer state={guided.state}/><div className="controls"><button type="button" data-testid="guided-toolbar-pause-resume" onClick={()=>void guided.act({type:guided.state!.session!.phase==="paused"?"resume":"pause"})}>{guided.state.session?.phase==="paused"?"Resume":"Pause"}</button><button type="button" className="stop" data-testid="guided-toolbar-end" onClick={()=>void guided.act({type:"end"})}>End</button><button type="button" className="stop" data-testid="guided-global-stop" onClick={()=>void stop()}>Stop</button>{page!=="guided"&&<button type="button" onClick={()=>setPage("guided")}>Return to interview</button>}</div></div>}
-                {guidedSetupOnly&&<div className="guided-bar" data-testid="guided-setup-bar"><strong>Guided interview · text only</strong><span className="hint">Confirm a CV profile before starting the 15-minute timer.</span></div>}
-                <div className="bar-main" hidden={guidedOwned||guidedSetupOnly}>
+                {guidedOwned&&guided.state&&<div className="guided-bar" data-testid="guided-session-bar"><div><span className="eyebrow">GUIDED INTERVIEW · TYPED ANSWERS</span><strong>{guided.state.session?.phase==="paused"?"Paused · draft retained":voiceBusy?"Question voice · "+voice.state?.phase:"Answer in your own words"}</strong></div><GuidedTimer state={guided.state}/><div className="controls"><button type="button" data-testid="guided-toolbar-pause-resume" onClick={()=>void guided.act({type:guided.state!.session!.phase==="paused"?"resume":"pause"})}>{guided.state.session?.phase==="paused"?"Resume":"Pause"}</button><button type="button" className="stop" data-testid="guided-toolbar-end" onClick={()=>void guided.act({type:"end"})}>End</button><button type="button" className="stop" data-testid="guided-global-stop" onClick={()=>void stop()}>Stop</button>{page!=="guided"&&<button type="button" onClick={()=>setPage("guided")}>Return to interview</button>}</div></div>}
+                {!guidedOwned&&voiceBusy&&voice.state&&<div className="guided-bar" data-testid="guided-preview-bar"><strong>Local voice {voice.state.purpose==="preview"?"preview":"playback"} · {voice.state.phase}</strong><button type="button" className="stop" data-testid="guided-preview-stop" onClick={()=>void voice.run(()=>window.guidedVoice.stop(voice.state!.generation))}>Stop playback</button></div>}
+                {guidedSetupOnly&&<div className="guided-bar" data-testid="guided-setup-bar"><strong>Guided interview · typed answers</strong><span className="hint">Confirm a CV profile before starting the 15-minute timer.</span></div>}
+                <div className="bar-main" hidden={guidedOwned||guidedSetupOnly||voiceBusy}>
                     <div className="source-summary">
                         <span className="eyebrow">{importPending ? "RESUME IMPORT" : practiceActive ? 'PRACTICE' : 'LISTENING SOURCE'}</span>
                         <strong data-testid="selected-source" title={practiceMicrophone?.busy ? "Practice default microphone" : importPending || practiceActive ? "No media opened" : sourceSummary}>{importPending ? "Resume import · no recording" : practiceActive ? practiceMicrophone?.busy ? "Practice microphone · " + practiceMicrophone.phase : "Practice in progress · microphone off" : sourceSummary}</strong>
-                        <button type="button" className="link" data-testid="change-source" hidden={practiceActive || guidedOwned || importPending} disabled={active || practiceActive || guidedOwned || importPending || preparing} aria-haspopup="dialog" onClick={openPicker}>{selected.length || scope === 'system' ? 'Change source' : 'Choose processes…'}</button>
+                        <button type="button" className="link" data-testid="change-source" hidden={practiceActive || guidedOwned || voiceBusy || importPending} disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing} aria-haspopup="dialog" onClick={openPicker}>{selected.length || scope === 'system' ? 'Change source' : 'Choose processes…'}</button>
                     </div>
                     <div className="bar-actions">
-                        <button type="button" className="secondary" data-testid="open-compact" hidden={practiceActive || guidedOwned || importPending} disabled={importPending || practiceActive || pickerOpen || viewBusy} onClick={() => void changeView("compact")}>Compact view</button>
+                        <button type="button" className="secondary" data-testid="open-compact" hidden={practiceActive || guidedOwned || voiceBusy || importPending} disabled={importPending || practiceActive || pickerOpen || viewBusy} onClick={() => void changeView("compact")}>Compact view</button>
                         <span className={`badge ${state.phase}`} data-testid="status" role="status">{importPending ? "Resume import" : practiceActive ? practiceMicrophone?.busy ? "Microphone " + practiceMicrophone.phase : "Practice active" : status}</span>
-                        <button type="button" className="primary" data-testid="start" hidden={practiceActive || guidedOwned || importPending} onClick={() => void start()} disabled={active || practiceActive || guidedOwned || importPending || pickerOpen || busy || preparing || (transcribe && !support?.ready) || (scope === 'processes' && (!selected.length || missingCount > 0))}>Start listening</button>
-                        <button type="button" className="stop" data-testid="stop" onClick={() => void stop()} disabled={(!active && !practiceActive && !guidedOwned && !importPending) || state.phase === 'stopping'}>{importPending ? 'Cancel import' : practiceActive ? 'Stop Practice' : 'Stop listening'}</button>
+                        <button type="button" className="primary" data-testid="start" hidden={practiceActive || guidedOwned || voiceBusy || importPending} onClick={() => void start()} disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || pickerOpen || busy || preparing || (transcribe && !support?.ready) || (scope === 'processes' && (!selected.length || missingCount > 0))}>Start listening</button>
+                        <button type="button" className="stop" data-testid="stop" onClick={() => void stop()} disabled={(!active && !practiceActive && !voiceBusy && !guidedOwned && !importPending) || state.phase === 'stopping'}>{importPending ? 'Cancel import' : practiceActive ? 'Stop Practice' : 'Stop listening'}</button>
                         {practiceActive && practiceMicrophone?.phase === "recording" && practice.state && <button type="button" data-testid="practice-toolbar-finish" onClick={()=>void window.practiceSpeech.finish(speechBinding(practice.state!)).catch(e=>setError(e.message))}>Finish answer</button>}
                         {practiceActive && page !== 'practice' && <button type="button" onClick={()=>setPage('practice')}>Return to Practice</button>}
                     </div>
                 </div>
-                <div className="signal-line" hidden={practiceActive || guidedOwned || guidedSetupOnly || importPending}>
+                <div className="signal-line" hidden={practiceActive || guidedOwned || voiceBusy || guidedSetupOnly || importPending}>
                     <div className="meter" role="meter" aria-label="Incoming audio level" aria-valuemin={-60} aria-valuemax={0} aria-valuenow={Math.round(db)}>
                         <div className="meter-fill" style={{ transform: `scaleX(${active ? (db + 60) / 60 : 0})` }} />
                     </div>
                     <span>{active && state.rms > 0 ? `${db.toFixed(0)} dBFS` : 'No signal'}</span>
                     <span className="bar-message" role="status">{state.message}</span>
                 </div>
-                {!active && !practiceActive && !guidedOwned && !guidedSetupOnly && !importPending && transcribe && !support?.ready && <p className="bar-hint">{preparing ? 'Preparing the English model…' : support ? 'Transcription needs setup.' : 'Checking the English model…'} <button type="button" className="link" onClick={() => setPage('audio')}>Audio setup</button></p>}
-                {!guidedOwned && !guidedSetupOnly && missingCount > 0 && <p className="error" role="status">{missingCount} selected process{missingCount === 1 ? ' is' : 'es are'} unavailable. Choose a replacement before Start.</p>}
+                {!active && !practiceActive && !voiceBusy && !guidedOwned && !guidedSetupOnly && !importPending && transcribe && !support?.ready && <p className="bar-hint">{preparing ? 'Preparing the English model…' : support ? 'Transcription needs setup.' : 'Checking the English model…'} <button type="button" className="link" onClick={() => setPage('audio')}>Audio setup</button></p>}
+                {!guidedOwned && !voiceBusy && !guidedSetupOnly && missingCount > 0 && <p className="error" role="status">{missingCount} selected process{missingCount === 1 ? ' is' : 'es are'} unavailable. Choose a replacement before Start.</p>}
                 {practiceActive && practiceMicrophone?.busy && <p className="bar-hint" role="status" data-testid="practice-recording-notice">{practiceMicrophone.message} Finish closes input for review. Stop pauses Practice and rejects late speech.</p>}
                 {practiceStorage?.error && <p role="alert" className="error" data-testid="practice-storage-error">{practiceStorage.error}</p>}
                 {historyStatus?.error && <p className="error" role="alert" data-testid="history-save-error">{historyStatus.error}</p>}
@@ -530,7 +534,7 @@ function App() {
                         <div className="section-heading">
                             <h2 id="transcript-heading">Live transcript</h2>
                             <div className="transcript-actions">
-                                <button className="secondary" data-testid="clear-transcript" disabled={active || practiceActive || guidedOwned || importPending || preparing || (segments.length === 0 && (state.microphoneTranscript?.segments.length ?? 0) === 0 && (questions?.cards.length ?? 0) === 0)} onClick={() => {
+                                <button className="secondary" data-testid="clear-transcript" disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing || (segments.length === 0 && (state.microphoneTranscript?.segments.length ?? 0) === 0 && (questions?.cards.length ?? 0) === 0)} onClick={() => {
                                     void window.capture
                                         .clearTranscript()
                                         .then(setState)
@@ -582,8 +586,8 @@ function App() {
                         </div>
                     </section>}
                 </div>
-                <div hidden={page !== 'guided'} data-page="guided"><GuidedInterviewView guided={guided} importState={guidedImport} blocked={active||practiceActive||!!practiceMicrophone?.busy||resumeImportPending(resumeImport.state)||!!practiceStorage?.busy||!!tonePID||toneBusy||preparing||pickerOpen||busy}/></div>
-                <div hidden={page !== 'practice'} data-page="practice"><PracticeView state={practice.state} update={practice.update} error={practice.error} setError={practice.setError} meetingActive={active} blocked={guidedOwned || !!practiceStorage?.busy || importPending || !!tonePID || toneBusy || preparing || pickerOpen || busy} visible={page === 'practice'} speechReady={!!support?.ready} microphonePermission={microphonePermission} importState={resumeImport.state} importError={resumeImport.error} importBlocked={guidedOwned || guidedPending || !!practiceStorage?.busy || !!tonePID || toneBusy || preparing || pickerOpen || busy} /></div>
+                <div hidden={page !== 'guided'} data-page="guided"><GuidedInterviewView voice={voice} guided={guided} importState={guidedImport} blocked={voiceBusy||active||practiceActive||!!practiceMicrophone?.busy||resumeImportPending(resumeImport.state)||!!practiceStorage?.busy||!!tonePID||toneBusy||preparing||pickerOpen||busy}/></div>
+                <div hidden={page !== 'practice'} data-page="practice"><PracticeView state={practice.state} update={practice.update} error={practice.error} setError={practice.setError} meetingActive={active} blocked={guidedOwned || voiceBusy || !!practiceStorage?.busy || importPending || !!tonePID || toneBusy || preparing || pickerOpen || busy} visible={page === 'practice'} speechReady={!!support?.ready} microphonePermission={microphonePermission} importState={resumeImport.state} importError={resumeImport.error} importBlocked={guidedOwned || voiceBusy || guidedPending || !!practiceStorage?.busy || !!tonePID || toneBusy || preparing || pickerOpen || busy} /></div>
                 {page === "history" && <><div className="controls history-tabs" role="group" aria-label="History type"><button type="button" aria-pressed={historyTab==="meetings"} data-testid="history-meetings" onClick={()=>setHistoryTab("meetings")}>Meetings</button><button type="button" aria-pressed={historyTab==="practice"} data-testid="history-practice" onClick={()=>setHistoryTab("practice")}>Practice</button></div>{historyTab==="meetings"?<MeetingHistoryView activeID={historyStatus?.activeID}/>:<PracticeLibraryView state={practice.state} onProfileLoaded={()=>setPage("practice")}/>}</>}
                 <div hidden={page !== 'audio'} data-page="audio">
                     <section className="panel" aria-labelledby="source-heading">
@@ -591,13 +595,13 @@ function App() {
                             <h2 id="source-heading">Meeting audio</h2>
                         </div>
                         <div className="scope-options" role="group" aria-label="Capture scope">
-                            <button type="button" className={`scope-option ${scope === 'processes' ? 'chosen' : ''}`} data-testid="choose-processes" aria-pressed={scope === 'processes'} aria-haspopup="dialog" disabled={active || practiceActive || guidedOwned || importPending || preparing} onClick={openPicker}>
+                            <button type="button" className={`scope-option ${scope === 'processes' ? 'chosen' : ''}`} data-testid="choose-processes" aria-pressed={scope === 'processes'} aria-haspopup="dialog" disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing} onClick={openPicker}>
                                 <strong>Selected audio processes <span aria-hidden="true">›</span>
                                 </strong>
                                 <span>Choose the apps playing your meeting. Browser helpers may include other tabs.</span>
                                 <small>{selected.length} applied · choose processes…</small>
                             </button>
-                            <button type="button" className={`scope-option ${scope === 'system' ? 'chosen' : ''}`} data-testid="scope-system" aria-pressed={scope === 'system'} disabled={active || practiceActive || guidedOwned || importPending || preparing} onClick={() => {
+                            <button type="button" className={`scope-option ${scope === 'system' ? 'chosen' : ''}`} data-testid="scope-system" aria-pressed={scope === 'system'} disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing} onClick={() => {
                                 if (!active)
                                     setScope('system');
                             }}>
@@ -615,12 +619,12 @@ function App() {
                         </div>
                         <div className="speech-setup">
                             <label className="scope">
-                                <input data-testid="enable-transcription" type="checkbox" checked={transcribe} disabled={active || practiceActive || guidedOwned || importPending || preparing} onChange={(event) => setTranscribe(event.target.checked)} />{" "}
+                                <input data-testid="enable-transcription" type="checkbox" checked={transcribe} disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing} onChange={(event) => setTranscribe(event.target.checked)} />{" "}
                                 Live English transcript on this Mac
                             </label>
                             <label className="pause-setting recognition-mode">
                                 Recognition priority{" "}
-                                <select data-testid="recognition-mode" value={recognitionMode} disabled={active || practiceActive || guidedOwned || importPending || preparing} onChange={(event) => setRecognitionMode(event.target.value as "accurate" | "fast")}>
+                                <select data-testid="recognition-mode" value={recognitionMode} disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing} onChange={(event) => setRecognitionMode(event.target.value as "accurate" | "fast")}>
                                     <option value="accurate">Accuracy first</option>
                                     <option value="fast">Faster captions</option>
                                 </select>
@@ -636,7 +640,7 @@ function App() {
                                     : (support?.message ??
                                         "Checking the on-device speech model…")}
                             </p>
-                            {support?.available && !support.ready && (<button className="secondary" data-testid="prepare-speech" disabled={active || practiceActive || guidedOwned || importPending || preparing} onClick={() => void prepareSpeech()}>
+                            {support?.available && !support.ready && (<button className="secondary" data-testid="prepare-speech" disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing} onClick={() => void prepareSpeech()}>
                                 {preparing
                                     ? "Preparing model…"
                                     : "Prepare free English model"}
@@ -651,10 +655,10 @@ function App() {
                     </section>
                     <section className="panel" aria-labelledby="meeting-history-heading">
                         <h2 id="meeting-history-heading">Your answers and local history</h2>
-                        <label className="scope"><input type="checkbox" data-testid="include-microphone" checked={microphone} disabled={active || practiceActive || guidedOwned || importPending || preparing || !transcribe} onChange={e => setMicrophone(e.target.checked)} /> Include my microphone</label>
+                        <label className="scope"><input type="checkbox" data-testid="include-microphone" checked={microphone} disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing || !transcribe} onChange={e => setMicrophone(e.target.checked)} /> Include my microphone</label>
                         <p className="hint" data-testid="microphone-permission">Microphone permission: {microphonePermission === 3 ? 'Allowed' : microphonePermission === 2 ? 'Denied — enable it in macOS Privacy & Security before using this option' : microphonePermission === 1 ? 'Restricted by macOS' : microphonePermission === 0 ? 'Not requested — macOS will ask after Start' : 'Not checked'}. <button type="button" className="link" onClick={() => void window.capture.microphoneSupport().then(s => setMicrophonePermission(s.authorization))}>Check again</button></p>
                         <p className="hint">Transcribes your answers as a separate track using the macOS default input. Microphone permission is requested after Start. Stop before changing the input device. Use headphones to reduce meeting audio leaking into this track. This app does not control your meeting app’s mute button.</p>
-                        <label className="scope"><input type="checkbox" data-testid="save-history" checked={saveHistory} disabled={active || practiceActive || guidedOwned || importPending || preparing || !transcribe} onChange={e => setSaveHistory(e.target.checked)} /> Save full transcript to local history</label>
+                        <label className="scope"><input type="checkbox" data-testid="save-history" checked={saveHistory} disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing || !transcribe} onChange={e => setSaveHistory(e.target.checked)} /> Save full transcript to local history</label>
                         <p className="hint">After Start, recognized text is saved on this Mac until you delete it. Both options start off. No audio file is recorded. History labels audio sources, not individual remote speakers. Use this with participants’ permission.</p>
                         {historyStatus && <p className="history-path">Local folder: {historyStatus.directory}</p>}
                         <button className="secondary" onClick={() => void window.meetings.openFolder().catch(() => setError("Could not open the meeting folder."))}>Open local folder</button>
@@ -678,8 +682,8 @@ function App() {
                             <li>Press Start and check the signal meter. Stop listening when finished.</li>
                         </ol>
                         <div className="controls">
-                            <button type="button" className="secondary" data-testid="play-test-tone" disabled={active || practiceActive || guidedOwned || importPending || toneBusy || !!tonePID} onClick={() => void testTone()}>{toneBusy ? 'Starting…' : tonePID ? 'Test tone playing' : 'Play test tone'}</button>
-                            <button type="button" className="secondary" disabled={active || practiceActive || guidedOwned || importPending || preparing} aria-haspopup="dialog" onClick={openPicker}>Choose processes…</button>
+                            <button type="button" className="secondary" data-testid="play-test-tone" disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || toneBusy || !!tonePID} onClick={() => void testTone()}>{toneBusy ? 'Starting…' : tonePID ? 'Test tone playing' : 'Play test tone'}</button>
+                            <button type="button" className="secondary" disabled={active || practiceActive || voiceBusy || guidedOwned || importPending || preparing} aria-haspopup="dialog" onClick={openPicker}>Choose processes…</button>
                         </div>
                         <p className="hint">Playback remains visible in the control bar when you navigate. Use Stop test tone there at any time.</p>
                     </section>
@@ -700,7 +704,7 @@ function App() {
             </main>
         </div>
         {pickerOpen && !active && <ProcessPicker list={list} selected={selected} busy={busy} error={error} tonePID={tonePID} onRefresh={() => void refresh()} onCancel={() => setPickerOpen(false)} onApply={sources => {
-            if (active || practiceActive || guidedOwned || importPending || preparing)
+            if (active || practiceActive || voiceBusy || guidedOwned || importPending || preparing)
                 return; setSelected(sources); setScope('processes'); setPickerOpen(false);
         }} />}
     </div>;

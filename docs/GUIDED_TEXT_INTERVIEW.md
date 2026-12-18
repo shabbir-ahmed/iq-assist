@@ -1,6 +1,6 @@
 # Guided text interview
 
-Implemented in **0.19.0 (build 22)** · 17 December 2026 · development prototype.
+Coordinator introduced in **0.19.0 (build 22)**. Current **0.20.0 (build 23)** adds [explicit local question playback](GUIDED_QUESTION_PLAYBACK.md); answers remain typed. Development prototype.
 
 The **Guided interview** sidebar page provides CV confirmation and a timed, text-first session. The existing **Practice interview** page remains available for manual review, microphone answers and optional Practice history. Their profiles and sessions are separate.
 
@@ -15,7 +15,7 @@ The **Guided interview** sidebar page provides CV confirmation and a timed, text
 7. **End** finishes explicitly. **Stop**, including native **Session → Stop / ⌘⇧S**, interrupts terminally. Neither action confirms a draft. At the time limit the session expires. Review the in-memory summary of posed questions, confirmed answers, skipped questions and unfinished drafts.
 8. **New interview with this profile** clears the previous summary and allows a fresh Start. **Clear guided profile and session** removes guided data from memory. Quitting also discards it.
 
-A session has a **15-minute active-time maximum**, including reading and typing. Paused time is excluded. The finite question bank can run out earlier; it then ends with an explicit reason. It does not manufacture questions to fill the clock. There is a 24-question ceiling.
+A session has a **15-minute active-time maximum**, including reading, optional question playback and typing. Paused time is excluded. The finite question bank can run out earlier; it then ends with an explicit reason. It does not manufacture questions to fill the clock. There is a 24-question ceiling.
 
 ## Source and privacy behavior
 
@@ -25,7 +25,7 @@ Suggestions use transparent line heuristics. They are not semantic CV analysis o
 
 Edited confirmed wording and the exact original source span remain separate. Imported source metadata includes the document basename, hash, parser and byte/page metadata. Candidate-added facts have no fabricated CV excerpt. The confirmed main-process profile retains only selected facts and their needed excerpts/provenance, not the entire extracted CV. A source preview can remain in renderer memory until cleared or quit. The original file is read only. Guided sessions do not create History archives or save raw audio, CV copies or answer files. Existing meeting and manual Practice saving settings do not save guided sessions.
 
-Questions come from the [constrained planner](GUIDED_QUESTION_PLANNER.md), using fixed author-draft templates. Each displayed plan carries a snapshot of confirmed facts and any exact confirmed answer evidence. Unknown, negated or missing information requests clarification rather than asserting an outcome. Attribution is not an external fact check or technical correctness assessment. There is no local-model call, web request, microphone recording, voice playback, scoring or generated solution in this slice.
+Questions come from the [constrained planner](GUIDED_QUESTION_PLANNER.md), using fixed author-draft templates. Each displayed plan carries a snapshot of confirmed facts and any exact confirmed answer evidence. Unknown, negated or missing information requests clarification rather than asserting an outcome. Attribution is not an external fact check or technical correctness assessment. There is no local-model call, web request, guided microphone recording, scoring or generated solution. Optional explicit native voice playback is available in v0.20.0; it reads only the displayed question.
 
 ## Coordinator contract
 
@@ -55,4 +55,4 @@ Current run results and exact local evidence paths are recorded in [project stat
 
 ## Next development slice
 
-Integrate explicit local question playback and available native voice selection with the coordinator, including preview, cancellation, Pause/Stop/expiry and missing-voice handling. Confirm spoken wording matches the source-bound displayed plan before considering automatic microphone turn switching. Natural voice quality, Arabic-accented English, feedback accuracy and grammar/delivery scoring require separate evidence and product work.
+Explicit local question playback is implemented in v0.20.0. Next, integrate explicit guided Record → Finish → wording Review → Confirm with the coordinator and native microphone driver. Playback completion and Resume must never start recording. Natural voice quality, Arabic-accented English, feedback accuracy and grammar/delivery scoring require separate evidence and product work.

@@ -1,3 +1,4 @@
+import {guidedVoicePreview,type GuidedVoiceBinding,type GuidedVoiceTarget,type VoicePurpose} from "./guided-voice-types";
 import {randomUUID} from "node:crypto";
 import type {PracticeFact} from "./practice";
 import type {ResumeBinding,ResumeImportResult,ResumeOrigin} from "./resume-import-types";
@@ -80,6 +81,25 @@ export class GuidedInterviewController {
   for(const fact of s.facts)if(this.pose(next,fact,0))return;
   if(this.clock()>=s.deadlineMs){s.phase="expired";s.reason="time_limit";s.remainingMs=0;next.epoch++;next.message="The 15-minute limit was reached. Accepted wording is frozen.";return;}
   s.phase="ended";s.reason=s.turns.length>=guidedLimits.turns?"turn_limit":"questions_exhausted";next.epoch++;next.message="All available questions have been used. This finite draft bank can finish before 15 minutes.";
+ }
+ /** Resolve only the current, main-owned question; never accept text from IPC. */
+ playbackTarget(raw:GuidedVoiceBinding,purpose:VoicePurpose):GuidedVoiceTarget {
+  this.tick();const state=this.state,s=state.session,turn=s?.turns.at(-1);
+  const binding:GuidedVoiceBinding={epoch:state.epoch,setupRevision:state.setup.revision,sessionID:s?.id,sessionRevision:s?.revision,turnID:turn?.id};
+  if(!raw||raw.epoch!==binding.epoch||raw.setupRevision!==binding.setupRevision||raw.sessionID!==binding.sessionID||raw.sessionRevision!==binding.sessionRevision||raw.turnID!==binding.turnID)throw Error("Playback belongs to an older profile, session or question.");
+  if(purpose==="preview"){
+   if(s)throw Error("Preview a voice before starting an interview. Play question reads the active prompt.");
+   return {binding,text:guidedVoicePreview,purpose};
+  }
+  if(purpose!=="question"||s?.phase!=="active"||!turn||turn.confirmed||turn.skipped||!turn.plan.question||s.askedKeys.at(-1)!==turn.plan.key)throw Error("Only the active displayed question can be played. Resume explicitly if paused.");
+  const fact=s.facts.find(f=>f.id===turn.factID);if(!fact)throw Error("Question evidence is unavailable.");
+  const previous=s.turns.at(-2),confirmed=turn.depth===1?previous?.confirmed:undefined;
+  if(turn.depth===1&&(!confirmed||previous?.factID!==turn.factID))throw Error("Follow-up evidence is unavailable.");
+  const context=this.context({...s,askedKeys:s.askedKeys.slice(0,-1)},fact,turn.id,confirmed?{id:confirmed.id,revision:1,text:confirmed.text,source:"typed",status:"confirmed",unfinished:false}:undefined);
+  const request={...turn.plan.request,token:guidedPlannerToken(context)},proposal=planGuidedQuestion(context,request,this.clock());
+  const content=(p:GuidedQuestionPlan)=>{const {id,request,...rest}=p;return JSON.stringify(rest);};
+  if(!canPublishGuidedQuestion(proposal,context,this.clock())||content(proposal)!==content(turn.plan))throw Error("Question evidence changed. Playback was refused; use the displayed wording.");
+  return {binding,text:turn.plan.question,purpose};
  }
  stop(reason="Stopped explicitly. Accepted wording is frozen."){
   this.tick();const next=structuredClone(this.state);next.epoch++;
