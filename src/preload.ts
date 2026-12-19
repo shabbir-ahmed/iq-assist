@@ -128,3 +128,8 @@ const guidedVoice:import("./guided-voice-types").GuidedVoiceAPI={
  play:(version,binding,purpose)=>ipcRenderer.invoke("guided-voice:play",version,binding,purpose),stop:generation=>ipcRenderer.invoke("guided-voice:stop",generation),
  subscribe:callback=>{const listener=(_e:unknown,state:import("./guided-voice-types").GuidedVoiceState)=>callback(state);ipcRenderer.on("guided-voice:changed",listener);return()=>ipcRenderer.removeListener("guided-voice:changed",listener);}
 };contextBridge.exposeInMainWorld("guidedVoice",guidedVoice);
+
+const guidedSpeech:import("./guided-speech-types").GuidedSpeechAPI={
+ status:()=>ipcRenderer.invoke("guided-speech:status"),record:b=>ipcRenderer.invoke("guided-speech:record",b),finish:b=>ipcRenderer.invoke("guided-speech:finish",b),stop:b=>ipcRenderer.invoke("guided-speech:stop",b),
+ subscribe:callback=>{const listener=(_e:unknown,s:import("./practice-speech-types").PracticeSpeechStatus)=>callback(s);ipcRenderer.on("guided-speech:changed",listener);return()=>ipcRenderer.removeListener("guided-speech:changed",listener);}
+};contextBridge.exposeInMainWorld("guidedSpeech",guidedSpeech);

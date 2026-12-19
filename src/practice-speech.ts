@@ -8,7 +8,7 @@ export interface PracticeSpeechDependencies {
  transcript(binding:PracticeSpeechBinding,generation:number,segments:ReturnType<TranscriptStore["snapshot"]>["segments"]):void;
  seal(binding:PracticeSpeechBinding,generation:number,status:PracticeSpeechPhase,message:string,incomplete:boolean,truncated:boolean):void;
  changed(state:PracticeSpeechStatus):void;
- finishMs?:number;startupMs?:number;recordMs?:number;killMs?:number;
+ context?:"Practice"|"Guided interview";finishMs?:number;startupMs?:number;recordMs?:number;killMs?:number;
 }
 /** One microphone-only child; finalization accepts scoped results, Stop does not. */
 export class PracticeSpeech {
@@ -21,7 +21,7 @@ export class PracticeSpeech {
  private current(child:ChildProcessWithoutNullStreams,generation:number){return this.child===child&&this.state.generation===generation;}
  private same(b:PracticeSpeechBinding){return !!b&&!!this.binding&&b.epoch===this.binding.epoch&&b.sessionID===this.binding.sessionID&&b.attemptID===this.binding.attemptID&&b.answerRevision===this.binding.answerRevision;}
  record(binding:PracticeSpeechBinding){
-  if(this.busy||!this.deps.canRecord())throw Error("Finish/stop the current operation before recording a Practice answer.");
+  if(this.busy||!this.deps.canRecord())throw Error(`Finish/stop the current operation before recording a ${this.deps.context??"Practice"} answer.`);
   const generation=this.state.generation+1;
   this.deps.begin(binding,generation);this.state={...this.state,generation};this.binding={...binding};this.transcript.clear();this.accepting=true;this.finishDeadline=0;
   let child:ChildProcessWithoutNullStreams;
@@ -63,7 +63,7 @@ export class PracticeSpeech {
   }else if(raw.type==="practice_stopped"){
    this.closeTake(raw.reason==="recording_limit"?"limit":"error",raw.reason==="recording_limit"?"Five-minute limit reached. Available wording is incomplete.":"The microphone stopped or changed. Available wording is unfinished; check the input and retry or type.",true);
   }else if(raw.type==="error"||raw.type==="transcription_status"&&raw.status==="error"){
-   const message=raw.stage==="microphone_permission"?"Microphone access was denied/restricted. Enable it in macOS Privacy & Security or use typed entry.":raw.stage==="speech_model_missing"?"The local English model is not installed. Stop Practice and prepare it in Audio setup, or use typed entry.":"Local microphone transcription failed or is unavailable. Check the input/model and retry, or use typed entry.";
+   const message=raw.stage==="microphone_permission"?"Microphone access was denied/restricted. Enable it in macOS Privacy & Security or use typed entry.":raw.stage==="speech_model_missing"?`The local English model is not installed. Stop ${this.deps.context??"Practice"} and prepare it in Audio setup, or use typed entry.`:"Local microphone transcription failed or is unavailable. Check the input/model and retry, or use typed entry.";
    this.closeTake("error",message,true);
   }else if(raw.type!=="transcription_status")throw Error();
  }

@@ -16,7 +16,7 @@ export function GuidedVoiceControls({voice,guided,blocked}:{voice:GuidedVoiceHoo
  const available=v.inventory==="ready"&&v.voices.some(item=>item.id===v.selectedID);
  const play=(purpose:VoicePurpose)=>void voice.run(()=>window.guidedVoice.play(v.version,binding,purpose));
  return <section className="panel guided-voice" data-testid="guided-voice-controls" aria-labelledby="guided-voice-heading">
-  <h2 id="guided-voice-heading">Optional local question voice</h2><p className="hint">Playback uses an available macOS English voice. Every preview and question needs an explicit click. Microphone recording stays off.</p>
+  <h2 id="guided-voice-heading">Optional local question voice</h2><p className="hint">Playback uses an available macOS English voice. Every preview and question needs an explicit click. Playback never starts recording; microphone answers require Record.</p>
   <label>Interviewer voice<select data-testid="guided-voice-select" value={v.selectedID} disabled={blocked||v.busy||v.inventory!=="ready"} onChange={e=>void voice.run(()=>window.guidedVoice.select(v.version,e.target.value))}>
    {!v.selectedID&&<option value="">Choose an available English voice</option>}{v.selectedID&&!v.voices.some(item=>item.id===v.selectedID)&&<option value={v.selectedID}>Selected voice unavailable · choose another</option>}
    {v.voices.map(item=><option value={item.id} key={item.id}>{item.name} · {item.language} · {item.gender===2?"Female":item.gender===1?"Male":"Gender unspecified"}</option>)}

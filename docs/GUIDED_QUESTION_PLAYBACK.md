@@ -2,7 +2,7 @@
 
 Implemented in **0.20.0 (build 23)** · 18 December 2026 · macOS development prototype.
 
-Guided interview can read the current source-backed question using an available native English voice. Preview and question playback each require an explicit action. Guided answers remain typed. The existing microphone answers in manual Practice still require **Record answer**; nothing here starts that recorder.
+Guided interview can read the current source-backed question using an available native English voice. Preview and question playback each require an explicit action. Guided answers can be typed or [recorded explicitly](GUIDED_MICROPHONE_ANSWERS.md) in v0.21.0. The existing microphone answers in manual Practice still require **Record answer**; nothing here starts that recorder.
 
 ## Use it
 
@@ -13,7 +13,7 @@ Guided interview can read the current source-backed question using an available 
 5. **Stop playback** cancels only speech; the text session and active-time timer continue. **Pause** cancels speech and freezes the session clock/draft. **Resume** retains the same question and draft without restarting speech. Choose Play question again to read the whole question from the beginning.
 6. **Confirm answer and continue**, **Skip**, **End**, global/native **Session → Stop (⌘⇧S)** and deadline expiry all cancel current speech. No native speech completion confirms an answer, advances a question, starts a microphone or restarts playback.
 
-The 15-minute budget includes reading, question playback and typing. A short native teardown can show **Waiting for native playback to release…**. Another playback or competing session cannot start until release. Stop remains available. Guided answers/profile/voice choice are volatile: voice selection survives profile/session clearing within this app run, then resets on quit. Guided History and audio saving remain unavailable.
+The 15-minute budget includes reading, question playback and typing. A short native teardown can show **Waiting for native playback to release…**. Another playback or competing session cannot start until release. Stop remains available. Guided answers/profile/voice choice remain volatile: voice selection survives profile/session clearing within this app run, then resets on quit. Guided History and audio saving remain unavailable.
 
 ## Missing voice and failure handling
 
@@ -32,7 +32,7 @@ The app makes no model-download or paid/cloud-provider request. This feature cal
 - Discovery is limited to five seconds / 256 KiB / 1,024 entries. Speech text is limited to 2,000 UTF-16 units, protocol lines to 16 KiB and parent output buffering to 64 KiB. Startup has a five-second parent watchdog; playback has a 60-second watchdog and native lifetime cap. Session expiry remains an independent earlier cancellation gate. These are failure bounds, not natural speech duration targets.
 - Active/paused guided sessions already own the coordinator. Setup preview additionally owns output while starting, speaking or tearing down. Competing meeting capture, microphone recording, manual Practice, import, test tone, asset preparation and Compact are refused at main-process boundaries. Existing owners likewise block playback. Sleep/lock interruption, renderer failure and quit use global Stop/release; physical event coverage is recorded separately from injected/unit checks.
 
-There is no automatic turn-taking, new guided recorder, autonomous grading, grammar evaluation, generated answer or external research in this milestone. Source attribution does not verify personal or technical claims. The fixed question bank remains author-draft content awaiting independent usefulness review.
+There is no automatic turn-taking, autonomous grading, grammar evaluation, generated answer or external research in this milestone. Source attribution does not verify personal or technical claims. The fixed question bank remains author-draft content awaiting independent usefulness review.
 
 ## Validation
 
