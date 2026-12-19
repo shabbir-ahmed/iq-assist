@@ -1,6 +1,6 @@
 # Getting started on macOS
 
-This guide covers the v0.20.0 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
+This guide covers the v0.21.0 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
 
 ## 1. Prepare a development Mac
 
@@ -68,7 +68,7 @@ For both sides and later review, enable **Include my microphone** and **Save ful
 
 ```sh
 npm run package
-open "dist/v0.20.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.21.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development, not a qualified public installer. Developer ID signing uses the existing `IQA_SIGN_IDENTITY` build option; notarization and clean-machine distribution checks are separate release work. Do not disable Gatekeeper or reset macOS privacy databases to make a local build appear qualified.
@@ -125,4 +125,6 @@ Choose **Practice interview** in the sidebar. Choose **Choose PDF or TXT…** fo
 
 Open **Guided interview** in the sidebar. Import a PDF/TXT CV or paste text, review the suggested excerpts, adjust their selection/type/wording and choose **Confirm selected profile**. Choose **Start 15-minute interview**, type an answer, then **Confirm answer and continue**. **Why this question?** shows the exact evidence. **Pause** freezes the clock and draft; **Resume** is explicit. **End** or native **Session → Stop** ends the session and leaves an in-memory summary. Guided sessions are not saved in History. See the [complete guide and limits](GUIDED_TEXT_INTERVIEW.md).
 
-For optional speech in Guided interview, choose **Load voices**, select an available macOS English voice and use **Preview voice** before Start. During the active session, **Play question** reads exactly the displayed prompt. **Stop playback** stops speech while the typed session continues; Pause, End, global Stop and expiry also cancel speech. Resume never restarts playback. See the [playback guide](GUIDED_QUESTION_PLAYBACK.md). Guided microphone answers remain outside this slice; manual Practice still requires explicit Record.
+For optional speech in Guided interview, choose **Load voices**, select an available macOS English voice and use **Preview voice** before Start. During the active session, **Play question** reads exactly the displayed prompt. **Stop playback** stops speech while the typed session continues; Pause, End, global Stop and expiry also cancel speech. Resume never restarts playback. See the [playback guide](GUIDED_QUESTION_PLAYBACK.md). Guided interview now supports explicit microphone answers too; both guided and manual Practice require Record.
+
+To answer a guided question by microphone, leave the current answer empty and choose **Record answer**. **Finish answer** closes input and opens Review. Check the original final/tentative segments, correct the editable wording, then choose **Confirm reviewed answer and continue**. **Stop recording** freezes an unfinished take; Pause also stops input and Resume does not record. To retry, **Keep attempt and start another** preserves the earlier source/correction. Typed entry remains available after errors. See the [guide and limits](GUIDED_MICROPHONE_ANSWERS.md).

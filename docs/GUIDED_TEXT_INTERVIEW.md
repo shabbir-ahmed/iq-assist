@@ -1,6 +1,6 @@
 # Guided text interview
 
-Coordinator introduced in **0.19.0 (build 22)**. Current **0.20.0 (build 23)** adds [explicit local question playback](GUIDED_QUESTION_PLAYBACK.md); answers remain typed. Development prototype.
+Coordinator introduced in **0.19.0 (build 22)**. Current **0.21.0 (build 24)** includes [explicit local question playback](GUIDED_QUESTION_PLAYBACK.md) and [microphone answers](GUIDED_MICROPHONE_ANSWERS.md). Development prototype.
 
 The **Guided interview** sidebar page provides CV confirmation and a timed, text-first session. The existing **Practice interview** page remains available for manual review, microphone answers and optional Practice history. Their profiles and sessions are separate.
 
@@ -10,7 +10,7 @@ The **Guided interview** sidebar page provides CV confirmation and a timed, text
 2. Choose **Import CV or resume…** for a local PDF or UTF-8 TXT. Alternatively, expand **Paste text or add facts instead**, paste CV text (or leave it blank for manual facts) and choose **Review pasted text / manual facts**.
 3. Review the proposed role, skill and project excerpts on the same screen. Uncheck unwanted lines, adjust their type and wording, and add missing facts manually. Expand the full source preview to check extraction order. The current role scope is software engineering. Experience level is recorded as your selection; it is not a validated difficulty calibration.
 4. Choose **Confirm selected profile**. This confirms only your selected facts. It does not establish that a personal claim is true. Nothing starts automatically.
-5. Choose **Start 15-minute interview**. Read the question, expand **Why this question?** for evidence, and type an answer. **Confirm answer and continue** marks your intended wording and poses the next supported question or clarification. **Skip question** leaves the answer unconfirmed and advances.
+5. Choose **Start 15-minute interview**. Read the question, expand **Why this question?** for evidence, and type an answer. **Confirm answer and continue** marks your intended wording and poses the next supported question or clarification. For microphone answers, choose Record → Finish, Review/correct the original wording, then explicitly Confirm. **Skip question** leaves the answer unconfirmed and advances.
 6. **Pause** freezes the clock and editing while retaining the current question and accepted draft. **Resume** continues that question with the remaining budget. Navigation leaves the timer and session controls visible.
 7. **End** finishes explicitly. **Stop**, including native **Session → Stop / ⌘⇧S**, interrupts terminally. Neither action confirms a draft. At the time limit the session expires. Review the in-memory summary of posed questions, confirmed answers, skipped questions and unfinished drafts.
 8. **New interview with this profile** clears the previous summary and allows a fresh Start. **Clear guided profile and session** removes guided data from memory. Quitting also discards it.
@@ -25,7 +25,7 @@ Suggestions use transparent line heuristics. They are not semantic CV analysis o
 
 Edited confirmed wording and the exact original source span remain separate. Imported source metadata includes the document basename, hash, parser and byte/page metadata. Candidate-added facts have no fabricated CV excerpt. The confirmed main-process profile retains only selected facts and their needed excerpts/provenance, not the entire extracted CV. A source preview can remain in renderer memory until cleared or quit. The original file is read only. Guided sessions do not create History archives or save raw audio, CV copies or answer files. Existing meeting and manual Practice saving settings do not save guided sessions.
 
-Questions come from the [constrained planner](GUIDED_QUESTION_PLANNER.md), using fixed author-draft templates. Each displayed plan carries a snapshot of confirmed facts and any exact confirmed answer evidence. Unknown, negated or missing information requests clarification rather than asserting an outcome. Attribution is not an external fact check or technical correctness assessment. There is no local-model call, web request, guided microphone recording, scoring or generated solution. Optional explicit native voice playback is available in v0.20.0; it reads only the displayed question.
+Questions come from the [constrained planner](GUIDED_QUESTION_PLANNER.md), using fixed author-draft templates. Each displayed plan carries a snapshot of confirmed facts and any exact confirmed answer evidence. Unknown, negated or missing information requests clarification rather than asserting an outcome. Attribution is not an external fact check or technical correctness assessment. There is no local-model call, web request, automatic microphone recording, scoring or generated solution. Optional explicit native voice playback is available in v0.20.0; it reads only the displayed question.
 
 ## Coordinator contract
 
@@ -55,4 +55,4 @@ Current run results and exact local evidence paths are recorded in [project stat
 
 ## Next development slice
 
-Explicit local question playback is implemented in v0.20.0. Next, integrate explicit guided Record → Finish → wording Review → Confirm with the coordinator and native microphone driver. Playback completion and Resume must never start recording. Natural voice quality, Arabic-accented English, feedback accuracy and grammar/delivery scoring require separate evidence and product work.
+Explicit local question playback and microphone answers are implemented. Next, add opt-in guided saving/history with exact original/corrected source snapshots and read-only reopening. Playback completion and Resume never start recording. Natural voice quality, Arabic-accented English, feedback accuracy and grammar/delivery scoring require separate evidence and product work.
