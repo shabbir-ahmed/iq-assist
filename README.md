@@ -20,9 +20,10 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 
 - [Opt-in Practice saving and history](docs/PRACTICE_HISTORY.md): separate profile/session choices, read-only reopening, fresh profile confirmation and named deletion/recovery.
 - [Local PDF/TXT resume import](docs/RESUME_IMPORT.md): preview bounded extracted text, apply it explicitly, and select source-linked facts without saving a copy.
-- [Guided microphone answers](docs/GUIDED_MICROPHONE_ANSWERS.md): Record → Finish → Review → Confirm with free local English ASR, immutable recognized source, candidate corrections and typed fallback. Guided data stays in memory.
+- [Guided saving and history](docs/GUIDED_HISTORY.md): opt in before Start, preserve exact questions/CV evidence/transcripts/corrections/attempts, reopen read-only and explicitly delete with interrupted-cleanup recovery.
+- [Guided microphone answers](docs/GUIDED_MICROPHONE_ANSWERS.md): Record → Finish → Review → Confirm with free local English ASR, immutable recognized source, candidate corrections and typed fallback. Optional local saving is available before Start.
 - [Local question playback](docs/GUIDED_QUESTION_PLAYBACK.md): available native English voice selection, explicit preview and Play question, with Stop/Pause/End/expiry cancellation. Microphone recording stays explicit and separate.
-- [Guided text interview](docs/GUIDED_TEXT_INTERVIEW.md): confirm selected CV facts on one screen, then Start a 15-minute active-time session with evidence-backed prompts, Pause/Resume, End and Stop. Guided data is RAM-only.
+- [Guided text interview](docs/GUIDED_TEXT_INTERVIEW.md): confirm selected CV facts on one screen, then Start a 15-minute active-time session with evidence-backed prompts, Pause/Resume, End and Stop. Saving is off by default; opt in before Start to keep a read-only local archive.
 - [Practice interviews](docs/PRACTICE_P1.md): confirm imported, pasted or manual profile facts, answer grounded template questions, review exact wording, reveal optional guidance, and record your own assessment. Practice saving is optional and off at launch.
 - Optional [both-side transcripts and local meeting history](docs/MEETING_HISTORY.md): enable your microphone and local saving before Start, then reopen timestamped transcripts in **History**.
 
@@ -37,7 +38,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.21.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.22.0 is a development prototype.** Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
@@ -81,7 +82,7 @@ If you do not use nvm, select a compatible Node.js version before running npm. `
 
 The design targets meeting-output audio from Zoom, Google Meet, Microsoft Teams and similar apps. Capture is based on audio processes, not meeting-provider integrations. **The full live-client/device matrix remains unqualified**, so these targets are not a universal compatibility claim.
 
-The sidebar separates **Live session**, **Practice interview**, **Audio setup**, **History** and **Diagnostics**. The test tone lives in Diagnostics; its playback notice and Stop test tone control remain visible across views. Source and recognition settings are locked until listening stops. See [navigation and source picker](docs/NAVIGATION_AND_SOURCE_PICKER.md).
+The sidebar separates **Live session**, **Guided interview**, **Practice interview**, **Audio setup**, **History** and **Diagnostics**. The test tone lives in Diagnostics; its playback notice and Stop test tone control remain visible across views. Source and recognition settings are locked until listening stops. See [navigation and source picker](docs/NAVIGATION_AND_SOURCE_PICKER.md).
 
 ## Local processing and privacy
 

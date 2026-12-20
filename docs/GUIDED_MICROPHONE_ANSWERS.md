@@ -1,5 +1,7 @@
 # Guided interview microphone answers
 
+**Saving update (0.22.0):** [Optional Guided saving/history](GUIDED_HISTORY.md) is available before Start. Earlier RAM-only descriptions below apply when saving is off; saved records reopen read-only without media.
+
 Implemented in **0.21.0 (build 24)** · 19 December 2026 · development prototype.
 
 Guided interview supports **Record → Finish → Review → Confirm** with Apple's free local English recognizer. Typed entry stays available. Question playback, Start, Resume and question advance never start recording. This reuses the existing microphone-only driver and native helper; it does not capture meeting output or identify a speaker.

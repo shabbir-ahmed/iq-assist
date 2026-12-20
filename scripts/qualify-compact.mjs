@@ -72,7 +72,10 @@ with wave.open(sys.argv[1],'wb') as dest:
  record('Real capture/ASR and source-linked stable card persist across compact/full switches and a spoken reply',{generation,first});
 
  assert.equal((await state()).questions.cards.length,1,'Second question arrived before the background-focus observation');
+ report.pinBeforeBackground={before:await view(),control:await evaluate('(()=>{const e=document.querySelector("[data-testid=compact-pin]");return {disabled:e.disabled,pressed:e.getAttribute("aria-pressed"),focus:document.hasFocus()};})()')};
  await click('compact-pin');
+ await waitFor(async()=>(await view()).pinned,4000,'Pin was not acknowledged before the background-focus observation');
+ report.pinBeforeBackground.acknowledged=await view();
  const finderPID=execFileSync('/usr/bin/pgrep',['-x','Finder'],{encoding:'utf8'}).trim().split('\n')[0];
  execFileSync(helper,['--benchmark-activate='+finderPID]);
  await waitFor(()=>evaluate('!document.hasFocus()'),4000,'Could not establish background focus check');

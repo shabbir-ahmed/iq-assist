@@ -1,5 +1,7 @@
 # Guided text interview
 
+**Saving update (0.22.0):** [Optional Guided saving/history](GUIDED_HISTORY.md) is available before Start. Earlier RAM-only descriptions below apply when saving is off; saved records reopen read-only without media.
+
 Coordinator introduced in **0.19.0 (build 22)**. Current **0.21.0 (build 24)** includes [explicit local question playback](GUIDED_QUESTION_PLAYBACK.md) and [microphone answers](GUIDED_MICROPHONE_ANSWERS.md). Development prototype.
 
 The **Guided interview** sidebar page provides CV confirmation and a timed, text-first session. The existing **Practice interview** page remains available for manual review, microphone answers and optional Practice history. Their profiles and sessions are separate.
