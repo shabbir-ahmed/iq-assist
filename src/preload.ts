@@ -133,3 +133,9 @@ const guidedSpeech:import("./guided-speech-types").GuidedSpeechAPI={
  status:()=>ipcRenderer.invoke("guided-speech:status"),record:b=>ipcRenderer.invoke("guided-speech:record",b),finish:b=>ipcRenderer.invoke("guided-speech:finish",b),stop:b=>ipcRenderer.invoke("guided-speech:stop",b),
  subscribe:callback=>{const listener=(_e:unknown,s:import("./practice-speech-types").PracticeSpeechStatus)=>callback(s);ipcRenderer.on("guided-speech:changed",listener);return()=>ipcRenderer.removeListener("guided-speech:changed",listener);}
 };contextBridge.exposeInMainWorld("guidedSpeech",guidedSpeech);
+
+const guidedHistory:import("./guided-records").GuidedHistoryAPI={
+ status:()=>ipcRenderer.invoke("guided-history:status"),list:()=>ipcRenderer.invoke("guided-history:list"),session:id=>ipcRenderer.invoke("guided-history:session",id),
+ planDelete:id=>ipcRenderer.invoke("guided-history:plan-delete",id),remove:token=>ipcRenderer.invoke("guided-history:remove",token),openFolder:()=>ipcRenderer.invoke("guided-history:folder"),
+ subscribe:callback=>{const listener=(_e:unknown,s:import("./guided-records").GuidedStorageStatus)=>callback(s);ipcRenderer.on("guided-history:changed",listener);return()=>ipcRenderer.removeListener("guided-history:changed",listener);}
+};contextBridge.exposeInMainWorld("guidedHistory",guidedHistory);

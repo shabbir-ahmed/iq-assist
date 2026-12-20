@@ -96,6 +96,7 @@ export interface CaptureAPI {
 }
 declare global {
 	interface Window {
+        guidedHistory: import("./guided-records").GuidedHistoryAPI;
 		capture: CaptureAPI;
         guidedSpeech: import("./guided-speech-types").GuidedSpeechAPI;
         guidedVoice: import("./guided-voice-types").GuidedVoiceAPI;

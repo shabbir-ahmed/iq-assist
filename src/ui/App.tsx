@@ -15,6 +15,7 @@ import {GuidedInterviewView,useGuidedInterview,useGuidedImport,GuidedTimer} from
 import {usePracticeMicrophone,speechBinding} from "./PracticeMicrophone";
 import { useResumeImport } from "./ResumeImport";
 import { resumeImportPending } from "../resume-import-types";
+import {GuidedLibraryView} from "./GuidedLibrary";
 import { PracticeLibraryView, usePracticeStorage } from "./PracticeLibrary";
 import { PracticeView, usePractice } from "./Practice";
 import { CompactQuestion } from "./CompactQuestion";
@@ -110,7 +111,7 @@ function App() {
     useEffect(()=>{if(practiceMicrophone&&["recording","error","stopped"].includes(practiceMicrophone.phase))void window.capture.microphoneSupport().then(s=>setMicrophonePermission(s.authorization)).catch(()=>{});},[practiceMicrophone?.phase]);
     useEffect(()=>{if(guidedMicrophone&&["recording","error","stopped"].includes(guidedMicrophone.phase))void window.capture.microphoneSupport().then(s=>setMicrophonePermission(s.authorization)).catch(()=>{});},[guidedMicrophone?.phase]);
     const practiceStorage = usePracticeStorage();
-    const [historyTab,setHistoryTab] = useState<"meetings"|"practice">("meetings");
+    const [historyTab,setHistoryTab] = useState<"meetings"|"practice"|"guided">("meetings");
     const resumeImport = useResumeImport();
     const importPending = resumeImportPending(resumeImport.state) || guidedPending;
     const practiceActive = practice.state?.session?.phase === "active";
@@ -593,7 +594,7 @@ function App() {
                 </div>
                 <div hidden={page !== 'guided'} data-page="guided"><GuidedInterviewView microphone={guidedMicrophone} speechReady={!!support?.ready} permission={microphonePermission} voice={voice} guided={guided} importState={guidedImport} blocked={guidedMicBusy||voiceBusy||active||practiceActive||!!practiceMicrophone?.busy||resumeImportPending(resumeImport.state)||!!practiceStorage?.busy||!!tonePID||toneBusy||preparing||pickerOpen||busy}/></div>
                 <div hidden={page !== 'practice'} data-page="practice"><PracticeView state={practice.state} update={practice.update} error={practice.error} setError={practice.setError} meetingActive={active} blocked={guidedOwned || guidedMicBusy || voiceBusy || !!practiceStorage?.busy || importPending || !!tonePID || toneBusy || preparing || pickerOpen || busy} visible={page === 'practice'} speechReady={!!support?.ready} microphonePermission={microphonePermission} importState={resumeImport.state} importError={resumeImport.error} importBlocked={guidedOwned || guidedMicBusy || voiceBusy || guidedPending || !!practiceStorage?.busy || !!tonePID || toneBusy || preparing || pickerOpen || busy} /></div>
-                {page === "history" && <><div className="controls history-tabs" role="group" aria-label="History type"><button type="button" aria-pressed={historyTab==="meetings"} data-testid="history-meetings" onClick={()=>setHistoryTab("meetings")}>Meetings</button><button type="button" aria-pressed={historyTab==="practice"} data-testid="history-practice" onClick={()=>setHistoryTab("practice")}>Practice</button></div>{historyTab==="meetings"?<MeetingHistoryView activeID={historyStatus?.activeID}/>:<PracticeLibraryView state={practice.state} onProfileLoaded={()=>setPage("practice")}/>}</>}
+                {page === "history" && <><div className="controls history-tabs" role="group" aria-label="History type"><button type="button" aria-pressed={historyTab==="meetings"} data-testid="history-meetings" onClick={()=>setHistoryTab("meetings")}>Meetings</button><button type="button" aria-pressed={historyTab==="practice"} data-testid="history-practice" onClick={()=>setHistoryTab("practice")}>Practice</button><button type="button" aria-pressed={historyTab==="guided"} data-testid="history-guided" onClick={()=>setHistoryTab("guided")}>Guided</button></div>{historyTab==="meetings"?<MeetingHistoryView activeID={historyStatus?.activeID}/>:historyTab==="guided"?<GuidedLibraryView/>:<PracticeLibraryView state={practice.state} onProfileLoaded={()=>setPage("practice")}/>}</>}
                 <div hidden={page !== 'audio'} data-page="audio">
                     <section className="panel" aria-labelledby="source-heading">
                         <div className="section-heading">

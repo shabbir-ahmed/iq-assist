@@ -15,10 +15,10 @@ export interface GuidedSuggestion {id:string;kind:PracticeFact["kind"];text:stri
 export interface GuidedProfileReview {role:"software-engineer";level:"unspecified"|"junior"|"mid"|"senior";entries:{id:string;included:boolean;kind:PracticeFact["kind"];text:string}[];manual:{kind:PracticeFact["kind"];text:string}[]}
 export interface GuidedTurn {id:string;factID:string;depth:number;plan:GuidedQuestionPlan;workingText:string;draftSequence:number;confirmed?:{id:string;revision:1;text:string;source?:"typed"|"microphone"};skipped:boolean;answerRevision:number;stage:"answer"|"review";original?:string;speech?:PracticeSpeechTake;previousAnswers:GuidedAnswerDraft[]}
 export interface GuidedSession {id:string;revision:number;phase:"active"|"paused"|"ended"|"stopped"|"expired";reason:string;durationMs:number;remainingMs:number;facts:PracticeFact[];role:"software-engineer";level:GuidedProfileReview["level"];turns:GuidedTurn[];askedKeys:string[];deadlineMs:number}
-export interface GuidedState {version:number;epoch:number;setup:{revision:number;confirmed:boolean;role:"software-engineer";level:GuidedProfileReview["level"];facts:PracticeFact[];origin?:ResumeOrigin};session?:GuidedSession;message:string}
+export interface GuidedState {version:number;epoch:number;saveSession:boolean;setup:{revision:number;confirmed:boolean;role:"software-engineer";level:GuidedProfileReview["level"];facts:PracticeFact[];origin?:ResumeOrigin};session?:GuidedSession;message:string}
 export interface GuidedCommand {epoch:number;setupRevision:number;sessionID?:string;sessionRevision?:number;turnID?:string;answerRevision?:number;action:Record<string,unknown>&{type:string}}
 export interface GuidedAPI {getState():Promise<GuidedState>;act(command:GuidedCommand):Promise<GuidedState>;confirmPasted(binding:ResumeBinding,text:string,review:GuidedProfileReview):Promise<GuidedState>;subscribe(callback:(state:GuidedState)=>void):()=>void}
-const initial=():GuidedState=>({version:0,epoch:0,setup:{revision:0,confirmed:false,role:"software-engineer",level:"unspecified",facts:[]},message:"Confirm a CV profile, then explicitly Start an interview. Recording needs Record."});
+const initial=():GuidedState=>({version:0,epoch:0,saveSession:false,setup:{revision:0,confirmed:false,role:"software-engineer",level:"unspecified",facts:[]},message:"Confirm a CV profile, then explicitly Start an interview. Recording needs Record."});
 
 const num=(v:unknown,min=0):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=min;
 function str(v:unknown,max:number,empty=false):string{if(typeof v!=="string"||v.length>max||(!empty&&!v.trim())||/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(v))throw Error(`Use ${empty?"text":"nonempty text"} within ${max} characters.`);return v;}
@@ -154,6 +154,10 @@ export class GuidedInterviewController {
   const active=()=>{const session=target();if(session.phase!=="active")throw Error("Resume the paused interview before editing an answer.");return session;};
   if(practiceTakeBusy(turn?.speech)&&!["pause","end"].includes(a.type))throw Error("Finish or Stop recording before editing, confirming or advancing this answer.");
   switch(a.type){
+   case "retention":{
+    if(s)throw Error("Saving is fixed for this interview. Clear the summary before choosing for a new session.");
+    if(typeof a.saveSession!=="boolean")throw Error("Choose whether to save this interview.");next.saveSession=a.saveSession;break;
+   }
    case "start":{
     if(s||!next.setup.confirmed||!next.setup.facts.length)throw Error("Confirm a profile and clear the previous summary before Start.");
     if(!this.canStart())throw Error("Stop other sessions, imports, playback or setup before Start.");
@@ -180,8 +184,8 @@ export class GuidedInterviewController {
     s!.phase="active";s!.deadlineMs=this.clock()+s!.remainingMs;s!.revision++;next.epoch++;next.message="Resumed with the same question and accepted draft.";break;
    }
    case "end":target();if(!["active","paused"].includes(s!.phase))throw Error("This interview is already terminal.");this.freezeSpeech(next,"Ended. Recognition is frozen; the tail may be unfinished.");s!.phase="ended";s!.reason="candidate_ended";s!.revision++;next.epoch++;next.message="Interview ended. Review exact confirmed answers and unsubmitted drafts below.";break;
-   case "reset-session":if(this.ownsSession)throw Error("End or Stop the interview before clearing its summary.");delete next.session;next.epoch++;next.message="Previous summary cleared from memory. Confirmed profile retained.";break;
-   case "clear":if(this.ownsSession)throw Error("End or Stop the interview before clearing it.");next.setup={...initial().setup,revision:next.setup.revision+1};delete next.session;next.epoch++;next.message="Guided profile and session cleared from memory. Original files and existing histories are untouched.";break;
+   case "reset-session":if(this.ownsSession)throw Error("End or Stop the interview before clearing its summary.");delete next.session;next.saveSession=false;next.epoch++;next.message="Previous summary cleared from memory. Confirmed profile retained.";break;
+   case "clear":if(this.ownsSession)throw Error("End or Stop the interview before clearing it.");next.setup={...initial().setup,revision:next.setup.revision+1};delete next.session;next.saveSession=false;next.epoch++;next.message="Guided profile and session cleared from memory. Original files and existing histories are untouched.";break;
    default:throw Error("Unknown guided interview action.");
   }
   return this.commit(next);

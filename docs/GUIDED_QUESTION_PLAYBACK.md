@@ -1,5 +1,7 @@
 # Explicit local question playback
 
+**Saving update (0.22.0):** [Optional Guided saving/history](GUIDED_HISTORY.md) is available before Start. Earlier RAM-only descriptions below apply when saving is off; saved records reopen read-only without media.
+
 Implemented in **0.20.0 (build 23)** · 18 December 2026 · macOS development prototype.
 
 Guided interview can read the current source-backed question using an available native English voice. Preview and question playback each require an explicit action. Guided answers can be typed or [recorded explicitly](GUIDED_MICROPHONE_ANSWERS.md) in v0.21.0. The existing microphone answers in manual Practice still require **Record answer**; nothing here starts that recorder.
