@@ -146,6 +146,7 @@ function sendToWindow(channel: string, state: unknown): void {
 }
 controller.on("state", (state) => {
     capturePhase = state.phase;
+    maintainCompactPin();
     if (["stopped", "error"].includes(state.phase)) {
         history.finish(interruptionReason ?? state.message,
             !!interruptionReason || state.phase === "error" || !!state.forcedStop || state.cleanupErrors.length > 0 || state.transcription?.status === "error" || state.microphone?.status === "error" || (!!state.reason && state.reason !== "user_stop"));
@@ -192,6 +193,12 @@ controller.on("state", (state) => {
 		}
 	}
 });
+
+function maintainCompactPin(): void {
+    if (quitting || !window || window.isDestroyed() || !windowMode) return;
+    try { windowMode.reconcilePin(); }
+    catch (error) { sendToWindow("window:command-error", error instanceof Error ? error.message : "Pin could not be maintained. Choose Pin again to retry; Stop remains available."); }
+}
 
 function commandState() {
     const ready = !!window && !window.isDestroyed() && !window.webContents.isDestroyed();
@@ -471,6 +478,15 @@ function createWindow(): void {
 	});
     windowMode = new WindowModeController(window, bounds => screen.getDisplayMatching(bounds).workArea,
         state => { sendToWindow("window:changed", state); refreshMenu(); });
+    // Native z-order changes need not originate from a renderer command. Capture
+    // state also checks drift because not every platform reset emits a pin event.
+    window.on("always-on-top-changed", maintainCompactPin);
+    window.on("blur", maintainCompactPin);
+    window.on("focus", maintainCompactPin);
+    window.on("show", maintainCompactPin);
+    window.on("restore", maintainCompactPin);
+    window.on("move", maintainCompactPin);
+    window.on("resize", maintainCompactPin);
     window.on("enter-full-screen", refreshMenu);
     window.on("leave-full-screen", refreshMenu);
     window.webContents.on("render-process-gone", () => { pickerOpen = false; void stopSession("The renderer stopped unexpectedly. The meeting transcript may be incomplete."); });

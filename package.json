@@ -1,6 +1,6 @@
 {
 	"name": "interview-question-assistant",
-	"version": "0.22.0",
+	"version": "0.22.1",
 	"private": true,
 	"description": "Free, on-device macOS meeting transcription and stable interview question cards.",
 	"main": "build/main.cjs",
