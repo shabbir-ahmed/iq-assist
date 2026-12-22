@@ -6,16 +6,21 @@ import path from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
 import {openDesktop,waitFor,chooseProcess,nativeLayoutOpportunity} from './desktop-test.mjs';
 
-const root=process.cwd(),version=JSON.parse(await readFile('package.json')).version;
-const bundle=path.join(root,`dist/v${version}/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app`);
+const root=process.cwd(),packageVersion=JSON.parse(await readFile('package.json')).version;
+const argument=name=>{const at=process.argv.indexOf(name);return at<0?undefined:process.argv[at+1];};
+const bundle=path.resolve(argument('--bundle')??path.join(root,`dist/v${packageVersion}/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app`));
+const version=execFileSync('/usr/bin/plutil',['-extract','CFBundleShortVersionString','raw','-o','-',path.join(bundle,'Contents/Info.plist')],{encoding:'utf8'}).trim();
 const helper=path.join(bundle,'Contents/Resources/InterviewAudioHelper.app/Contents/MacOS/InterviewAudioHelper');
 const out=path.join(root,'qualification/local/compact-window');await mkdir(out,{recursive:true});
 const run=new Date().toISOString().replace(/[:.]/g,'-');
-const report={version,startedAt:new Date().toISOString(),scope:'Packaged compact/full view, native pin state and bounds, generated speech through selected-process capture and local ASR. No human accuracy or release qualification.',checks:[],artifactsSHA256:{}};
+const runtime=path.resolve(argument('--runtime')??path.join(root,'.cache/compact-qa-runtime',run));
+const report={version,packageVersion,bundle,runtime,instrumentation:'Standard renderer CDP/public IPC only; no main debugger, monkeypatch, forced native change or custom native observer.',os:execFileSync('sw_vers',['-productVersion'],{encoding:'utf8'}).trim(),architecture:process.arch,startedAt:new Date().toISOString(),scope:'Packaged compact/full view, native pin state and bounds, generated speech through selected-process capture and local ASR. No human accuracy or release qualification.',checks:[],artifactsSHA256:{}};
 for(const f of ['Contents/Info.plist','Contents/Resources/app.asar','Contents/Resources/InterviewAudioHelper.app/Contents/MacOS/InterviewAudioHelper'])report.artifactsSHA256[f]=createHash('sha256').update(await readFile(path.join(bundle,f))).digest('hex');
 const record=(name,details)=>{report.checks.push({name,status:'PASS',details});console.log('PASS: '+name);};
 let desktop,player;
 try {
+ const suppliedFixture=argument('--fixture');let fixture;
+ if(suppliedFixture)fixture=path.resolve(suppliedFixture);else{
  const phrases=['What is the difference between a process and a thread?','A process can contain several threads.','How would you investigate a slow database query?','Use no more than three steps.'];
  const files=[];
  for(const [i,text] of phrases.entries()){
@@ -23,7 +28,7 @@ try {
   execFileSync('/usr/bin/say',['-v','Samantha','-r','155','-o',aiff,text],{timeout:30000});
   execFileSync('/usr/bin/afconvert',['-f','WAVE','-d','LEI16',aiff,wav]);files.push(wav);
  }
- const fixture=path.join(out,`compact-${run}.wav`);
+ fixture=path.join(out,`compact-${run}.wav`);
  execFileSync('/usr/bin/python3',['-c',`import wave,sys
 with wave.open(sys.argv[1],'wb') as dest:
  for i,f in enumerate(sys.argv[2:]):
@@ -32,8 +37,10 @@ with wave.open(sys.argv[1],'wb') as dest:
    assert src.getframerate()==dest.getframerate() and src.getnchannels()==dest.getnchannels()
    dest.writeframes(src.readframes(src.getnframes()))
   dest.writeframes(b'\\0'*int(dest.getframerate()*[5,12,.3,25][i])*dest.getnchannels()*dest.getsampwidth())`,fixture,...files]);
- desktop=await openDesktop(bundle,path.join(root,'.cache/compact-qa-runtime'));
- report.appPID=desktop.pid;
+ }
+ report.fixture={path:fixture,sha256:createHash('sha256').update(await readFile(fixture)).digest('hex')};
+ desktop=await openDesktop(bundle,runtime);
+ report.appPID=desktop.pid;report.speechSupport=await desktop.evaluate('window.capture.speechSupport()');assert.equal(report.speechSupport.ready,true,'Prepare the free English model before Compact capture qualification.');
  const {evaluate,call}=desktop,click=id=>evaluate(`document.querySelector('[data-testid="${id}"]').click()`);
  const state=()=>evaluate('window.capture.getState()'),view=()=>evaluate('window.presentation.getState()');
  const bounds=()=>evaluate('({x:screenX,y:screenY,width:outerWidth,height:outerHeight})');
@@ -82,7 +89,7 @@ with wave.open(sys.argv[1],'wb') as dest:
  await evaluate('window.__compactFocusCount=0;window.addEventListener("focus",()=>window.__compactFocusCount++)');
  const second=await waitFor(async()=>{const s=await state();report.lastState=s;assert.deepEqual(s.questions.cards[0],first);const latest=s.questions.cards.at(-1);return s.questions.cards.length>=2&&/database/i.test(latest.text)&&/steps/i.test(latest.text)?latest:false;},35000,'Second question/constraint missing');
  assert.equal(await evaluate('document.querySelector("[data-testid=question-text]").textContent'),second.text);
- assert.equal(await evaluate('document.hasFocus()'),false);assert.equal(await evaluate('window.__compactFocusCount'),0);assert.equal((await view()).pinned,true);
+ assert.equal(await evaluate('document.hasFocus()'),false);assert.equal(await evaluate('window.__compactFocusCount'),0);report.pinAfterBackground=await view();assert.equal(report.pinAfterBackground.pinned,true);
  assert.equal((await state()).generation,generation);
  record('Pinned latest-card updates and constraints do not take focus from another app',{second,focusEvents:0});
 
@@ -114,7 +121,7 @@ with wave.open(sys.argv[1],'wb') as dest:
  await delay(700);assert.ok(['idle','stopped'].includes((await state()).phase));
  record('Stop remains available when switching views during pending Start; no late restart');
  report.status='PASS';
-} catch(error){report.status='FAIL';report.error=error.message;console.error(error.stack);process.exitCode=1;}
+} catch(error){report.status='FAIL';if(desktop)try{report.failureView=await desktop.evaluate('window.presentation.getState()');}catch{}report.error=error.message;console.error(error.stack);process.exitCode=1;}
 finally {
  player?.kill('SIGTERM');if(desktop)await desktop.close();
  report.completedAt=new Date().toISOString();const file=path.join(out,`packaged-${run}.json`);

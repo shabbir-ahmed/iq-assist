@@ -138,6 +138,7 @@ function App() {
     }
     async function togglePin() {
         setViewBusy(true);
+        setError("");
         try { updateView(await window.presentation.setPinned(!view.pinned)); }
         catch (e) { setError(e instanceof Error ? e.message : "Could not pin the window."); }
         finally { setViewBusy(false); }
