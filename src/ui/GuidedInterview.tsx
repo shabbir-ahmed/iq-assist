@@ -68,6 +68,6 @@ export function GuidedInterviewView({guided,importState,blocked,voice,microphone
    </>}
    {!active&&!paused&&<div className="controls"><button type="button" data-testid="guided-new" onClick={()=>void act({type:"reset-session"})}>New interview with this profile</button><button type="button" data-testid="guided-clear" onClick={()=>{void act({type:"clear"});setPastePreview(undefined);setPasted("");}}>Clear guided profile and session</button></div>}
   </section>}
-  {session&&<GuidedSummary session={session}/>}
+  {session&&<GuidedSummary session={session} busy={busy} onAssess={!active&&!paused?(t,items)=>act({type:"self-assess",reviewTurnID:t.id,answerID:t.confirmed!.id,answerRevision:t.confirmed!.revision,reviewVersion:t.reviewContent!.version,assessmentRevision:t.selfAssessment?.revision??0,items}):undefined}/>}
  </div>;
 }
