@@ -1,3 +1,4 @@
+import {guidedReviewReference} from "./guided-review";
 import {
 	app,
 	BrowserWindow,
@@ -323,6 +324,10 @@ function registerIPC(): void {
     handle("guided-voice:select",(version,id)=>{if(quitting)throw Error("The app is quitting.");return guidedVoice.select(version,id);});
     handle("guided-voice:play",(version,binding,purpose)=>guidedVoice.play(version,binding,purpose));
     handle("guided-voice:stop",generation=>{if(!Number.isSafeInteger(generation)||generation<0)throw Error("Use Stop for the current playback.");return guidedVoice.stop(generation);});
+    handle("guided:reference",async id=>{
+        const reference=guidedReviewReference(id);if(!reference?.url.startsWith("https://"))throw Error("Unknown Guided review reference.");
+        await shell.openExternal(reference.url);
+    });
     handle("guided:state",()=>guided.snapshot());
     handle("guided:action",command=>{
         if(quitting)throw Error("The app is quitting.");

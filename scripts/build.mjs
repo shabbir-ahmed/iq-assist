@@ -181,7 +181,7 @@ await writeFile(
 	"build/build-info.json",
 	JSON.stringify(
 		{
-			version: "0.22.1",
+			version: "0.23.0",
 			arch: process.arch,
 			builtAt: new Date().toISOString(),
 			sdk,

@@ -68,7 +68,7 @@ export class GuidedHistory {
   // Timer ticks alone checkpoint at most every 15 seconds; edits/phase/source changes queue immediately.
   const content=JSON.stringify({...s,remainingMs:0,deadlineMs:0}),checkpoint=Math.floor(s.remainingMs/15000);
   if(content===r.last&&checkpoint===r.checkpoint)return;r.last=content;r.checkpoint=checkpoint;
-  const a:GuidedArchive={schemaVersion:1,type:"guided-session",id:r.archiveID,sequence:++r.sequence,startedAt:r.startedAt,updatedAt:timestamp(),status:s.phase,retention:{saveSession:true},session:structuredClone(s)};
+  const a:GuidedArchive={schemaVersion:2,type:"guided-session",id:r.archiveID,sequence:++r.sequence,startedAt:r.startedAt,updatedAt:timestamp(),status:s.phase,retention:{saveSession:true},session:structuredClone(s)};
   try{readGuidedArchive(a);const line=JSON.stringify(a)+"\n";if(Buffer.byteLength(line)>limits.snapshotBytes||(!this.pending.has(r.key)&&this.pending.size>=8))throw Error();this.pending.set(r.key,{run:r,line});if(!this.timer)this.timer=setTimeout(()=>{this.timer=undefined;this.drain();},150);}
   catch{this.storageError(r);}this.notify();
  }

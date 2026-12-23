@@ -1,10 +1,11 @@
+import {guidedReviewContent,readGuidedSelfAssessment} from "./guided-review";
 import {createHash} from "node:crypto";
 import type {GuidedSession} from "./guided-interview";
 import {practiceRecordID,validateSavedFact} from "./practice-records";
 import {readTranscriptSegment} from "./transcript";
 
 export const guidedStorageLimits={sessions:500,snapshotBytes:8*1024*1024,journalBytes:32*1024*1024} as const;
-export interface GuidedArchive {schemaVersion:1;type:"guided-session";id:string;sequence:number;startedAt:string;updatedAt:string;status:GuidedSession["phase"]|"interrupted";retention:{saveSession:true};session:GuidedSession;recovered?:boolean;reason?:string}
+export interface GuidedArchive {schemaVersion:1|2;type:"guided-session";id:string;sequence:number;startedAt:string;updatedAt:string;status:GuidedSession["phase"]|"interrupted";retention:{saveSession:true};session:GuidedSession;recovered?:boolean;reason?:string}
 export interface GuidedArchiveSummary {id:string;startedAt:string;updatedAt:string;status:GuidedArchive["status"];questions:number;attempts:number;reason?:string}
 export interface GuidedLibrary {sessions:GuidedArchiveSummary[];issues:{id:string;message:string}[];warning?:string}
 export interface GuidedStorageStatus {version:number;directory:string;busy:boolean;pending:boolean;error?:string;activeSessionID?:string;currentSessionID?:string;sessionSaveState?:"pending"|"saved"|"error"|"deleted"}
@@ -41,7 +42,7 @@ export function validateGuidedSession(raw:unknown):GuidedSession{
  const facts=arr(s.facts,20);if(!facts.length)bad();facts.forEach(validateSavedFact);unique(facts,f=>f.id);
  const turns=arr(s.turns,24),keys=arr(s.askedKeys,24);if(!turns.length||keys.length!==turns.length)bad();keys.forEach(hash);unique(keys,k=>k);unique(turns,t=>t.id);
  for(const [i,t] of turns.entries()){
-  obj(t,["id","factID","depth","plan","workingText","draftSequence","confirmed","skipped","answerRevision","stage","original","speech","previousAnswers"]);
+  obj(t,["id","factID","depth","plan","workingText","draftSequence","confirmed","skipped","answerRevision","stage","original","speech","previousAnswers","reviewContent","selfAssessment"]);
   if(!practiceRecordID(t.id))bad();const fact=facts.find(f=>f.id===t.factID);if(!fact)bad();num(t.depth,1);num(t.draftSequence);bool(t.skipped);draft(t);
   const earlier=arr(t.previousAnswers,3);if(earlier.length!==t.answerRevision)bad();for(const [j,a] of earlier.entries()){obj(a,["answerRevision","workingText","original","speech","stage"]);draft(a);if(a.answerRevision!==j||["starting","recording","finishing"].includes(a.speech?.status))bad();}
   if(t.confirmed!==undefined){const c=obj(t.confirmed,["id","revision","text","source"]);if(!practiceRecordID(c.id)||c.revision!==1||t.skipped||!["typed","microphone"].includes(c.source))bad();text(c.text,4000);if(c.text!==t.workingText||t.original===undefined||(c.source==="microphone")!==!!t.speech?.segments.length)bad();}
@@ -56,12 +57,14 @@ export function validateGuidedSession(raw:unknown):GuidedSession{
     num(e.start,4000);num(e.end,4000);text(e.quote,4000);if(e.end<=e.start||answer.text.slice(e.start,e.end)!==e.quote||e.textHash!==createHash("sha256").update(answer.text).digest("hex"))bad();
    }else bad();
   }
+  if(t.reviewContent!==undefined&&!same(t.reviewContent,guidedReviewContent(t.plan)))bad();
+  if(t.selfAssessment!==undefined){if(!t.reviewContent||["active","paused"].includes(s.phase))bad();readGuidedSelfAssessment(t.selfAssessment,t.reviewContent,t.confirmed);}
  }
  return s;
 }
 export function readGuidedArchive(raw:unknown):GuidedArchive{
  const a=obj(raw,["schemaVersion","type","id","sequence","startedAt","updatedAt","status","retention","session"]);
- if(a.schemaVersion!==1||a.type!=="guided-session"||!practiceRecordID(a.id)||!["active","paused","ended","stopped","expired"].includes(a.status))bad();num(a.sequence);if(!a.sequence)bad();date(a.startedAt);date(a.updatedAt);if(a.updatedAt<a.startedAt)bad();obj(a.retention,["saveSession"]);if(a.retention.saveSession!==true)bad();validateGuidedSession(a.session);if(a.status!==a.session.phase)bad();return a;
+ if(![1,2].includes(a.schemaVersion)||a.type!=="guided-session"||!practiceRecordID(a.id)||!["active","paused","ended","stopped","expired"].includes(a.status))bad();num(a.sequence);if(!a.sequence)bad();date(a.startedAt);date(a.updatedAt);if(a.updatedAt<a.startedAt)bad();obj(a.retention,["saveSession"]);if(a.retention.saveSession!==true)bad();validateGuidedSession(a.session);if(a.schemaVersion===1&&a.session.turns.some((t:any)=>t.reviewContent!==undefined||t.selfAssessment!==undefined))bad();if(a.schemaVersion===2&&a.session.turns.some((t:any)=>!t.reviewContent))bad();if(a.status!==a.session.phase)bad();return a;
 }
 /** Do not infer missing text or finality from an incomplete UTF-8 / JSON tail. */
 export function replayGuidedJournal(input:Uint8Array):GuidedArchive{

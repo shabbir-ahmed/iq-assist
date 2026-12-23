@@ -1,5 +1,7 @@
 # Guided interview saving and history
 
+**Review update (0.23.0):** [Guided post-session review](GUIDED_POST_SESSION_REVIEW.md) adds per-question coverage criteria, labeled source guidance and optional candidate self-assessments. New archives use schema 2; schema 1 remains read-only compatible without rewriting. The original saving choice also governs applied reflections. History shows the last saved snapshot; later reflections can be missing after interruption or saving failure.
+
 **Pin recovery update (0.22.1):** [Bounded native pin recovery](COMPACT_PIN_RECOVERY.md) now addresses the diagnosed native-drop condition and passed ordinary-runner acceptance. Historical Compact failures below remain retained; the original spontaneous platform trigger remains unconfirmed.
 
 Implemented in **0.22.0 (build 25)** · 20 December 2026 · macOS development prototype.

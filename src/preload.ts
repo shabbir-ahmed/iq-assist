@@ -113,6 +113,7 @@ const practiceSpeech:import("./practice-speech-types").PracticeSpeechAPI={
 };contextBridge.exposeInMainWorld("practiceSpeech",practiceSpeech);
 
 const guided:import("./guided-interview").GuidedAPI={
+ openReference:id=>ipcRenderer.invoke("guided:reference",id),
  getState:()=>ipcRenderer.invoke("guided:state"),act:command=>ipcRenderer.invoke("guided:action",command),
  confirmPasted:(binding,text,review)=>ipcRenderer.invoke("guided:confirm-pasted",binding,text,review),
  subscribe:callback=>{const listener=(_e:unknown,state:import("./guided-interview").GuidedState)=>callback(state);ipcRenderer.on("guided:changed",listener);return()=>ipcRenderer.removeListener("guided:changed",listener);}

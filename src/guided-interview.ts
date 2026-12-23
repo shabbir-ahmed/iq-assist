@@ -1,3 +1,4 @@
+import {guidedReviewContent,readGuidedAssessmentItems,guidedReviewVersion,type GuidedReviewContent,type GuidedSelfAssessment} from "./guided-review";
 import {practiceTakeBusy,type PracticeSpeechBinding,type PracticeSpeechPhase,type PracticeSpeechTake} from "./practice-speech-types";
 import type {TranscriptSegment} from "./transcript";
 import type {GuidedAnswerBinding,GuidedAnswerDraft} from "./guided-speech-types";
@@ -13,11 +14,11 @@ export const guidedDurationMs=15*60*1000;
 export const guidedLimits={turns:24,facts:20,draft:16000,answer:4000,source:30000} as const;
 export interface GuidedSuggestion {id:string;kind:PracticeFact["kind"];text:string;start:number;end:number;quote:string}
 export interface GuidedProfileReview {role:"software-engineer";level:"unspecified"|"junior"|"mid"|"senior";entries:{id:string;included:boolean;kind:PracticeFact["kind"];text:string}[];manual:{kind:PracticeFact["kind"];text:string}[]}
-export interface GuidedTurn {id:string;factID:string;depth:number;plan:GuidedQuestionPlan;workingText:string;draftSequence:number;confirmed?:{id:string;revision:1;text:string;source?:"typed"|"microphone"};skipped:boolean;answerRevision:number;stage:"answer"|"review";original?:string;speech?:PracticeSpeechTake;previousAnswers:GuidedAnswerDraft[]}
+export interface GuidedTurn {id:string;factID:string;depth:number;plan:GuidedQuestionPlan;workingText:string;draftSequence:number;confirmed?:{id:string;revision:1;text:string;source?:"typed"|"microphone"};skipped:boolean;answerRevision:number;stage:"answer"|"review";original?:string;speech?:PracticeSpeechTake;previousAnswers:GuidedAnswerDraft[];reviewContent?:GuidedReviewContent;selfAssessment?:GuidedSelfAssessment}
 export interface GuidedSession {id:string;revision:number;phase:"active"|"paused"|"ended"|"stopped"|"expired";reason:string;durationMs:number;remainingMs:number;facts:PracticeFact[];role:"software-engineer";level:GuidedProfileReview["level"];turns:GuidedTurn[];askedKeys:string[];deadlineMs:number}
 export interface GuidedState {version:number;epoch:number;saveSession:boolean;setup:{revision:number;confirmed:boolean;role:"software-engineer";level:GuidedProfileReview["level"];facts:PracticeFact[];origin?:ResumeOrigin};session?:GuidedSession;message:string}
 export interface GuidedCommand {epoch:number;setupRevision:number;sessionID?:string;sessionRevision?:number;turnID?:string;answerRevision?:number;action:Record<string,unknown>&{type:string}}
-export interface GuidedAPI {getState():Promise<GuidedState>;act(command:GuidedCommand):Promise<GuidedState>;confirmPasted(binding:ResumeBinding,text:string,review:GuidedProfileReview):Promise<GuidedState>;subscribe(callback:(state:GuidedState)=>void):()=>void}
+export interface GuidedAPI {openReference(id:string):Promise<void>;getState():Promise<GuidedState>;act(command:GuidedCommand):Promise<GuidedState>;confirmPasted(binding:ResumeBinding,text:string,review:GuidedProfileReview):Promise<GuidedState>;subscribe(callback:(state:GuidedState)=>void):()=>void}
 const initial=():GuidedState=>({version:0,epoch:0,saveSession:false,setup:{revision:0,confirmed:false,role:"software-engineer",level:"unspecified",facts:[]},message:"Confirm a CV profile, then explicitly Start an interview. Recording needs Record."});
 
 const num=(v:unknown,min=0):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=min;
@@ -73,7 +74,7 @@ export class GuidedInterviewController {
   const proposal=planGuidedQuestion(context,request,this.clock());
   // No await: validate, claim and publish form one main-process transaction.
   if(proposal.reason==="opening_intents_exhausted"||!canPublishGuidedQuestion(proposal,context,this.clock())||s.askedKeys.includes(proposal.key))return false;
-  s.askedKeys.push(proposal.key);s.turns.push({id,factID:fact.id,depth,plan:structuredClone(proposal),workingText:"",draftSequence:0,skipped:false,answerRevision:0,stage:"answer",previousAnswers:[]});return true;
+  s.askedKeys.push(proposal.key);s.turns.push({id,factID:fact.id,depth,plan:structuredClone(proposal),workingText:"",draftSequence:0,skipped:false,answerRevision:0,stage:"answer",previousAnswers:[],reviewContent:guidedReviewContent(proposal)});return true;
  }
  private nextQuestion(next:GuidedState,previous?:GuidedTurn){
   const s=next.session!;
@@ -154,6 +155,16 @@ export class GuidedInterviewController {
   const active=()=>{const session=target();if(session.phase!=="active")throw Error("Resume the paused interview before editing an answer.");return session;};
   if(practiceTakeBusy(turn?.speech)&&!["pause","end"].includes(a.type))throw Error("Finish or Stop recording before editing, confirming or advancing this answer.");
   switch(a.type){
+   case "self-assess":{
+    target();if(!s||["active","paused"].includes(s.phase))throw Error("End or Stop the interview before post-session self-assessment.");
+    if(Object.keys(a).some(k=>!["type","reviewTurnID","answerID","answerRevision","reviewVersion","assessmentRevision","items"].includes(k)))throw Error("Use the current self-assessment fields only.");
+    const reviewed=s.turns.find(t=>t.id===a.reviewTurnID),content=reviewed?.reviewContent,answer=reviewed?.confirmed;
+    if(!reviewed||!content?.criteria.length||!answer||a.answerID!==answer.id||a.answerRevision!==answer.revision||a.reviewVersion!==content.version||a.reviewVersion!==guidedReviewVersion||a.assessmentRevision!==(reviewed.selfAssessment?.revision??0))throw Error("The confirmed answer or review changed. Reload the current question's review.");
+    const revision=(reviewed.selfAssessment?.revision??0)+1;if(revision>64)throw Error("This question is limited to 64 self-assessment saves.");
+    const items=readGuidedAssessmentItems(a.items,content,answer.text);
+    reviewed.selfAssessment={assessor:"candidate",revision,answerID:answer.id,answerRevision:answer.revision,reviewVersion:content.version,items,updatedAt:new Date().toISOString()};
+    s.revision++;next.message="Your candidate self-assessment was recorded. Local saving follows the interview's original choice and storage status. No automatic grade was generated.";break;
+   }
    case "retention":{
     if(s)throw Error("Saving is fixed for this interview. Clear the summary before choosing for a new session.");
     if(typeof a.saveSession!=="boolean")throw Error("Choose whether to save this interview.");next.saveSession=a.saveSession;break;

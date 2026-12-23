@@ -623,3 +623,12 @@ mark {
  .guided-bar .controls { gap:5px; }
  .guided-bar button { padding:8px; font-size:11px; }
 }
+
+.guided-question-review { margin-top: 20px; padding: 16px; border: 1px solid #d4e3de; border-radius: 10px; background: #f7faf9; }
+.guided-question-review h4 { margin: 0 0 8px; font-size: 1.1rem; }
+.guided-question-review h5 { margin: 18px 0 8px; font-size: 1rem; }
+.guided-review-criteria { padding-inline-start: 24px; }
+.guided-review-criteria li { margin-block: 10px; }
+.guided-guidance-note, .guided-assessment-item { border-top: 1px solid #d4e3de; padding-block: 12px; }
+.guided-question-review a { overflow-wrap: anywhere; }
+.guided-question-review textarea, .guided-question-review select { max-width: 100%; }
