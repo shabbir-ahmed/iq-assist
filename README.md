@@ -12,7 +12,9 @@ Interview Question Assistant helps you quickly check what an interviewer asked d
 
 The desktop app uses Electron, React and TypeScript, with a Swift/C helper for Core Audio capture and Apple's on-device SpeechTranscriber. Meeting audio is processed locally without a paid transcription API, cloud account or API key. Apple's free English model may require an initial download.
 
-[Get started](docs/GETTING_STARTED.md) · [Current stage and next task](PROJECT_STATUS.md) · [Contribute](CONTRIBUTING.md) · [Benchmark results](docs/BENCHMARK_PILOT_RESULTS.md)
+[Get started](docs/GETTING_STARTED.md) · [Current stage and next task](PROJECT_STATUS.md) · [Contribute](CONTRIBUTING.md) · [Benchmark results](docs/BENCHMARK_PILOT_RESULTS.md) · [Security audit](docs/ELECTRON_SECURITY_AUDIT.md)
+
+The [Electron trust-boundary audit and prioritized controls](docs/ELECTRON_SECURITY_AUDIT.md) document caller/document checks, bounded IPC requests and strict document decoding, with reproducible security regressions. PDF parser containment and hardened distribution remain open gates; local storage is plaintext and saving stays optional. This is a scoped engineering assessment, not security certification.
 
 ## What works today
 
@@ -42,7 +44,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.24.0 is a development prototype.** Guided now offers source-backed post-session review and optional candidate reflections. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.25.0 is a development prototype.** Guided now offers source-backed post-session review and optional candidate reflections. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 

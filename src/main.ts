@@ -1,3 +1,5 @@
+import { trustedIPCHandler, type IPCChannel } from "./ipc-security";
+import { pathToFileURL } from "node:url";
 import {guidedReviewReference} from "./guided-review";
 import {
 	app,
@@ -303,17 +305,9 @@ async function speechSupport(prepare = false): Promise<SpeechSupport> {
 	}
 }
 function registerIPC(): void {
-	const handle = (channel: string, fn: (...args: any[]) => unknown) => {
-		ipcMain.handle(channel, (event, ...args) => {
-			if (
-				!window || window.isDestroyed() ||
-				event.sender !== window.webContents ||
-				event.senderFrame !== window.webContents.mainFrame
-			) {
-				throw new Error("Unauthorized window.");
-			}
-			return fn(...args);
-		});
+	const documentURL = pathToFileURL(path.join(__dirname, "ui", "index.html")).href;
+	const handle = (channel: IPCChannel, fn: (...args: any[]) => unknown) => {
+		ipcMain.handle(channel, trustedIPCHandler(channel, () => window, documentURL, fn));
 	};
     handle("guided-speech:status",()=>guidedSpeech.snapshot());
     handle("guided-speech:record",binding=>{if(quitting)throw Error("The app is quitting.");return guidedSpeech.record(binding);});

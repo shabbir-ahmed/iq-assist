@@ -2,6 +2,18 @@
 
 Updated 24 December 2026. This file is the repository handoff for maintainers and future coding sessions. Update it when a milestone or priority changes.
 
+## Electron trust boundaries and security regression tests — current development build
+
+**Implemented in app 0.25.0 (build 29).** The [audit and prioritized security-control matrix](docs/ELECTRON_SECURITY_AUDIT.md) cover renderer/main/preload, native document extraction, local storage and distribution boundaries, with pinned OWASP Top 10:2025 / ASVS 5.0.0 mappings. This is a local source review and scoped synthetic test assessment; no compliance certification, independent penetration test, managed cloud scan or dependency-advisory conclusion is claimed.
+
+All **68 IPC channels** now share live caller/main-frame/exact-document admission, exact argument count and top-level type contracts, plus bounded plain-data validation. Authorization runs first. Unexpected documents/queries, malformed payloads, unsafe object keys, invalid Unicode and oversized/deep requests reject before existing handlers. Chooser bindings cannot carry paths, and capture selection cannot carry executable or implicit-restart fields. Domain controllers retain action/revision/ID/consent checks; authorized renderer compromise and transport allocation/request flooding remain outside this guard's guarantee. See the [contract inventory](docs/IPC_SECURITY_CONTRACTS.md).
+
+PDF helper output now uses fatal UTF-8 decoding and rejects lone surrogate escapes, preserving source fidelity rather than accepting replacement text. **22 new unit tests** cover IPC admission and malicious/malformed documents/helper output, including actual stuck-parser termination, literal shell-like filenames and unchanged accepted profiles. The full **546-test** suite and typechecking pass. `qualify:security` provides **11 packaged groups** for real secondary-renderer rejection, wrong-document rejection, path/URL/ID/budget probes, CSP/navigation enforcement, literal CV rendering and real synthetic PDFKit extraction. It starts no native media/model preparation and checks opt-out omission only in its isolated synthetic runtime.
+
+Packaged security, resume import, Practice/Guided setup, both history suites, navigation, native menus, meeting health (including real selected-process exit) and Guided review regressions passed. Native checks, packaging and local ad-hoc signature verification also passed; actual microphone denial was not run because existing permission was granted. This does not qualify Developer ID signing/notarization or the broad hardware/permission matrix. Verification and the final artifact binding are recorded in `qualification/local/security-boundaries/verification-summary.json`; ignored local reports are absent from a fresh clone. Two initial security-runner attempts failed because the secondary-window test did not load the preload; both failures remain. The corrected runner uses the explicit packaged preload path. An initial deterministic timeout fixture failed before its child started; the fixture deadline was adjusted and the complete suite passed. No production extraction/capture timing was changed.
+
+**Open P1 gates:** platform-supported PDF parser containment, hard resource/process-lifecycle limits, separate hardened release/debug profiles, per-helper entitlements, ASAR/fuse integrity and signed/notarized distribution. The same-user PDF helper is not an OS sandbox. Saving remains opt-in plaintext; encryption/key management and dependency/SBOM review are separate decisions. New tests do not establish arbitrary hostile-PDF safety, same-user process isolation or automatic answer-grading qualification. Existing owner-deferred human recordings and independent feedback review remain deferred. The preexisting `src/speech-benchmark.ts` edit remains byte-for-byte unchanged; native media/recognition, question extraction, Compact pin policy and Practice/Guided/storage behavior are unchanged.
+
 ## Current evaluation status
 
 **Human recording and eligible review-recovery validation are deferred at the owner’s request on 12 December 2026.** Resume only when recordings are available or the owner requests this evaluation again. Existing evidence and unqualified results remain unchanged.
@@ -14,7 +26,7 @@ The earlier boundary pilot used app **0.11.0**. Its typechecking, **222 JavaScri
 
 The earlier AMI/Santa Barbara/DailyTalk screen and the [original study protocol/recording kit](docs/HUMAN_REVIEW_RECOVERY_STUDY.md) remain available. The expanded CORAAL inventory covered 355 files / 480,121 timed units with 71 lexical candidates; it is triage, not an exhaustive eligibility audit. The narrow recovery study is **not complete** and still needs suitable human short-slot/unfinished-statement recordings.
 
-## Meeting-session health and explicit recovery — current development build
+## Earlier meeting-session health and explicit recovery build
 
 **Implemented in app 0.24.0 (build 28).** Main-owned health guidance now distinguishes progressing quiet audio, stalled meter/callback/sample progress and native loss of a selected audio-process identity. Quiet frames continue in the same capture; signal clears the notice. A three-second no-progress/update watchdog or native stalled flag freezes accepted wording/questions and closes capture with bounded cleanup. Native source loss, process-set/output-route/format changes and generic failures have distinct recovery guidance. Silence never diagnoses permission denial, an exited/muted interviewer or recognizer failure. Native identity loss can mean process exit or recreation; it does not prove the whole meeting app closed. See the [usage, thresholds, architecture and end-to-end requirements](docs/MEETING_SESSION_HEALTH.md).
 
@@ -375,7 +387,9 @@ See [pilot results](docs/BENCHMARK_PILOT_RESULTS.md). The euro-symbol scoring co
 
 ## Next engineering task
 
-**Meeting-session health and explicit recovery are implemented.** Next quality priority: validate the thresholds and recovery UX on a small, declared meeting-client/output-device/permission matrix, including real mute/idle, process recreation, route changes and prolonged load. Preserve explicit Start/Stop/source scope and measure false interruptions separately from real stream stalls; do not add automatic recovery.
+**Next security priority:** define and implement a platform-supported PDF parser containment and resource-lifecycle contract, with measurable memory/CPU/output/timeout/cancellation limits and least-privilege verification. Keep hostile-PDF/public-release qualification pending until those controls are demonstrated. Prepare a separate hardened distribution profile with reviewed helper entitlements, Electron fuses, signing and notarization evidence. See open P1 rows in the [security matrix](docs/ELECTRON_SECURITY_AUDIT.md).
+
+**Meeting health follow-up:** validate thresholds and recovery UX on a declared meeting-client/output-device/permission matrix, including real mute/idle, process recreation, route changes and prolonged load. Preserve explicit Start/Stop/source scope and measure false interruptions separately from real stream stalls; do not add automatic recovery.
 
 **Separate follow-up:** isolate rapid multipart grouping across ASR result/segment timing with the retained frozen replay and matched baseline. Two candidate v0.24 trials split one prompt while the baseline and final trial passed; keep those misses in the denominator and obtain independent cases before making an improvement claim. Source/recognition/extraction algorithms were not changed in this health task.
 
