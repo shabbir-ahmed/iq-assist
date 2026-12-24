@@ -1,3 +1,4 @@
+import {MeetingHealthNotice} from "./MeetingHealth";
 import {useGuidedMicrophone,guidedAnswerBinding} from "./GuidedMicrophone";
 import {useGuidedVoice} from "./GuidedVoice";
 import React, { useEffect, useState, useRef } from "react";
@@ -187,7 +188,7 @@ function App() {
         "waiting-audio",
         "listening",
         "stopping",
-    ].includes(state.phase) || startingRequest;
+    ].includes(state.phase) || startingRequest || !!state.resourcesActive;
     async function refresh() {
         const request = ++refreshRequest.current;
         setError("");
@@ -353,7 +354,8 @@ function App() {
         catch (e) { setError(e instanceof Error ? e.message : "Could not dismiss this wording."); }
     }
     const questions = state.questions;
-    const latest = questions?.cards.at(-1);
+    const latest = questions?.cards.at(-1)??state.retainedQuestion;
+    const retained=!!state.retainedQuestion&&!questions?.cards.length;
     useEffect(() => {
         const key = (event: KeyboardEvent) => {
             if (view.mode === "compact") return;
@@ -409,6 +411,7 @@ function App() {
     };
     if (view.mode === "compact") return <CompactQuestion state={state} view={view} starting={startingRequest} changing={viewBusy}
         source={sourceSummary} error={error} historyError={historyStatus?.error} saving={!!historyStatus?.activeID} onStop={() => void stop()} onPin={() => void togglePin()} onFull={() => void changeView("full")}>
+        {retained&&<p className="hint" data-testid="retained-question">Previous capture · retained while waiting for a new question. Its wording and source belong to the earlier capture.</p>}
         {latest ? <Question card={latest} /> : <div className="compact-empty" data-testid="compact-empty">
             <strong>Your next question will appear here.</strong>
             <p>{active ? "Keep listening. Completed question wording will stay visible while new speech arrives." : "Return to the full app to choose audio and start listening."}</p>
@@ -453,6 +456,7 @@ function App() {
                     <span>{active && state.rms > 0 ? `${db.toFixed(0)} dBFS` : 'No signal'}</span>
                     <span className="bar-message" role="status">{state.message}</span>
                 </div>
+                {!practiceActive&&!guidedOwned&&!voiceBusy&&!guidedMicBusy&&!guidedSetupOnly&&!importPending&&<MeetingHealthNotice state={state} active={active} disabled={busy||preparing||pickerOpen} restartDisabled={(transcribe&&!support?.ready)||(scope==='processes'&&(!selected.length||missingCount>0))} reviewLabel={scope==="system"?"Review audio setup…":undefined} onRestart={()=>void start()} onReview={()=>{setPage("audio");if(scope==="processes")openPicker();else void refresh();}}/>}
                 {!active && !practiceActive && !voiceBusy && !guidedMicBusy && !guidedOwned && !guidedSetupOnly && !importPending && transcribe && !support?.ready && <p className="bar-hint">{preparing ? 'Preparing the English model…' : support ? 'Transcription needs setup.' : 'Checking the English model…'} <button type="button" className="link" onClick={() => setPage('audio')}>Audio setup</button></p>}
                 {!guidedOwned && !guidedMicBusy && !voiceBusy && !guidedSetupOnly && missingCount > 0 && <p className="error" role="status">{missingCount} selected process{missingCount === 1 ? ' is' : 'es are'} unavailable. Choose a replacement before Start.</p>}
                 {practiceActive && practiceMicrophone?.busy && <p className="bar-hint" role="status" data-testid="practice-recording-notice">{practiceMicrophone.message} Finish closes input for review. Stop pauses Practice and rejects late speech.</p>}
@@ -493,6 +497,7 @@ function App() {
                                 <button className="link" data-testid="dismiss-follow-up" disabled={!questions.canCaptureFollowUp || state.phase === "stopping"} onClick={() => void dismissFollowUp(questions.followUpReview!.id)}>Dismiss</button>
                             </div>
                         </aside>)}
+                        {retained&&<p className="hint" data-testid="retained-question">Previous capture · retained while waiting for a new question. Its wording and source belong to the earlier capture.</p>}
                         {latest ? (<Question card={latest} />) : (<div className="question-empty">
                             The next completed question will appear here. It stays
                             visible while new speech is collected.

@@ -1,3 +1,4 @@
+import {MeetingHealthNotice} from "./MeetingHealth";
 import React from "react";
 import type { CaptureState, WindowView } from "../shared";
 import { compactStatus } from "./compact-status";
@@ -18,6 +19,7 @@ export function CompactQuestion({ state, view, starting, changing, source, error
             <div className="eyebrow">LATEST QUESTION</div>
             <h1 id="compact-heading" tabIndex={-1}>What they asked</h1>
             {children}
+            {state.health&&<MeetingHealthNotice state={state} active={!!state.resourcesActive} disabled={changing} reviewLabel="Return to full app to recover" onReview={onFull}/>}
             {state.questions?.updatingCurrent && <p className="hint">A possible continuation is being collected. Your card stays visible.</p>}
             {state.questions?.followUpReview && <p className="hint">A possible follow-up is available. Return to the full app to review it.</p>}
             {error && <p className="error" role="alert">{error}</p>}

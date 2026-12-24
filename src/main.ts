@@ -146,7 +146,7 @@ function sendToWindow(channel: string, state: unknown): void {
         window.webContents.send(channel, state);
 }
 controller.on("state", (state) => {
-    capturePhase = state.phase;
+    capturePhase = state.resourcesActive&&["stopped","error"].includes(state.phase)?"waiting-audio":state.phase;
     maintainCompactPin();
     if (["stopped", "error"].includes(state.phase)) {
         history.finish(interruptionReason ?? state.message,
