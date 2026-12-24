@@ -12,7 +12,7 @@ Interview Question Assistant helps you quickly check what an interviewer asked d
 
 The desktop app uses Electron, React and TypeScript, with a Swift/C helper for Core Audio capture and Apple's on-device SpeechTranscriber. Meeting audio is processed locally without a paid transcription API, cloud account or API key. Apple's free English model may require an initial download.
 
-[Get started](docs/GETTING_STARTED.md) · [Current stage and next task](PROJECT_STATUS.md) · [Contribute](CONTRIBUTING.md) · [Benchmark results](docs/BENCHMARK_PILOT_RESULTS.md) · [Security audit](docs/ELECTRON_SECURITY_AUDIT.md)
+[Get started](docs/GETTING_STARTED.md) · [Current stage and next task](PROJECT_STATUS.md) · [Contribute](CONTRIBUTING.md) · [Benchmark results](docs/BENCHMARK_PILOT_RESULTS.md) · [Security maintenance](#security-maintenance)
 
 The [Electron trust-boundary audit and prioritized controls](docs/ELECTRON_SECURITY_AUDIT.md) document caller/document checks, bounded IPC requests and strict document decoding, with reproducible security regressions. PDF parser containment and hardened distribution remain open gates; local storage is plaintext and saving stays optional. This is a scoped engineering assessment, not security certification.
 
@@ -133,6 +133,29 @@ npm run benchmark:speech
 
 The [benchmark guide](docs/REALISTIC_SPEECH_BENCHMARK.md) explains the annotated corpus, source licenses, calibrated clocks, missing-result denominators, stress conditions and reanalysis. The [contributor guide](CONTRIBUTING.md) maps changes to the relevant unit, native and packaged qualification commands.
 
+## Security maintenance
+
+The [Electron trust-boundary audit and prioritized control matrix](docs/ELECTRON_SECURITY_AUDIT.md) record the v0.25.0 review, verified cases and remaining risks. The [IPC contract inventory](docs/IPC_SECURITY_CONTRACTS.md) documents the main-process admission envelopes. These are scoped engineering records; they do not establish security certification or continuing protection against newly discovered vulnerabilities.
+
+Before each release, and whenever dependencies, IPC, document parsing, native helpers or local storage change:
+
+1. Review dependency advisories and upstream security updates for Electron and the application's dependencies. Review native framework/SDK changes as relevant. Record affected versions, triage decisions and any unresolved release blockers; review the lockfile with each dependency update. Dependency advisory/SBOM verification remains an open item in the audit, rather than an automated guarantee.
+2. Preserve the Electron boundaries: sandboxed and isolated renderers, narrow preload methods, main-owned paths and reference URLs, caller/frame/document authorization before IPC dispatch, bounded payloads, and domain-level state/revision/consent checks. Update the IPC contracts and their tests together when adding or changing a channel.
+3. Treat CVs, transcripts, filenames and helper output as untrusted data. Retain strict text decoding, file/output limits, literal rendering and explicit import confirmation. Cover malformed input, cancellation, timeout, stale results and unchanged accepted data after failures. Saving remains opt-in, and saved history is plaintext with private filesystem permissions.
+4. Run the security checks below on the target Mac, then the relevant positive import, Practice/Guided, history, navigation/menu and capture regressions from [Contributing](CONTRIBUTING.md). Native changes also require `npm run test:native`. A passing rejection test must not conceal a broken legitimate workflow.
+5. Update the audit matrix and [project status](PROJECT_STATUS.md) when a control, risk or qualification result changes. Retain failed attempts, reproduction steps and source/artifact/report hashes in ignored local evidence. Use synthetic or appropriately licensed fixtures; keep real CVs, recordings, transcripts, credentials and local reports out of commits and public issues.
+
+```sh
+npm run typecheck
+npm test
+npm run package
+npm run qualify:security
+```
+
+`qualify:security` checks the built package in an isolated runtime with synthetic documents and an offline renderer. It uses a local debugger to substitute chooser replies and observe dispatch; it requests no native media capture or model preparation. Reports are written under ignored `qualification/local/security-boundaries/` and are not supplied by a fresh clone. See the [audit reproduction and scope](docs/ELECTRON_SECURITY_AUDIT.md#added-tests-and-reproduction) for coverage and limitations. Documentation-only changes need link, command and metadata checks; they do not require these runtime suites to be repeated.
+
+**Open release gates:** PDF parser containment, a hard memory ceiling and complete process-lifecycle qualification, separation of qualification/debug and distribution profiles, per-helper entitlements, Electron fuse/ASAR integrity, and signed/notarized distribution remain unqualified. The current same-user PDF helper is not an OS sandbox. A passing security suite or ad-hoc signature does not close these gates; retain the development-prototype label until the required evidence is recorded.
+
 ## Project documentation
 
 | Document | Contents |
@@ -140,6 +163,8 @@ The [benchmark guide](docs/REALISTIC_SPEECH_BENCHMARK.md) explains the annotated
 | [Getting started](docs/GETTING_STARTED.md) | Installation, first session, permissions, packaging and troubleshooting |
 | [Project status](PROJECT_STATUS.md) | Completed milestone, known failures and next-task acceptance criteria |
 | [Contributing](CONTRIBUTING.md) | Development workflow, checks, test data and pull requests |
+| [Security audit and control matrix](docs/ELECTRON_SECURITY_AUDIT.md) | Trust boundaries, prioritized risks, verified cases and open release gates |
+| [IPC contract inventory](docs/IPC_SECURITY_CONTRACTS.md) | Main-process channel signatures and admission responsibilities |
 | [Product requirements](docs/PRODUCT_REQUIREMENTS.md) | Product scope and acceptance targets |
 | [System architecture](docs/SYSTEM_ARCHITECTURE.md) | Capture, recognition, question turns and recovery |
 | [End-to-end test plan](docs/END_TO_END_TEST_PLAN.md) | Test matrix, measurement contracts and release gates |
