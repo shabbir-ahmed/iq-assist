@@ -16,6 +16,8 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 
 ## What works today
 
+- [Meeting-session health and recovery](docs/MEETING_SESSION_HEALTH.md): distinguish quiet audio, stalled streams and missing selected processes, retain the latest card, and explicitly restart or replace the source.
+
 - [Guided post-session review](docs/GUIDED_POST_SESSION_REVIEW.md): question-by-question coverage criteria, source-labeled guidance, confirmed answers/originals/corrections/earlier attempts and optional candidate self-assessment. Automatic correctness, grammar and delivery grading remain unqualified.
 
 - [Explicit Practice microphone answers](docs/PRACTICE_MICROPHONE.md): Record, local interim/final recognition, Finish, wording review and explicit confirmation, with Stop and typed fallback.
@@ -40,7 +42,7 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.23.0 is a development prototype.** Guided now offers source-backed post-session review and optional candidate reflections. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.24.0 is a development prototype.** Guided now offers source-backed post-session review and optional candidate reflections. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 

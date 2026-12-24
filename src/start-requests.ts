@@ -15,7 +15,7 @@ export class StartRequests {
     get pendingStart(): boolean { return this.pending !== undefined; }
 
     begin(): number {
-        if (this.pendingStart || ["starting", "waiting-audio", "listening", "stopping"].includes(this.capture.snapshot().phase))
+        if (this.pendingStart || this.capture.snapshot().resourcesActive || ["starting", "waiting-audio", "listening", "stopping"].includes(this.capture.snapshot().phase))
             throw new Error("Stop the current request before starting another.");
         const request = ++this.sequence;
         this.pending = request;

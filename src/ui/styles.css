@@ -632,3 +632,16 @@ mark {
 .guided-guidance-note, .guided-assessment-item { border-top: 1px solid #d4e3de; padding-block: 12px; }
 .guided-question-review a { overflow-wrap: anywhere; }
 .guided-question-review textarea, .guided-question-review select { max-width: 100%; }
+
+.meeting-health { border-left: 3px solid #7bada0; padding: .35rem .7rem; min-width: 0; overflow-wrap: anywhere; }
+.meeting-health.attention { border-color: #b27c31; background: #fff9ee; }
+.meeting-health p { margin: .25rem 0; }
+.compact-content .meeting-health { font-size: .85rem; }
+
+.session-bar { min-width: 0; max-width: 100%; }
+.signal-line, .signal-line .bar-message { min-width: 0; }
+.meeting-health { max-width: 100%; }
+.meeting-health .controls { flex-wrap: wrap; }
+.meeting-health button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.meeting-health details { margin-top: .3rem; }
+.session-bar .meeting-health { font-size: 12px; max-height: 28dvh; overflow-y: auto; margin-top: .4rem; }

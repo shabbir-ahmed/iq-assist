@@ -95,7 +95,8 @@ test("native readiness and silent frames never claim confirmed incoming audio", 
 		"ordinary silence after signal remains a valid session",
 	);
 	helper.send({ ...meter, stalled: true });
-	assert.equal(controller.snapshot().phase, "waiting-audio");
+	assert.equal(controller.snapshot().health?.status,"stalled");
+    assert.equal(controller.snapshot().phase,"stopping");
 	await controller.stop();
 });
 test("Stop synchronously invalidates meters, waits for close, and ignores late callbacks", async () => {

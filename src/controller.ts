@@ -1,3 +1,4 @@
+import {MeetingHealthMonitor,startingHealth,interruptedHealth,meetingHealthLimits} from "./meeting-health";
 import { EventEmitter } from "node:events";
 import { performance } from "node:perf_hooks";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
@@ -72,6 +73,8 @@ const stoppedMessages: Record<string, string> = {
 // Owns the session generation. Native callbacks can never revive a stopped session.
 export class CaptureController extends EventEmitter {
 	private child?: ChildProcessWithoutNullStreams;
+    private healthMonitor = new MeetingHealthMonitor();
+    private healthTimer?:ReturnType<typeof setInterval>;
 	private stopOperation?: Promise<CaptureState>;
 	private transcript = new TranscriptStore();
     private microphoneTranscript = new TranscriptStore();
@@ -90,17 +93,22 @@ export class CaptureController extends EventEmitter {
 	constructor(
 		private spawnHelper: () => ChildProcessWithoutNullStreams,
 		private stopKillMs = 300,
+        private healthClock:()=>number = ()=>performance.now(),
 	) {
 		super();
 	}
 	snapshot(): CaptureState {
+        const questions=this.questions.snapshot();
 		return {
 			...this.state,
+            resourcesActive:!!this.child||!!this.stopOperation,
+            health:this.state.health?{...this.state.health}:undefined,
+            retainedQuestion:questions.cards.length?undefined:this.state.retainedQuestion?structuredClone(this.state.retainedQuestion):undefined,
 			cleanupErrors: [...this.state.cleanupErrors],
 			transcript: this.transcript.snapshot(),
             microphoneTranscript: this.microphoneTranscript.snapshot(),
             microphone: this.state.microphone ? { ...this.state.microphone } : undefined,
-			questions: this.questions.snapshot(),
+			questions,
 			transcription: this.state.transcription
 				? { ...this.state.transcription }
 				: undefined,
@@ -134,6 +142,7 @@ export class CaptureController extends EventEmitter {
 		this.transcript.clear();
         this.microphoneTranscript.clear();
 		this.questions.reset(this.state.generation, false);
+        this.state.retainedQuestion=undefined;
 		this.publish({});
 		return this.snapshot();
 	}
@@ -152,8 +161,27 @@ export class CaptureController extends EventEmitter {
 			};
 		}
 	}
+    private stopHealthTimer(){if(this.healthTimer)clearInterval(this.healthTimer);this.healthTimer=undefined;}
+    private beginHealthTimer(){
+        if(this.healthTimer)return;const generation=this.state.generation;
+        this.healthTimer=setInterval(()=>this.checkHealth(generation),meetingHealthLimits.pollMs);this.healthTimer.unref();
+    }
+    /** Main-owned watchdog; monotonic time and generation fence queued ticks. No IPC. */
+    checkHealth(generation=this.state.generation):void {
+        if(generation!==this.state.generation||!this.child||!["starting","waiting-audio","listening"].includes(this.state.phase))return;
+        const health=this.healthMonitor.poll(this.healthClock());
+        if(health.status==="stalled"){void this.interruptStream();return;}
+        if(health.status!==this.state.health?.status)this.publish({health});
+    }
+    private async interruptStream(){
+        if(!this.child||!["starting","waiting-audio","listening"].includes(this.state.phase))return;
+        this.stopHealthTimer();this.questions.stop(true);
+        this.publish({reason:"stream_stalled",health:interruptedHealth("stream_stalled")});
+        await this.stop();
+    }
 	private publish(patch: Partial<CaptureState>): void {
 		this.state = { ...this.state, ...patch };
+        if(this.state.retainedQuestion&&this.questions.snapshot().cards.length)this.state.retainedQuestion=undefined;
 		this.emit("state", this.snapshot());
 	}
 	start(raw: unknown): CaptureState {
@@ -163,11 +191,14 @@ export class CaptureController extends EventEmitter {
 				"Stop the current capture before starting another.",
 			);
 		const generation = this.state.generation + 1;
+        const retainedQuestion=this.state.health?.recovery!==undefined&&this.state.health.recovery!=="none"?(this.questions.snapshot().cards.at(-1)??this.state.retainedQuestion):this.state.retainedQuestion;
+        this.stopHealthTimer();this.healthMonitor=new MeetingHealthMonitor();
 		this.transcript.clear();
         this.microphoneTranscript.clear();
 		this.questions.reset(generation, !!selection.transcribe);
 		this.state = {
 			phase: "starting",
+            health:startingHealth(),retainedQuestion:retainedQuestion?structuredClone(retainedQuestion):undefined,
 			message:
 				"Starting audio capture. Allow system audio access if macOS asks.",
 			generation,
@@ -194,7 +225,7 @@ export class CaptureController extends EventEmitter {
 			this.questions.stop(true);
 			this.publish({
 				phase: "error",
-				message: "The audio helper could not launch.",
+				message: "The audio helper could not launch.",health:interruptedHealth("helper_error"),
 			});
 			return this.snapshot();
 		}
@@ -205,7 +236,7 @@ export class CaptureController extends EventEmitter {
 			!ended &&
 			this.child === child &&
 			this.state.generation === generation &&
-			this.state.phase !== "stopping";
+			["starting","waiting-audio","listening"].includes(this.state.phase);
 		child.stdout.setEncoding("utf8");
 		child.stderr.resume(); // Never persist native diagnostics or audio content.
 		child.stdout.on("data", (chunk: string) => {
@@ -233,8 +264,9 @@ export class CaptureController extends EventEmitter {
 		});
 		child.on("error", () => {
 			if (valid()) {
-				this.questions.stop(true);
+				this.stopHealthTimer();this.questions.stop(true);
 				this.publish({
+                    health:interruptedHealth("helper_error"),
 					phase: "error",
 					peak: 0,
 					rms: 0,
@@ -247,6 +279,7 @@ export class CaptureController extends EventEmitter {
 			ended = true;
 			if (this.child !== child) return;
 			this.child = undefined;
+            this.stopHealthTimer();
 			this.haltTranscription();
 			if (this.state.phase === "stopping") return; // stop() publishes confirmed termination.
 			if (
@@ -257,9 +290,9 @@ export class CaptureController extends EventEmitter {
 					phase: "error",
 					peak: 0,
 					rms: 0,
-					message: `The audio helper exited unexpectedly (${signal ?? code ?? "unknown"}). Press Start to retry.`,
+					message: `The audio helper exited unexpectedly (${signal ?? code ?? "unknown"}). Press Start to retry.`,health:interruptedHealth("helper_exit"),
 				});
-			}
+			}else this.publish({});
 		});
 		child.stdin.write(
 			JSON.stringify({ command: "start", ...selection }) + "\n",
@@ -321,7 +354,9 @@ export class CaptureController extends EventEmitter {
 			case "starting":
 				break;
 			case "ready":
+                this.healthMonitor.ready(this.healthClock());this.beginHealthTimer();
 				this.publish({
+                    health:this.healthMonitor.poll(this.healthClock()),
 					phase: "waiting-audio",
 					message:
 						"Waiting for audio. Play meeting audio and check system-audio permission if no signal arrives.",
@@ -345,7 +380,10 @@ export class CaptureController extends EventEmitter {
 					)
 				)
 					throw new Error("invalid meter");
-				const signal =
+				if(!Number.isSafeInteger(event.callbacks)||!Number.isSafeInteger(event.samples)||(event.stalled!==undefined&&typeof event.stalled!=="boolean"))throw Error("Invalid audio progress.");
+                const health=this.healthMonitor.meter(this.healthClock(),{callbacks:event.callbacks as number,samples:event.samples as number,rms:event.rms as number,stalled:event.stalled as boolean|undefined});this.beginHealthTimer();
+                if(health.status==="stalled"){void this.interruptStream();break;}
+                const signal =
 					(event.peak as number) > 0.00001 &&
 					(event.callbacks as number) > 0;
 				const signalObserved = this.state.signalObserved || signal;
@@ -360,6 +398,7 @@ export class CaptureController extends EventEmitter {
 					);
 				}
 				this.publish({
+                    health,
 					phase:
 						signalObserved && !stalled
 							? "listening"
@@ -377,6 +416,7 @@ export class CaptureController extends EventEmitter {
 				break;
 			}
 			case "error":
+                this.stopHealthTimer();this.state.health=interruptedHealth("helper_error");
                 if (this.state.microphone) this.state.microphone = { ...this.state.microphone, status: "error", message: "Microphone stopped because capture failed. Check the session error before retrying.", peak: 0, rms: 0 };
 				this.questions.stop(true);
 				this.publish({
@@ -396,6 +436,7 @@ export class CaptureController extends EventEmitter {
 				});
 				break;
 			case "stopped": {
+                this.stopHealthTimer();
 				this.haltTranscription();
 				const errors = Array.isArray(event.cleanupErrors)
 					? event.cleanupErrors.filter(
@@ -404,6 +445,7 @@ export class CaptureController extends EventEmitter {
 					: [];
 				const reason =
 					typeof event.reason === "string" ? event.reason : "unknown";
+                const health=reason!=="user_stop"?interruptedHealth(reason):this.state.health?.recovery!=="none"?this.state.health:undefined;
 				this.publish({
 					phase:
 						errors.length || reason === "start_failed"
@@ -411,7 +453,7 @@ export class CaptureController extends EventEmitter {
 							: "stopped",
 					peak: 0,
 					rms: 0,
-					reason,
+					reason,health,
 					cleanupErrors: errors,
 					message:
 						reason === "start_failed"
@@ -430,12 +472,14 @@ export class CaptureController extends EventEmitter {
 	private async failAndStop(message: string): Promise<void> {
         // Preserve the failure through the intermediate stopped snapshot so
         // persistence cannot finalize it as a successful user Stop.
-        this.publish({ reason: "helper_error" });
+        this.stopHealthTimer();this.publish({ reason: "helper_error",health:interruptedHealth("helper_error") });
 		await this.stop();
 		this.publish({ phase: "error", message });
 	}
 	stop(): Promise<CaptureState> {
 		if (this.stopOperation) return this.stopOperation;
+        this.stopHealthTimer();
+        if(this.state.health?.recovery==="none")this.state.health=undefined;
 		const child = this.child;
 		// Invalidate all queued/native events synchronously before any await.
 		const generation = this.state.generation + 1;
@@ -503,8 +547,9 @@ export class CaptureController extends EventEmitter {
 				if (!forced && (!acknowledged || code !== 0 || signal))
 					cleanupErrors.push("unconfirmed_clean_shutdown");
 				const stopDurationMs = performance.now() - startedAt;
+                this.stopOperation=undefined;
 				this.publish({
-					phase: forced || cleanupErrors.length ? "error" : "stopped",
+					phase: forced || cleanupErrors.length || this.state.health?.status==="stalled" ? "error" : "stopped",
 					peak: 0,
 					rms: 0,
 					stopDurationMs,
@@ -514,7 +559,7 @@ export class CaptureController extends EventEmitter {
 						? "Capture process was force-stopped. Review audio resources before retrying."
 						: cleanupErrors.length
 							? "Capture ended with a native cleanup error. Restart before retrying."
-							: "Listening stopped. Audio resources released.",
+							: this.state.health?.recovery&&this.state.health.recovery!=="none"?this.state.health.message:"Listening stopped. Audio resources released.",
 				});
 				this.stopOperation = undefined;
 				resolve(this.snapshot());

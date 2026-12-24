@@ -35,6 +35,9 @@ export type CapturePhase =
 	| "stopped"
 	| "error";
 export interface CaptureState {
+    health?:import("./meeting-health").MeetingHealth;
+    resourcesActive?:boolean;
+    retainedQuestion?:import("./questions").QuestionCard;
 	phase: CapturePhase;
 	message: string;
 	generation: number;
