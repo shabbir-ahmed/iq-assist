@@ -7,6 +7,7 @@ import { ResumeImportError } from "./resume-import";
 import { resumeLimits, type ResumeImportResult } from "./resume-import-types";
 const fail = (code: string, message: string): never => { throw new ResumeImportError(code, message); };
 export function validateResumeText(text: string) {
+    if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(text)) fail("invalid_unicode", "The document contains invalid Unicode text. Export a valid text version or paste a readable excerpt.");
     if (!text.trim()) fail("empty_text", "No readable text was found. Paste text or add facts manually; image-only PDFs need a text version.");
     if (text.length > resumeLimits.text) fail("text_limit", "Text exceeds 30,000 characters. Choose a shorter resume or paste a selected excerpt; nothing was truncated.");
     if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(text)) fail("binary_text", "This file contains unsupported control or binary data. Use a plain UTF-8 TXT, paste text, or add facts manually.");
@@ -65,7 +66,7 @@ export function parseResumePDF(bytes: Buffer, helper: string, signal: AbortSigna
         child.on("close", code => {
             if (settled) return;
             try {
-                const raw=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+                const raw=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)));
                 if (code !== 0 || raw.ok !== true) {
                     const errors: Record<string,string> = {
                         encrypted:"Encrypted/password-protected PDFs are unsupported. Export an unprotected text version, paste text, or add facts manually.",
