@@ -404,8 +404,8 @@ function App() {
     const pageCopy = {
         session: ['Live session', 'A clear view of what they asked.'],
         audio: ['Audio setup', 'Choose your meeting audio and transcription preferences.'],
-        guided: ['Guided interview', 'Confirm a CV profile and rehearse with a 15-minute interview.'],
-        practice: ['Practice interview', 'Prepare in your own words, with review under your control.'],
+        guided: ['Mock interview', 'Upload a resume and practice questions based on your experience.'],
+        practice: ['Question practice', 'Prepare in your own words, with review under your control.'],
         history: ['History', 'Review saved meetings, Guided interviews and Practice sessions on this Mac.'],
         diagnostics: ['Diagnostics', 'Check your signal before a meeting.'],
     };
@@ -417,7 +417,7 @@ function App() {
             <p>{active ? "Keep listening. Completed question wording will stay visible while new speech arrives." : "Return to the full app to choose audio and start listening."}</p>
         </div>}
     </CompactQuestion>;
-    return <div className={`app-shell ${page === "history" && !active && !practiceActive && !voiceBusy && !guidedMicBusy && !guidedOwned && !importPending ? "history-reading" : ""}`}>
+    return <div className={`app-shell ${page === "guided" ? "mock-page" : ""} ${page === "history" && !active && !practiceActive && !voiceBusy && !guidedMicBusy && !guidedOwned && !importPending ? "history-reading" : ""}`}>
         <aside className="sidebar">
             <div className="brand-mark" aria-hidden="true"><img src={appLogo} alt="" width="44" height="44" /></div>
             <div className="brand-name">Interview Question<br />Assistant</div>
@@ -430,10 +430,10 @@ function App() {
         </aside>
         <div className="workspace">
             <div className="session-bar" aria-label="Listening controls" data-testid="session-bar">
-                {guidedOwned&&guided.state&&<div className="guided-bar" data-testid="guided-session-bar"><div><span className="eyebrow">GUIDED INTERVIEW</span><strong>{guided.state.session?.phase==="paused"?"Paused · draft retained":guidedMicBusy?"Microphone · "+guidedMicrophone?.phase:voiceBusy?"Question voice · "+voice.state?.phase:"Answer in your own words"}</strong></div><GuidedTimer state={guided.state}/><div className="controls">{guided.state.session?.phase==="active"&&guidedMicrophone?.phase==="recording"&&<button type="button" data-testid="guided-toolbar-finish" onClick={()=>void window.guidedSpeech.finish(guidedAnswerBinding(guided.state!)).catch(e=>guided.setError(e.message))}>Finish</button>}<button type="button" data-testid="guided-toolbar-pause-resume" onClick={()=>void guided.act({type:guided.state!.session!.phase==="paused"?"resume":"pause"})}>{guided.state.session?.phase==="paused"?"Resume":"Pause"}</button><button type="button" className="stop" data-testid="guided-toolbar-end" onClick={()=>void guided.act({type:"end"})}>End</button><button type="button" className="stop" data-testid="guided-global-stop" onClick={()=>void stop()}>Stop</button>{page!=="guided"&&<button type="button" onClick={()=>setPage("guided")}>Return to interview</button>}</div></div>}
+                {guidedOwned&&guided.state&&<div className="guided-bar" data-testid="guided-session-bar"><div><span className="eyebrow">MOCK INTERVIEW</span><strong>{guided.state.session?.phase==="paused"?"Paused · draft retained":guidedMicBusy?"Microphone · "+guidedMicrophone?.phase:voiceBusy?"Question voice · "+voice.state?.phase:"Answer in your own words"}</strong></div><GuidedTimer state={guided.state}/><div className="controls">{guided.state.session?.phase==="active"&&guidedMicrophone?.phase==="recording"&&<button type="button" data-testid="guided-toolbar-finish" onClick={()=>void window.guidedSpeech.finish(guidedAnswerBinding(guided.state!)).catch(e=>guided.setError(e.message))}>Finish</button>}<button type="button" data-testid="guided-toolbar-pause-resume" onClick={()=>void guided.act({type:guided.state!.session!.phase==="paused"?"resume":"pause"})}>{guided.state.session?.phase==="paused"?"Resume":"Pause"}</button><button type="button" className="stop" title="End this interview and review your answers" data-testid="guided-toolbar-end" onClick={()=>void guided.act({type:"end"})}>End</button><button type="button" className="stop" title="Stop all interview media and freeze the current draft" data-testid="guided-global-stop" onClick={()=>void stop()}>Stop</button>{page!=="guided"&&<button type="button" onClick={()=>setPage("guided")}>Return to interview</button>}</div></div>}
                 {!guidedOwned&&voiceBusy&&voice.state&&<div className="guided-bar" data-testid="guided-preview-bar"><strong>Local voice {voice.state.purpose==="preview"?"preview":"playback"} · {voice.state.phase}</strong><button type="button" className="stop" data-testid="guided-preview-stop" onClick={()=>void voice.run(()=>window.guidedVoice.stop(voice.state!.generation))}>Stop playback</button></div>}
                 {!guidedOwned&&guidedMicBusy&&<div className="guided-bar" data-testid="guided-input-releasing"><strong>Releasing guided microphone…</strong><button type="button" className="stop" data-testid="guided-release-stop" onClick={()=>void stop()}>Stop</button></div>}
-                {guidedSetupOnly&&<div className="guided-bar" data-testid="guided-setup-bar"><strong>{guided.state?.session?"Post-session review":"Guided interview"}</strong><span className="hint">{guided.state?.session?"Review questions, confirmed wording and your optional self-assessment.":"Confirm a CV profile before starting the 15-minute timer."}</span></div>}
+                {guidedSetupOnly&&<div className="guided-bar" data-testid="guided-setup-bar"><strong>{guided.state?.session?"Post-session review":"Mock interview"}</strong><span className="hint">{guided.state?.session?"Your interview is complete.":"Upload resume → Review details → Start interview"}</span></div>}
                 <div className="bar-main" hidden={guidedOwned||guidedSetupOnly||voiceBusy||guidedMicBusy}>
                     <div className="source-summary">
                         <span className="eyebrow">{importPending ? "RESUME IMPORT" : practiceActive ? 'PRACTICE' : 'LISTENING SOURCE'}</span>
@@ -467,11 +467,11 @@ function App() {
                 {active && <p className="bar-hint">Stop listening to change audio sources or recognition settings.</p>}
                 {tonePID && <div className="tone-notice" role="status">Test tone is playing (up to 30 seconds). <button type="button" className="link" data-testid="stop-test-tone" disabled={toneBusy} onClick={() => void stopTone()}>Stop test tone</button>
                 </div>}
-                {importPending && <div className="tone-notice" role="status" data-testid="import-notice">{guidedPending?"Guided CV preview":"Resume import"} · {guidedPending?guidedImport?.phase:resumeImport.state?.phase}. Confirm or discard the preview. <button type="button" className="link" onClick={()=>setPage(guidedPending?"guided":"practice")}>Review import</button></div>}
+                {importPending && !(page === "guided" && guidedImport?.phase === "ready") && <div className="tone-notice" role="status" data-testid="import-notice">{guidedPending?"Guided CV preview":"Resume import"} · {guidedPending?guidedImport?.phase:resumeImport.state?.phase}. Confirm or discard the preview. <button type="button" className="link" onClick={()=>setPage(guidedPending?"guided":"practice")}>Review import</button></div>}
                 {error && !pickerOpen && <p className="error" role="alert">{error}</p>}
             </div>
             <main ref={content} id="main-content">
-                <header className="page-heading">
+                <header className="page-heading" hidden={page === "guided"}>
                     <div className="eyebrow">{page === 'session' ? 'MEETING COMPANION' : 'PREFERENCES & TOOLS'}</div>
                     <h1 id={`${page}-heading`} tabIndex={-1}>{pageCopy[page][0]}</h1>
                     <p className="subtitle">{pageCopy[page][1]}</p>
@@ -600,7 +600,7 @@ function App() {
                 </div>
                 <div hidden={page !== 'guided'} data-page="guided"><GuidedInterviewView microphone={guidedMicrophone} speechReady={!!support?.ready} permission={microphonePermission} voice={voice} guided={guided} importState={guidedImport} blocked={guidedMicBusy||voiceBusy||active||practiceActive||!!practiceMicrophone?.busy||resumeImportPending(resumeImport.state)||!!practiceStorage?.busy||!!tonePID||toneBusy||preparing||pickerOpen||busy}/></div>
                 <div hidden={page !== 'practice'} data-page="practice"><PracticeView state={practice.state} update={practice.update} error={practice.error} setError={practice.setError} meetingActive={active} blocked={guidedOwned || guidedMicBusy || voiceBusy || !!practiceStorage?.busy || importPending || !!tonePID || toneBusy || preparing || pickerOpen || busy} visible={page === 'practice'} speechReady={!!support?.ready} microphonePermission={microphonePermission} importState={resumeImport.state} importError={resumeImport.error} importBlocked={guidedOwned || guidedMicBusy || voiceBusy || guidedPending || !!practiceStorage?.busy || !!tonePID || toneBusy || preparing || pickerOpen || busy} /></div>
-                {page === "history" && <><div className="controls history-tabs" role="group" aria-label="History type"><button type="button" aria-pressed={historyTab==="meetings"} data-testid="history-meetings" onClick={()=>setHistoryTab("meetings")}>Meetings</button><button type="button" aria-pressed={historyTab==="practice"} data-testid="history-practice" onClick={()=>setHistoryTab("practice")}>Practice</button><button type="button" aria-pressed={historyTab==="guided"} data-testid="history-guided" onClick={()=>setHistoryTab("guided")}>Guided</button></div>{historyTab==="meetings"?<MeetingHistoryView activeID={historyStatus?.activeID}/>:historyTab==="guided"?<GuidedLibraryView/>:<PracticeLibraryView state={practice.state} onProfileLoaded={()=>setPage("practice")}/>}</>}
+                {page === "history" && <><div className="controls history-tabs" role="group" aria-label="History type"><button type="button" aria-pressed={historyTab==="meetings"} data-testid="history-meetings" onClick={()=>setHistoryTab("meetings")}>Meetings</button><button type="button" aria-pressed={historyTab==="practice"} data-testid="history-practice" onClick={()=>setHistoryTab("practice")}>Practice</button><button type="button" aria-pressed={historyTab==="guided"} data-testid="history-guided" onClick={()=>setHistoryTab("guided")}>Mock interviews</button></div>{historyTab==="meetings"?<MeetingHistoryView activeID={historyStatus?.activeID}/>:historyTab==="guided"?<GuidedLibraryView/>:<PracticeLibraryView state={practice.state} onProfileLoaded={()=>setPage("practice")}/>}</>}
                 <div hidden={page !== 'audio'} data-page="audio">
                     <section className="panel" aria-labelledby="source-heading">
                         <div className="section-heading">

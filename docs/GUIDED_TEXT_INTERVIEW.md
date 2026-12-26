@@ -1,5 +1,7 @@
 # Guided text interview
 
+**Current interface (v0.27):** open **Mock interview**. Upload/paste your resume, check the compact selected details and press **Start interview** to confirm and start in one action. Voice/saving controls are inside optional **Interview options**; active sessions keep one toolbar timer and Pause/End/Stop. Detailed review is expandable. See the [current quick-start guide](MOCK_INTERVIEW_QUICK_START.md); the contracts and source/media protections below still apply.
+
 **Saving update (0.22.0):** [Optional Guided saving/history](GUIDED_HISTORY.md) is available before Start. Earlier RAM-only descriptions below apply when saving is off; saved records reopen read-only without media.
 
 Coordinator introduced in **0.19.0 (build 22)**. Current **0.21.0 (build 24)** includes [explicit local question playback](GUIDED_QUESTION_PLAYBACK.md) and [microphone answers](GUIDED_MICROPHONE_ANSWERS.md). Development prototype.

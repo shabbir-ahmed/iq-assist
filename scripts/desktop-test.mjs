@@ -165,3 +165,14 @@ export async function nativeLayoutOpportunity(desktop) {
     await desktop.call("Page.getLayoutMetrics");
     await desktop.call("Page.captureScreenshot",{format:"png"});
 }
+
+// Reveal optional UI by its existing disclosure controls, never by overriding CSS.
+export async function revealTestControl(desktop, selector) {
+    await desktop.evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(selector)});if(!e)return;const parents=[];for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')parents.push(p);for(const p of parents.reverse())if(!p.open)p.querySelector(':scope > summary')?.click();})()`);
+}
+// Legacy contract suites still test confirmation without Start. Construct only
+// the current review fields and use the same documented, guarded bridge.
+// The resume-first primary UI is exercised separately by qualify:mock-interview.
+export async function confirmReviewedSetup(desktop) {
+    return desktop.evaluate(`(async()=>{const state=await window.guided.getState(),imported=await window.guidedImport.getState(),root=document.querySelector('[data-page=guided]');const entries=[...root.querySelectorAll('.guided-fact')].map(e=>({id:e.dataset.sourceId,included:e.querySelector('input').checked,kind:e.querySelector('select').value,text:e.querySelector('textarea').value}));const review={role:'software-engineer',level:root.querySelector('[data-testid=guided-level]').value,entries,manual:[]};if(imported.phase==='ready')return window.guidedImport.confirm(imported.requestID,review);const text=root.querySelector('[data-testid=guided-source-preview]').value;return window.guided.confirmPasted({epoch:state.epoch,profileRevision:state.setup.revision},text,review)})()`);
+}

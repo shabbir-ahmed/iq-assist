@@ -1,6 +1,6 @@
 # Getting started on macOS
 
-This guide covers the v0.21.0 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
+This guide covers the v0.27.0 development prototype. For the current engineering priority and recorded verification, read [project status](../PROJECT_STATUS.md). A fresh checkout contains source and manifests, not the maintainer's local installers, reports or downloaded speech corpus.
 
 ## 1. Prepare a development Mac
 
@@ -37,6 +37,10 @@ npm run build
 
 The build may apply a local VFS overlay for duplicate SwiftBridging module maps in some Command Line Tools installations. It does not edit the installed toolchain. End users of a future packaged release will not need these build tools; this guide describes development from source.
 
+## Practice from your resume
+
+Open **Mock interview**, choose **Upload resume**, review the selected details and press **Start interview**. Voice and saving options are optional; microphone recording requires an explicit Record click. See the [quick-start guide](MOCK_INTERVIEW_QUICK_START.md). **Question practice** is the separate untimed workflow.
+
 ## 3. Prepare the free English model
 
 Open the app with live transcription enabled. If prompted, click **Prepare free English model**, wait for Apple's asset setup to finish, and then Start. The first preparation can download assets. Stop listening before preparing the model again. No transcription-provider subscription, credit card or API key is required.
@@ -68,7 +72,7 @@ For both sides and later review, enable **Include my microphone** and **Save ful
 
 ```sh
 npm run package
-open "dist/v0.21.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
+open "dist/v0.27.0/Interview Question Assistant-darwin-arm64/Interview Question Assistant.app"
 ```
 
 The default package is ad-hoc signed for local development, not a qualified public installer. Developer ID signing uses the existing `IQA_SIGN_IDENTITY` build option; notarization and clean-machine distribution checks are separate release work. Do not disable Gatekeeper or reset macOS privacy databases to make a local build appear qualified.

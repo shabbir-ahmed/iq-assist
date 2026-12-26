@@ -1,5 +1,7 @@
 # Guided interview saving and history
 
+**Current interface (v0.27):** open **Mock interview**. Upload/paste your resume, check the compact selected details and press **Start interview** to confirm and start in one action. Voice/saving controls are inside optional **Interview options**; active sessions keep one toolbar timer and Pause/End/Stop. Detailed review is expandable. See the [current quick-start guide](MOCK_INTERVIEW_QUICK_START.md); the contracts and source/media protections below still apply.
+
 **Review update (0.23.0):** [Guided post-session review](GUIDED_POST_SESSION_REVIEW.md) adds per-question coverage criteria, labeled source guidance and optional candidate self-assessments. New archives use schema 2; schema 1 remains read-only compatible without rewriting. The original saving choice also governs applied reflections. History shows the last saved snapshot; later reflections can be missing after interruption or saving failure.
 
 **Pin recovery update (0.22.1):** [Bounded native pin recovery](COMPACT_PIN_RECOVERY.md) now addresses the diagnosed native-drop condition and passed ordinary-runner acceptance. Historical Compact failures below remain retained; the original spontaneous platform trigger remains unconfirmed.

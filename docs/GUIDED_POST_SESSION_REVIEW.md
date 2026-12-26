@@ -1,5 +1,7 @@
 # Guided post-session review
 
+**Current interface (v0.27):** open **Mock interview**. Upload/paste your resume, check the compact selected details and press **Start interview** to confirm and start in one action. Voice/saving controls are inside optional **Interview options**; active sessions keep one toolbar timer and Pause/End/Stop. Detailed review is expandable. See the [current quick-start guide](MOCK_INTERVIEW_QUICK_START.md); the contracts and source/media protections below still apply.
+
 Implemented in **0.23.0 (build 27)** · 23 December 2026 · macOS development prototype.
 
 ## Candidate instructions
