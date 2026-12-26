@@ -20,6 +20,8 @@ The [PDF containment contract and isolated prototype](docs/PDF_PARSER_CONTAINMEN
 
 ## What works today
 
+- [Resume-first Mock interview](docs/MOCK_INTERVIEW_QUICK_START.md): upload a CV, check compact suggested details and press **Start interview**. One focused question/answer screen, optional voice and recording, a single timer and concise results.
+
 - [Meeting-session health and recovery](docs/MEETING_SESSION_HEALTH.md): distinguish quiet audio, stalled streams and missing selected processes, retain the latest card, and explicitly restart or replace the source.
 
 - [Guided post-session review](docs/GUIDED_POST_SESSION_REVIEW.md): question-by-question coverage criteria, source-labeled guidance, confirmed answers/originals/corrections/earlier attempts and optional candidate self-assessment. Automatic correctness, grammar and delivery grading remain unqualified.
@@ -46,13 +48,13 @@ The [PDF containment contract and isolated prototype](docs/PDF_PARSER_CONTAINMEN
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.26.0 is a development prototype.** Guided now offers source-backed post-session review and optional candidate reflections. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.27.0 is a development prototype.** Mock interview now provides a resume-first setup, a focused current question and concise results with optional detailed review. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
 **Practice interview research:** [feasibility](docs/LOCAL_MODEL_FEASIBILITY.md), [quotation-grounded feedback](docs/PRACTICE_FEEDBACK.md), [separate evidence/comparison stages](docs/PRACTICE_STAGED_FEEDBACK.md) and a [fixed-evidence Qwen/Mistral benchmark](docs/PRACTICE_COMPARISON_BENCHMARK.md) are recorded. Neither tested comparison model qualifies for autonomous grading. An [independent review packet](docs/PRACTICE_FEEDBACK_REVIEW.md) is prepared, with reviewer deferred. The new P1 flow uses confirmed profile facts and draft templates; automatic question playback, automatic grading and generated coaching remain unimplemented.
 
-An isolated [guided-interview contract and local feasibility study](docs/GUIDED_INTERVIEW_FEASIBILITY.md) now explores the simpler CV → 15-minute spoken interview journey. Local voice rendering/playback worked; both tested question generators failed the full follow-up attribution contract. This research remains separate from the new text-only guided UI; automatic ratings are unavailable.
+An isolated [guided-interview contract and local feasibility study](docs/GUIDED_INTERVIEW_FEASIBILITY.md) now explores the simpler CV → 15-minute spoken interview journey. Local voice rendering/playback worked; both tested question generators failed the full follow-up attribution contract. This research remains separate from the production Mock interview workflow; automatic ratings are unavailable.
 
 A [constrained source-bound question planner](docs/GUIDED_QUESTION_PLANNER.md) now chooses fixed questions/clarifications and attaches exact evidence in application code. It now powers the [guided text interview](docs/GUIDED_TEXT_INTERVIEW.md). Independent usefulness review remains pending.
 
