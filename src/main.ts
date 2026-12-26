@@ -236,7 +236,7 @@ function stopSession(reason?: string) {
     const operation = startRequests.stop();
     // Invalidate renderer-side source validation immediately as well.
     sendToWindow("capture:stop-requested", null);
-    return Promise.all([operation,practiceSpeech.release(),guidedVoice.release(),guidedSpeech.release()]).then(([state])=>state);
+    return Promise.all([operation,practiceSpeech.release(),guidedVoice.release(),guidedSpeech.release(),resumeImport.whenReleased(),guidedResume.whenReleased()]).then(([state])=>state);
 }
 function runMenuCommand(command: AppCommand): void {
     if (!commandState()[command].enabled) { lastMenuState = ""; refreshMenu(); return; }

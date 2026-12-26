@@ -43,32 +43,54 @@ async function readBounded(file: string, signal: AbortSignal) {
         return Buffer.concat(chunks, total);
     } finally { await fd.close(); }
 }
-export function parseResumePDF(bytes: Buffer, helper: string, signal: AbortSignal): Promise<{ text: string; pages: number }> {
+export interface PDFProcessOptions {
+    /** Trusted in-process test/configuration only; never supplied by renderer IPC. */
+    timeoutMs?: number;
+    graceMs?: number;
+}
+export function parseResumePDF(bytes: Buffer, helper: string, signal: AbortSignal, options: PDFProcessOptions = {}): Promise<{ text: string; pages: number }> {
     signal.throwIfAborted();
     if (!bytes.subarray(0,1024).includes(Buffer.from("%PDF-"))) return Promise.reject(new ResumeImportError("invalid_pdf", "This is not a readable PDF. Export a searchable PDF/TXT, paste text, or add facts manually."));
     return new Promise((resolve, reject) => {
         const child = spawn(helper, ["--pdf"], { stdio: ["pipe", "pipe", "ignore"] });
-        const chunks: Buffer[] = []; let total=0, settled=false;
-        const finish = (error?: Error, result?: { text:string; pages:number }) => {
-            if (settled) return; settled=true; signal.removeEventListener("abort", aborted);
-            error ? reject(error) : resolve(result!);
+        const chunks: Buffer[] = [];
+        const timeoutMs = options.timeoutMs ?? resumeLimits.timeoutMs;
+        const deadline = performance.now() + timeoutMs;
+        let total = 0, closed = false, failure: Error | undefined;
+        let forced: ReturnType<typeof setTimeout> | undefined;
+        const terminate = (error: Error) => {
+            if (closed || failure) return;
+            failure = error;
+            chunks.length = 0;
+            child.stdin.destroy();
+            child.kill("SIGTERM");
+            forced = setTimeout(() => { if (!closed) child.kill("SIGKILL"); }, options.graceMs ?? 250);
+            // No early rejection: the caller owns this child until 'close'.
         };
-        const aborted = () => { child.kill("SIGKILL"); finish(new ResumeImportError("cancelled", "Import cancelled.")); };
-        signal.addEventListener("abort", aborted, { once:true });
-        if (signal.aborted) { aborted(); return; }
-        child.on("error", () => finish(new ResumeImportError("parser", "The local PDF reader could not start. Rebuild/reinstall the app, or paste text and add facts manually.")));
-        child.stdin.on("error", () => {}); // An early PDF rejection can close stdin before all bytes drain.
+        const aborted = () => terminate(new ResumeImportError("cancelled", "Import cancelled."));
+        const timeout = setTimeout(() => terminate(new ResumeImportError("timeout", "The local PDF reader exceeded its time limit. Retry with a simpler file or paste text.")), timeoutMs);
+        signal.addEventListener("abort", aborted, { once: true });
+        child.on("error", () => {
+            failure ??= new ResumeImportError("parser", "The local PDF reader could not start. Rebuild/reinstall the app, or paste text and add facts manually.");
+        });
+        child.stdin.on("error", () => {});
         child.stdout.on("data", (chunk: Buffer) => {
+            if (failure) return;
             total += chunk.length;
-            if (total > 512*1024) { child.kill("SIGKILL"); finish(new ResumeImportError("text_limit", "PDF text exceeds the supported output limit. Paste a shorter excerpt.")); }
+            if (total > 512*1024) terminate(new ResumeImportError("text_limit", "PDF text exceeds the supported output limit. Paste a shorter excerpt."));
             else chunks.push(chunk);
         });
         child.on("close", code => {
-            if (settled) return;
+            closed = true;
+            clearTimeout(timeout); clearTimeout(forced);
+            signal.removeEventListener("abort", aborted);
+            if (failure) { reject(failure); return; }
+            if (performance.now() >= deadline) { reject(new ResumeImportError("timeout", "The local PDF reader exceeded its time limit. Retry with a simpler file or paste text.")); return; }
             try {
                 const raw=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(Buffer.concat(chunks)));
                 if (code !== 0 || raw.ok !== true) {
                     const errors: Record<string,string> = {
+                        policy_unavailable:"The local PDF reader could not activate its resource policy. Paste text or use a TXT file; the current profile is unchanged.",
                         encrypted:"Encrypted/password-protected PDFs are unsupported. Export an unprotected text version, paste text, or add facts manually.",
                         pages:"PDF exceeds 20 pages. Choose a shorter document or paste an excerpt.",
                         text_limit:"PDF text exceeds 30,000 characters. Choose a shorter document or paste an excerpt; nothing was truncated.",
@@ -76,13 +98,14 @@ export function parseResumePDF(bytes: Buffer, helper: string, signal: AbortSigna
                         invalid_pdf:"The PDF is corrupt or unreadable. Export a searchable PDF/TXT, paste text, or add facts manually.",
                     };
                     const key=typeof raw.code === "string" && Object.hasOwn(errors,raw.code) ? raw.code : "invalid_pdf";
-                    finish(new ResumeImportError(key,errors[key])); return;
+                    reject(new ResumeImportError(key,errors[key])); return;
                 }
                 if (!Number.isSafeInteger(raw.pages) || raw.pages<1 || raw.pages>resumeLimits.pages || typeof raw.text!=="string") throw Error();
-                finish(undefined, { text:validateResumeText(raw.text),pages:raw.pages });
-            } catch(error) { finish(error instanceof ResumeImportError ? error : new ResumeImportError("parser", "The local PDF reader failed. Retry with a simpler file, paste text, or add facts manually.")); }
+                resolve({ text:validateResumeText(raw.text),pages:raw.pages });
+            } catch(error) { reject(error instanceof ResumeImportError ? error : new ResumeImportError("parser", "The local PDF reader failed. Retry with a simpler file, paste text, or add facts manually.")); }
         });
-        child.stdin.end(bytes);
+        if (signal.aborted) aborted();
+        else child.stdin.end(bytes);
     });
 }
 export async function readResumeFile(file: string, helper: string, signal: AbortSignal): Promise<ResumeImportResult> {

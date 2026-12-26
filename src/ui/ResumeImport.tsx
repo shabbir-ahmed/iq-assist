@@ -30,7 +30,7 @@ export function ResumeImportView({state,profile,blocked,error}:{state?:ResumeImp
         <div className="controls"><button type="button" data-testid="resume-choose" disabled={!state || blocked || resumeImportPending(state)} onClick={()=>void invoke(()=>window.resumeImport.choose({epoch:profile.epoch,profileRevision:profile.profile.revision}))}>Choose PDF or TXT…</button>
             {resumeImportPending(state) && <button type="button" className="stop" data-testid="resume-cancel" onClick={()=>void invoke(()=>window.resumeImport.cancel())}>{state?.phase==="ready" ? "Discard import preview" : "Cancel import"}</button>}
         </div>
-        <p role="status" data-testid="resume-import-status">{state?.message || "Loading local import controls…"}{state?.dialogOpen && state.phase!=="choosing" ? " Close the file chooser with Cancel before choosing another file." : ""}</p>
+        <p role="status" data-testid="resume-import-status">{state?.message || "Loading local import controls…"}{state?.cleanupPending && " Waiting for reader cleanup; new imports and media remain blocked."}{state?.dialogOpen && state.phase!=="choosing" ? " Close the file chooser with Cancel before choosing another file." : ""}</p>
         {(message || error) && <p role="alert" className="error" data-testid="resume-import-error">{message || error}</p>}
         {state?.phase==="ready" && state.result && <div className="resume-preview" data-testid="resume-preview">
             <h3>Extracted text preview</h3><p><ResumeOriginLabel origin={state.result.origin}/></p>

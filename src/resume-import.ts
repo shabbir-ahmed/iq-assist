@@ -18,6 +18,9 @@ export class ResumeImporter {
     private abort?: AbortController;
     private timer?: ReturnType<typeof setTimeout>;
     private sourceBinding?: ResumeBinding;
+    private extraction?: Promise<ResumeImportResult>;
+    /** Stop/quit waits for actual reader release, independently of UI invalidation. */
+    async whenReleased(): Promise<void> { try { await this.extraction; } catch {} }
     constructor(private dependencies: ResumeImportDependencies) {}
     snapshot() { return structuredClone(this.state); }
     get pending() { return resumeImportPending(this.state); }
@@ -55,15 +58,23 @@ export class ResumeImporter {
         const deadline = performance.now() + (this.dependencies.timeoutMs ?? resumeLimits.timeoutMs);
         this.timer = setTimeout(() => {
             if (!this.current(token)) return;
-            this.fail("timeout", "Import exceeded 10 seconds and was stopped. Retry with a simpler file, paste text, or add facts manually.");
+            this.fail("timeout", "Import exceeded 10 seconds. The current profile is unchanged. Wait for cleanup, then retry with a simpler file, paste text, or add facts manually.");
         }, this.dependencies.timeoutMs ?? resumeLimits.timeoutMs);
         try {
-            const result = await this.dependencies.extract(file, abort.signal);
+            const owned = this.dependencies.extract(file, abort.signal);
+            this.extraction = owned;
+            const released = () => {
+                if (this.extraction !== owned) return;
+                this.extraction = undefined;
+                if (this.state.cleanupPending) this.publish({ cleanupPending: false });
+            };
+            void owned.then(released, released);
+            const result = await owned;
             if (!this.current(token)) return;
             // A due timer can be queued behind a resolved promise/poll callback.
             // Reject results past the absolute deadline even before that timer runs.
             if (performance.now() >= deadline) {
-                this.fail("timeout", "Import exceeded 10 seconds and was stopped. Retry with a simpler file, paste text, or add facts manually."); return;
+                this.fail("timeout", "Import exceeded 10 seconds. The current profile is unchanged. Wait for cleanup, then retry with a simpler file, paste text, or add facts manually."); return;
             }
             clearTimeout(this.timer); this.timer = undefined; this.abort = undefined;
             if (!this.matching(binding)) { this.fail("stale", "The profile changed during import. Nothing was replaced. Choose the file again."); return; }
@@ -78,11 +89,11 @@ export class ResumeImporter {
     }
     private fail(code: string, message: string) {
         ++this.token; this.release(); this.sourceBinding = undefined;
-        this.publish({ phase: "error", code, message, result: undefined });
+        this.publish({ phase: "error", code, message, result: undefined, cleanupPending: !!this.extraction });
     }
     cancel(message = "Import cancelled. The current profile is unchanged. Paste text, add facts manually, or choose another file.") {
         ++this.token; this.release(); this.sourceBinding = undefined;
-        this.publish({ phase: "cancelled", result: undefined, code: undefined, message });
+        this.publish({ phase: "cancelled", result: undefined, code: undefined, message, cleanupPending: !!this.extraction });
         return this.snapshot();
     }
     apply(requestID: unknown, replaceConfirmed: unknown) {

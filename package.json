@@ -1,6 +1,6 @@
 {
 	"name": "interview-question-assistant",
-	"version": "0.25.0",
+	"version": "0.26.0",
 	"private": true,
 	"description": "Free, on-device macOS meeting transcription and stable interview question cards.",
 	"main": "build/main.cjs",
@@ -57,7 +57,8 @@
 		"qualify:meeting-health": "node scripts/qualify-meeting-health.mjs",
 		"qualify:guided-review": "node scripts/qualify-guided-review.mjs",
 		"qualify:guided-history": "node scripts/qualify-guided-history.mjs",
-		"qualify:guided-microphone": "node scripts/qualify-guided-microphone.mjs"
+		"qualify:guided-microphone": "node scripts/qualify-guided-microphone.mjs",
+		"qualify:pdf-containment": "node --import tsx scripts/qualify-pdf-containment.mjs"
 	},
 	"engines": {
 		"node": ">=22.12.0"

@@ -14,11 +14,13 @@ export interface ResumeImportState {
     requestID: number;
     phase: "idle" | "choosing" | "reading" | "ready" | "cancelled" | "error";
     dialogOpen: boolean;
+    /** Extraction is still owned after cancellation/failure until its promise settles. */
+    cleanupPending?: boolean;
     message: string;
     code?: string;
     result?: ResumeImportResult;
 }
-export const resumeImportPending = (s?: ResumeImportState) => !!s && (s.dialogOpen || ["choosing", "reading", "ready"].includes(s.phase));
+export const resumeImportPending = (s?: ResumeImportState) => !!s && (s.dialogOpen || s.cleanupPending || ["choosing", "reading", "ready"].includes(s.phase));
 export interface ResumeImportAPI {
     getState(): Promise<ResumeImportState>;
     choose(binding: ResumeBinding): Promise<ResumeImportState>;

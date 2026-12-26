@@ -16,6 +16,8 @@ The desktop app uses Electron, React and TypeScript, with a Swift/C helper for C
 
 The [Electron trust-boundary audit and prioritized controls](docs/ELECTRON_SECURITY_AUDIT.md) document caller/document checks, bounded IPC requests and strict document decoding, with reproducible security regressions. PDF parser containment and hardened distribution remain open gates; local storage is plaintext and saving stays optional. This is a scoped engineering assessment, not security certification.
 
+The [PDF containment contract and isolated prototype](docs/PDF_PARSER_CONTAINMENT.md) test App Sandbox/XPC separation and resource failures. Production imports retain the existing dedicated helper, with cancellation ownership until actual close, forced cleanup and independent native watchdogs. A hard memory ceiling and candidate promotion remain unqualified.
+
 ## What works today
 
 - [Meeting-session health and recovery](docs/MEETING_SESSION_HEALTH.md): distinguish quiet audio, stalled streams and missing selected processes, retain the latest card, and explicitly restart or replace the source.
@@ -44,7 +46,7 @@ The [Electron trust-boundary audit and prioritized controls](docs/ELECTRON_SECUR
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.25.0 is a development prototype.** Guided now offers source-backed post-session review and optional candidate reflections. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.26.0 is a development prototype.** Guided now offers source-backed post-session review and optional candidate reflections. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 
@@ -165,6 +167,7 @@ npm run qualify:security
 | [Contributing](CONTRIBUTING.md) | Development workflow, checks, test data and pull requests |
 | [Security audit and control matrix](docs/ELECTRON_SECURITY_AUDIT.md) | Trust boundaries, prioritized risks, verified cases and open release gates |
 | [IPC contract inventory](docs/IPC_SECURITY_CONTRACTS.md) | Main-process channel signatures and admission responsibilities |
+| [PDF parser containment](docs/PDF_PARSER_CONTAINMENT.md) | Candidate resource/isolation contract, actual probes, cleanup ownership and promotion gates |
 | [Product requirements](docs/PRODUCT_REQUIREMENTS.md) | Product scope and acceptance targets |
 | [System architecture](docs/SYSTEM_ARCHITECTURE.md) | Capture, recognition, question turns and recovery |
 | [End-to-end test plan](docs/END_TO_END_TEST_PLAN.md) | Test matrix, measurement contracts and release gates |
