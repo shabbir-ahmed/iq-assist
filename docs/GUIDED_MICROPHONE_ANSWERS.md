@@ -1,5 +1,7 @@
 # Guided interview microphone answers
 
+**v0.28 follow-up:** the [resume-first microphone journey study](MOCK_INTERVIEW_MICROPHONE_VALIDATION.md) validates actual native recognition, explicit correction/retakes, Pause/Resume and local archive reopening. Finish now counts and focuses the editable recognized wording; capture-error recovery stays beside it. Actual input and injected permission errors are distinguished.
+
 **Current interface (v0.27):** open **Mock interview**. Upload/paste your resume, check the compact selected details and press **Start interview** to confirm and start in one action. Voice/saving controls are inside optional **Interview options**; active sessions keep one toolbar timer and Pause/End/Stop. Detailed review is expandable. See the [current quick-start guide](MOCK_INTERVIEW_QUICK_START.md); the contracts and source/media protections below still apply.
 
 **Saving update (0.22.0):** [Optional Guided saving/history](GUIDED_HISTORY.md) is available before Start. Earlier RAM-only descriptions below apply when saving is off; saved records reopen read-only without media.

@@ -43,12 +43,25 @@ export function GuidedInterviewView({guided, importState, blocked, voice, microp
     const session = state?.session, turn = session?.turns.at(-1);
     useEffect(() => {setRows(source === undefined ? [] : proposeGuidedFacts(source).map(s => ({...s, included: true}))); setManual([]);}, [sourceKey, source]);
     useEffect(() => {if (state && !state.setup.confirmed) {setLevel('unspecified'); setPastePreview(undefined); setPasted(''); setSaveChoice(false);}}, [state?.setup.revision]);
-    useEffect(() => {sequence.current = turn?.draftSequence ?? 0; setDraftCount(turn?.workingText.length ?? 0); setAnswerError('');}, [turn?.id, state?.epoch, turn?.answerRevision]);
+    useEffect(() => {sequence.current = turn?.draftSequence ?? 0; setDraftCount(turn?.workingText.length ?? 0); setAnswerError('');}, [turn?.id, state?.epoch, turn?.answerRevision, turn?.stage]);
     useEffect(() => {
         if (!turn || !view.current?.getClientRects().length) return;
         const heading = document.getElementById('guided-question-heading');
         heading?.focus({preventScroll: true}); heading?.closest('[data-testid=guided-session]')?.scrollIntoView({block: 'start'});
     }, [turn?.id]);
+    useEffect(() => {
+        if (session?.phase !== 'active' || turn?.stage !== 'review' || !view.current?.getClientRects().length) return;
+        const field = input.current;
+        field?.focus({preventScroll: true});
+        field?.scrollIntoView({block: 'center'});
+        const recovery = document.getElementById('guided-capture-recovery'), main = field?.closest('main');
+        if (recovery && main) {
+            const question = view.current.querySelector('.mock-question-block');
+            const visibleTop = Math.max(main.getBoundingClientRect().top, question?.getBoundingClientRect().bottom ?? 0) + 8;
+            const top = recovery.getBoundingClientRect().top;
+            if (top < visibleTop) main.scrollBy({top: top - visibleTop});
+        }
+    }, [turn?.id, turn?.answerRevision, turn?.stage, session?.phase]);
     useEffect(() => {
         if (!session || ['active', 'paused'].includes(session.phase) || !view.current?.getClientRects().length) return;
         const heading = document.getElementById('guided-heading');
@@ -137,7 +150,8 @@ export function GuidedInterviewView({guided, importState, blocked, voice, microp
                     <GuidedMicrophone key={`${turn.id}:${turn.answerRevision}:${state.epoch}`} state={state} microphone={microphone} ready={speechReady} permission={permission} blocked={blocked || voice.state?.busy === true} compact/>
                     {!practiceTakeBusy(turn.speech) && <form key={`${turn.id}:${state.epoch}:${turn.answerRevision}`} onSubmit={submit} className="mock-answer-form">
                         <label htmlFor="guided-answer">{turn.speech ? 'Review your answer before confirming' : 'Your answer'}</label>
-                        <textarea id="guided-answer" ref={input} data-testid="guided-answer" rows={5} defaultValue={turn.workingText} maxLength={16000} onChange={e => draft(e.currentTarget.value)} aria-describedby="guided-answer-count guided-answer-help guided-answer-error" aria-invalid={!!answerError || draftCount > 4000}/>
+                        {turn.speech?.status === 'error' && <p id="guided-capture-recovery" data-testid="guided-capture-recovery" className="mock-notice" role="alert">{turn.speech.message} Type your answer below, or keep this attempt and try again after checking the microphone.</p>}
+                        <textarea id="guided-answer" ref={input} data-testid="guided-answer" rows={5} defaultValue={turn.workingText} maxLength={16000} onChange={e => draft(e.currentTarget.value)} aria-describedby={`guided-answer-count guided-answer-help guided-answer-error${turn.speech?.status === 'error' ? ' guided-capture-recovery' : ''}`} aria-invalid={!!answerError || draftCount > 4000}/>
                         <div className="mock-answer-meta"><p id="guided-answer-help" className="hint">Confirm your wording to continue. Your answer is not automatically graded.</p><span id="guided-answer-count" className={draftCount > 4000 ? 'error' : 'hint'} data-testid="guided-answer-count">{draftCount.toLocaleString()} / 4,000 characters</span></div>
                         <p id="guided-answer-error" role={answerError || error || draftCount > 4000 ? 'alert' : undefined} className="error" data-testid="guided-answer-error">{answerError || error || (draftCount > 4000 ? guidedAnswerError(input.current?.value ?? turn.workingText) : '')}</p>
                         <div className="controls"><button type="submit" className="primary" data-testid="guided-submit" disabled={busy}>{turn.speech ? 'Confirm answer and next' : 'Confirm and next'}</button><button type="button" data-testid="guided-skip" disabled={busy} onClick={() => void act({type: 'skip'})}>Skip question</button>{(turn.speech || turn.workingText || turn.original !== undefined) && <button type="button" className="link" data-testid="guided-new-answer" disabled={busy || !!microphone?.busy || turn.previousAnswers.length >= 3} onClick={() => void act({type: 'new-answer'})}>Keep attempt and try again</button>}</div>

@@ -20,6 +20,8 @@ The [PDF containment contract and isolated prototype](docs/PDF_PARSER_CONTAINMEN
 
 ## What works today
 
+- [Mock interview microphone journey](docs/MOCK_INTERVIEW_MICROPHONE_VALIDATION.md): real local recognition, correctly counted/focused answer review, explicit permission-error recovery and exact opt-in history reopening. Permission faults and actual-input evidence are recorded separately.
+
 - [Resume-first Mock interview](docs/MOCK_INTERVIEW_QUICK_START.md): upload a CV, check compact suggested details and press **Start interview**. One focused question/answer screen, optional voice and recording, a single timer and concise results.
 
 - [Meeting-session health and recovery](docs/MEETING_SESSION_HEALTH.md): distinguish quiet audio, stalled streams and missing selected processes, retain the latest card, and explicitly restart or replace the source.
@@ -48,7 +50,7 @@ The [PDF containment contract and isolated prototype](docs/PDF_PARSER_CONTAINMEN
 - Original transcript context and review highlights for numbers, limits, negation and selected technical names. Uncertain wording can be marked **Check wording**; alternatives are not substituted automatically.
 - A reproducible human-speech benchmark for fidelity, missed results and local streaming latency.
 
-**Version 0.27.0 is a development prototype.** Mock interview now provides a resume-first setup, a focused current question and concise results with optional detailed review. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
+**Version 0.28.0 is a development prototype.** Mock interview now provides a resume-first setup, a focused current question and concise results with optional detailed review. Compact has [bounded native pin recovery](docs/COMPACT_PIN_RECOVERY.md) after explicit Pin, without taking focus or restarting media. Question cards group recognized wording; semantic summarization is future work. The app does not generate interview answers. Natural question openings are still missed, transcription can change important terms, and speaker identity is not determined.
 
 Use **Compact view** in the listening toolbar after starting your meeting session. **Pin window** keeps it above ordinary windows; **Return to full app** restores setup and transcript controls. See the [usage and qualification guide](docs/COMPACT_QUESTION_WINDOW.md).
 

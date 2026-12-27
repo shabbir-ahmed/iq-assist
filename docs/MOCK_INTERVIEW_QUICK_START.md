@@ -1,6 +1,6 @@
 # Mock interview: resume to first question
 
-The v0.27 interface uses **Mock interview → Upload resume → Start interview**. Internal Guided session/source/answer records are unchanged. **Question practice** opens the separate untimed workflow.
+The v0.28 interface uses **Mock interview → Upload resume → Start interview**. Internal Guided session/source/answer records are unchanged. **Question practice** opens the separate untimed workflow.
 
 ## Start
 
@@ -18,6 +18,7 @@ The active screen shows the current question, optional evidence, answer box and 
 
 - Type, or explicitly press **Record answer**. Microphone answers follow **Record → Finish → Review → Confirm and next**. Apple's local English model needs permission and prepared assets; typed entry remains available.
 - **Read question aloud** plays the displayed question. **Voice options** selects an installed English voice. Unavailable voices are explained rather than substituted. Playback completion and Resume never start recording.
+- Finish moves keyboard focus to the editable review, whose counter includes recognized wording immediately. Capture errors also show typing/retry guidance beside the answer.
 - Review recognition before confirming. Original text, candidate corrections and earlier attempts stay separate. Confirmed answers allow 4,000 UTF-16 units (the visible character counter uses this bound). Empty/over-limit errors appear by the field without advancing or truncating the draft.
 - **Skip question** advances explicitly. **Keep attempt and try again**, when available, retains the earlier attempt under the existing attempt limit.
 - **Pause** freezes time and cancels media. **Resume** starts no media. **End** finishes for review. **Stop** also interrupts pending work/media and freezes accepted wording. Neither confirms an unfinished draft.
@@ -39,3 +40,5 @@ Nine groups require: visible upload-first action; real PDF compact selection wit
 Eight deterministic presentation tests additionally cover acknowledged-state sequencing, Stop between confirmation/retention/Start, exact answer bounds and error redaction. Re-run relevant Guided/voice/microphone/history/review, import/security, Practice and menu/navigation suites. Legacy confirmation-only cases use `confirmReviewedSetup` through the documented bridge; the new suite exercises the actual combined UI. `IQA_SKIP_GUIDED_ACOUSTIC=1 npm run qualify:guided-microphone` explicitly skips actual-input trials while preserving injected lifecycle cases; record that scope.
 
 Reports/screenshots are generated under ignored `qualification/local/mock-interview/<timestamp>/`; preserve failures. These checks and screenshot inspection do not establish candidate usefulness, physical VoiceOver, acoustic quality, automatic grading or a broad device matrix. A fresh first-time candidate usability session is the next product-validation step.
+
+For real default-microphone/Apple local ASR, controlled permission-error recovery and saved-history/relaunch validation, run `npm run qualify:mock-interview-microphone` after packaging. It requires existing permission and prepared assets; absent prerequisites report BLOCKED rather than substituting recognition. See the [scope, acceptance and retained attempts](MOCK_INTERVIEW_MICROPHONE_VALIDATION.md).
